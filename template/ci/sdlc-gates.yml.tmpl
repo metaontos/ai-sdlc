@@ -1,0 +1,53 @@
+# Шаблон workflow AI-SDLC gates (GitHub Actions).
+#
+# Как использовать:
+#   1) Скопируй в <repo>/.github/workflows/ai-sdlc-gates.yml (bootstrap.sh --with-ci).
+#   2) Раскомментируй шаги под стек(и) проекта — см. template/playbooks/.
+#   3) Назначь job `gates` обязательным check в branch protection.
+#
+# Шаблон намеренно не запускает «пустой» зелёный гейт: пока шаги не настроены,
+# job лишь сообщает, что требуется настройка под стек.
+
+name: ai-sdlc-gates
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+concurrency:
+  group: ai-sdlc-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # --- Python ---
+      # - uses: astral-sh/setup-uv@v5
+      # - run: uv sync --all-extras
+      # - run: uv run pytest -q
+      # - run: uvx ruff check .
+
+      # --- Node / TypeScript ---
+      # - uses: pnpm/action-setup@v4
+      # - uses: actions/setup-node@v4
+      #   with: { node-version: '22', cache: pnpm }
+      # - run: pnpm install --frozen-lockfile
+      # - run: pnpm test
+
+      # --- Kotlin / JVM ---
+      # - uses: actions/setup-java@v4
+      #   with: { distribution: temurin, java-version: '21' }
+      # - run: ./gradlew --no-daemon test
+
+      # --- iOS (macos runner) ---
+      # - run: xcodebuild test -scheme <Scheme> -destination 'platform=iOS Simulator,name=iPhone 15'
+
+      - name: Требуется настройка под стек
+        run: |
+          echo "workflow ai-sdlc-gates ещё не настроен под стек проекта."
+          echo "См. .trae/ai-sdlc/playbooks/ и раскомментируй шаги выше."
+          exit 1

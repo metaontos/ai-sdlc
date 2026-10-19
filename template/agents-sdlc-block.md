@@ -1,0 +1,73 @@
+<!-- ai-sdlc-toolkit:start -->
+## TRAE AI-SDLC (управляемый блок)
+
+> Этот блок управляется kit `ai-sdlc`. Правь шаблон в
+> `ai-sdlc/template/agents-sdlc-block.md`, затем прогони `bootstrap.sh`.
+> Ручные правки внутри блока будут перезаписаны.
+
+### Язык работы
+
+- Объяснения, планы и отчёты — на русском. Идентификаторы кода, пути, команды,
+  schema keys, API/event names и commit messages — на английском.
+- Не переводи искусственно устоявшиеся термины и contract literals.
+
+### Источник истины
+
+Перед изменением кода изучи по порядку:
+
+1. `.archcore/` — канонические спецификации, ADR, правила и планы для **новых** изменений.
+   Чтение и запись — только через MCP-инструменты Archcore.
+2. {{DOC_ROOT}} — каноническая документация проекта (locus).
+   Читай и правь как есть; **не дублируй** требования между `.archcore/` и ней.
+3. `AGENTS.md` (корневой и локальные) — инженерные правила репозитория, включая предметную область.
+4. `README.md` — команды запуска и проверки.
+5. Существующие тесты и публичные контракты.
+6. `graphify-out/graph.json` — структурная карта кода (Graphify MCP или CLI), если собран.
+
+Если документы противоречат коду — не разрешай противоречие самостоятельно:
+опиши его и запроси решение пользователя.
+
+### MCP tools
+
+- **Archcore** (канонические документы): `init_project`, `list_documents`, `get_document`,
+  `search_documents`, `create_document`, `update_document`, `remove_document`,
+  `add_relation`, `remove_relation`, `list_relations`.
+  Все изменения `.archcore/` — только через MCP, не через прямой file-write.
+  Новая запись создаётся как `draft`; статус `accepted` — только после подтверждения пользователя.
+- **Graphify** (структурная карта; Фаза 2): `query_graph`, `get_node`, `get_neighbors`,
+  `get_community`, `god_nodes`, `graph_stats`, `shortest_path`.
+  CLI-эквиваленты: `graphify query`, `graphify path`, `graphify explain`.
+- **Archify** (визуализация; Фаза 2): skill, запуск через Node.js CLI (`finalize`, `compare`).
+
+### Обязательное планирование
+
+До изменения более одного файла:
+
+1. Сформулируй цель и Definition of Done.
+2. Загрузи skill `using-praxis` и следуй его triage.
+3. Объяви одной строкой: `praxis: scope=<x>, loading=<skills>`
+   (добавь `topology=multi-module`, если изменение затрагивает несколько модулей).
+4. Для `standard`/`complex`: design → утверждение спецификации → plan →
+   утверждение плана → tdd/debug → review → ship.
+   Для `trivial`/`small`: сразу к tdd.
+
+### Routing документов (override конвенции Praxis)
+
+- `design`/`plan` создают спецификацию и план через Archcore MCP (`create_document`)
+  в `.archcore/`. **Не** использовать `docs/staging/specs/` и `docs/staging/plans/`.
+- `archive`/`ship` **не удаляют** документы `.archcore/`; они актуализируют их через
+  MCP (`update_document`, статус `accepted`).
+
+### Разрешения и секреты
+
+- Никогда не выполняй `commit`, `push`, `merge`, PR или deploy без явного разрешения пользователя.
+- Никогда не читай `.env` и другие файлы с секретами; не передавай секреты в промпты LLM.
+- MCP-конфигурация и код не содержат секретов — только environment variables.
+
+### Команды
+
+- Read-only проверки по playbooks (`.trae/ai-sdlc/playbooks/`), `git status`, `git diff`,
+  `git log` — без подтверждения.
+- Требует явного подтверждения: `git commit`, `git push`, `git merge`, `gh pr create`,
+  `docker build/push/prune`, `git push --force`, `git reset --hard`, `git clean -fd`, `rm -rf`.
+<!-- ai-sdlc-toolkit:end -->
