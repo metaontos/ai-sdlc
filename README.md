@@ -4,14 +4,16 @@
 (**TRAE Rules + Archcore + Praxis**, опционально Graphify / Archify) в **любой**
 git-репозиторий — без привязки к конкретному проекту, языку или стеку.
 
-Kit обобщён из `algoinsight-sdlc`: тот остаётся рабочим частным случаем для репозиториев
-`algoinsight` и этим kit не затрагивается.
+Kit обобщён из `algoinsight-sdlc` и **консолидирует** его: единственный владелец шаблонов
+процесса — `ai-sdlc`; специфика семейства `algoinsight` выражена профилем
+`--profile algoinsight`, а `algoinsight-sdlc` выводится из эксплуатации.
 
 ## Что это даёт
 
 После применения контура в целевом репозитории агент TRAE:
 
 - планирует изменения через `.archcore/` (Archcore MCP), а не «на словах»;
+- проходит пре-код Goldfish-ревью спецификации роем read-only персон (design gate);
 - ведёт стандартный цикл Praxis: `triage → design → plan → tdd/debug → review → ship`;
 - не делает `commit` / `push` / `merge` / PR / deploy без явного разрешения;
 - держит существующую документацию проекта как источник истины и **не дублирует** её.
@@ -34,6 +36,9 @@ Kit обобщён из `algoinsight-sdlc`: тот остаётся рабочи
 
 # применение
 ./bootstrap.sh --repo /abs/path/to/repo
+
+# с профилем (напр. специфика семейства algoinsight)
+./bootstrap.sh --repo /abs/path/to/repo --profile algoinsight
 ```
 
 ### 3. TRAE-skill
@@ -61,6 +66,9 @@ template/
   rules/sdlc-gates.md    conditional-правило (gate-сценарии)
   mcp.json.tmpl          шаблон .trae/mcp.json (сервер archcore)
   playbooks/*.md         команды test/lint/build по стекам
+  agents/egm-*.md        персоны Goldfish-ревью (read-only)
+  skill/egm-review/SKILL.md    skill Goldfish-ревью (design gate)
+  profiles/<name>/       профили-переопределения (напр. algoinsight)
   ci/*                   шаблоны CI и branch protection
   skill/ai-sdlc-bootstrap/SKILL.md
 docs/staging/            спека и план самой сборки kit
@@ -74,11 +82,14 @@ docs/staging/            спека и план самой сборки kit
 <repo>/.trae/mcp.json                 merge/create сервера archcore (абсолютные пути)
 <repo>/AGENTS.md                      managed-блок ai-sdlc-toolkit
 <repo>/.trae/ai-sdlc/playbooks/*.md   копия polyglot-плейбуков
+<repo>/.trae/ai-sdlc/agents/egm-*.md  персоны Goldfish-ревью
+<repo>/.trae/skills/egm-review/SKILL.md  skill Goldfish-ревью
 <repo>/.gitignore                     строка .sdlc-backup-*/
 <repo>/.sdlc-backup-A/                бэкап затронутых файлов (состояние A)
 ```
 
 С `--with-ci` дополнительно: `<repo>/.github/workflows/ai-sdlc-gates.yml` из шаблона.
+С `--profile NAME` — переопределения профиля (`template/profiles/<NAME>/`).
 
 ## Чего bootstrap НЕ делает
 

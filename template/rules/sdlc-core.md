@@ -34,8 +34,12 @@ alwaysApply: true
 - Перед задачей, меняющей код, загрузи skill `using-praxis` и следуй его triage.
 - Объяви одной строкой: `praxis: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>`
   (добавь `topology=multi-module`, если изменение затрагивает несколько модулей/репозиториев).
-- Для `standard`/`complex`: design → утверждение спецификации → plan → утверждение плана →
-  tdd/debug → review → ship. Не меняй код до утверждения плана.
+- Для `standard`/`complex`: design → Goldfish-ревью спеки (skill `egm-review`) →
+  утверждение спецификации → plan → утверждение плана → tdd/debug → review → ship.
+  Не меняй код до утверждения плана.
+- Goldfish-ревью — обязательный design gate: рой read-only субагентов-персон даёт findings
+  в `.archcore/`; `BLOCK` закрываются до утверждения спеки. Полные gate-сценарии — в
+  `sdlc-gates.md`.
 - Для `trivial`/`small`: сразу к tdd.
 
 ## Approval gates

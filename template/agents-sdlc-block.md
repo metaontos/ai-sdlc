@@ -47,9 +47,18 @@
 2. Загрузи skill `using-praxis` и следуй его triage.
 3. Объяви одной строкой: `praxis: scope=<x>, loading=<skills>`
    (добавь `topology=multi-module`, если изменение затрагивает несколько модулей).
-4. Для `standard`/`complex`: design → утверждение спецификации → plan →
-   утверждение плана → tdd/debug → review → ship.
+4. Для `standard`/`complex`: design → Goldfish-ревью спеки (skill `egm-review`) →
+   утверждение спецификации → plan → утверждение плана → tdd/debug → review → ship.
    Для `trivial`/`small`: сразу к tdd.
+
+### Goldfish-ревью (design gate)
+
+- Перед утверждением спецификации для `standard`/`complex` запусти skill `egm-review`:
+  рой read-only субагентов-персон (`.trae/ai-sdlc/agents/egm-*.md`) с нулевым контекстом.
+- Субагенты читают только файл спеки (raw-чтение `.archcore/**` read-only — единственное
+  исключение); **пишет** отчёт в `.archcore/` только этот агент через Archcore MCP.
+- `BLOCK` закрываются до перехода к плану; при отсутствии инструмента субагентов — стоп.
+- Разграничение: `egm-review` — пре-код (спека); `praxis-review` — пост-код (перед merge).
 
 ### Routing документов (override конвенции Praxis)
 

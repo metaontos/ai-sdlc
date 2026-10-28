@@ -13,6 +13,9 @@
 **Альтернативы:** заменить `algoinsight-sdlc`; сделать обёртку поверх него.
 Отклонены: сломали бы уже внедрённый контур bricks/prediction/engine.
 
+> **Обновлено D-k10 (2026-10-28).** Разделение «ядро vs частный случай» признано дрейфом:
+> частный случай консолидирован в ядро как профиль `algoinsight`. См. D-k10/D-k11.
+
 ## D-k2. Проект-агностичность через параметры + авто-детект
 
 Параметры целевого репо: `PROJECT_NAME`, `REPO_PATH`, `DOC_ROOT`, `ARCHCORE_BIN`.
@@ -36,19 +39,25 @@ ARCHCORE_BIN  <- command -v archcore (fail-first, если нет)
 ## D-k4. Что bootstrap кладёт в целевой репо
 
 ```text
-<repo>/.trae/rules/sdlc-core.md      (alwaysApply)  новый файл
-<repo>/.trae/rules/sdlc-gates.md     (conditional)  новый файл
-<repo>/.trae/mcp.json                merge/create сервера archcore (абсолютные пути)
-<repo>/AGENTS.md                     managed-блок ai-sdlc-toolkit (create/merge)
-<repo>/.trae/ai-sdlc/playbooks/*.md  копия polyglot-плейбуков
-<repo>/.gitignore                    строка .sdlc-backup-*/
-<repo>/.sdlc-backup-A/               бэкап затронутых файлов (состояние A)
+<repo>/.trae/rules/sdlc-core.md        (alwaysApply)  новый файл
+<repo>/.trae/rules/sdlc-gates.md       (conditional)  новый файл
+<repo>/.trae/mcp.json                  merge/create сервера archcore (абсолютные пути)
+<repo>/AGENTS.md                       managed-блок ai-sdlc-toolkit (create/merge)
+<repo>/.trae/ai-sdlc/playbooks/*.md    копия polyglot-плейбуков
+<repo>/.trae/ai-sdlc/agents/egm-*.md   персоны Goldfish-ревью (read-only)
+<repo>/.trae/skills/egm-review/SKILL.md  skill Goldfish-ревью
+<repo>/.gitignore                      строка .sdlc-backup-*/
+<repo>/.sdlc-backup-A/                 бэкап затронутых файлов (состояние A)
 ```
+
+С `--profile NAME` поверх базовых правил накладываются переопределения профиля
+(`template/profiles/<NAME>/rules/*.md`) и применяются его настройки (см. D-k11).
 
 ## D-k5. Что bootstrap НЕ делает
 
 - Не создаёт `.archcore/` — это отдельный шаг `archcore init`.
-- Не трогает существующие `.trae/skills/`, `.trae/specs/`, `.trae/documents/`.
+- Не трогает существующие `.trae/skills/` (кроме добавления собственного `egm-review/`),
+  `.trae/specs/`, `.trae/documents/`.
 - Не ставит CI и branch protection — только шаблоны в `template/ci/` (opt-in `--with-ci`).
 - Не делает `commit`, `push`, `merge`, PR, deploy.
 - Не читает и не пишет секреты; MCP-конфиг содержит только env-ссылки и абсолютные пути.
@@ -70,6 +79,71 @@ workflow, approval gates, secrets. Команды проверки по стек
 
 Локальный `git init` в `ai-sdlc`, без remote и без push. Коммиты — только по явному
 разрешению пользователя.
+
+## D-k9. Goldfish-слой (design gate) — порт уникальной части EGM
+
+Внедряется только **уникальный** слой Elephant-Goldfish Model (Google): пре-код дизайн-ревью
+спецификации роем read-only субагентов-персон. Полный EGM **не** портируется — `brainstorm`/
+`draft` пересекаются с Praxis `design`/`plan` и Graphify, а `plugin install` не поддерживает TRAE.
+
+Состав: skill `egm-review` (`.trae/skills/egm-review/SKILL.md`) + четыре персоны
+(`.trae/ai-sdlc/agents/egm-{zoom-out,comprehension,critic,readiness}.md`). Gate встроен в
+`sdlc-gates.md` (design gate, перед plan gate) и в mandatory workflow.
+
+**Техническое ограничение:** субагенты TRAE не имеют доступа к Archcore MCP. Поэтому они
+читают raw-файл спеки `.archcore/**` **read-only** — это единственное ослабление правила
+«только MCP»; **пишет** отчёт в `.archcore/` только агент-Elephant через MCP `create_document`.
+
+**Границы:** `egm-review` — пре-код (спека); `praxis-review` — пост-код (перед merge).
+
+**Failure behavior:** нет инструмента субагентов — стоп (ревью не подменяется рассуждением
+в общем контексте); нет файла спеки — стоп; нет персон — стоп.
+
+## D-k10. Консолидация: единственный kit `ai-sdlc`
+
+`algoinsight-sdlc` **выводится из эксплуатации**: его содержимое на ~85% совпадало с ядром
+(одна модель, те же цели установки, тот же `sdlc-gates.md`; `project-rules.md` отличался
+только строкой locus/глоссария). Единственный владелец шаблонов — `ai-sdlc`.
+
+Это **заменяет** D-k1 в части «`algoinsight-sdlc` не модифицируется»: частный случай
+переносится в ядро профилем (D-k11). Репозиторий `algoinsight-sdlc` удаляется после
+верификации раскатки по трём algoinsight-репо.
+
+**Выполнено (2026-10-28):** уникальные артефакты (`docs/staging/specs|plans/2026-10-19-phase2-graphify-archify-ci.md`)
+перенесены в этот репозиторий; локальный клон `algoinsight-sdlc` удалён. Полный бэкап
+всех ссылок (включая orphan-ветку `chore/ai-sdlc-phase2`) — `~/Documents/algoinsight-sdlc-final.bundle`.
+GitHub-remote `TheALGOinsight/algoinsight-sdlc` ещё существует — архивировать/удалить отдельно.
+
+**Альтернатива:** держать два kit — отклонена: неизбежный дрейф шаблонов и правил.
+
+## D-k11. Профиль `algoinsight` вместо второго kit
+
+Специфика семейства algoinsight выражается профилем `template/profiles/algoinsight/`,
+который активируется флагом `bootstrap.sh --profile algoinsight`:
+
+- `profile.conf` — настройки: `DOC_ROOT_DEFAULT=docs`, `RUN_GRAPHIFY_INSTALL=1`;
+- `rules/sdlc-core.md` — переопределение правил (locus `docs/README.md → docs/spec/<slug>/`,
+  `docs/glossary.md`, формулировка «несколько репозиториев»).
+
+Базовое ядро остаётся проект-агностичным; профиль лишь накладывается поверх. Неизвестный
+профиль — **fail-first** без записи в целевой репозиторий.
+
+## D-k12. Порт решений algoinsight в ядро
+
+Из `algoinsight-sdlc` в ядро переносятся как знания профиля:
+
+- **Archify pin v3.2.0** и `ARCHIFY_UPDATE_CHECK_DISABLED=1` — версия фиксируется релизом
+  skill'а (глобально), апдейт-чек отключён, чтобы версия не дрейфовала.
+- **CI без enforcement на GitHub Free** — для приватных репо Free недоступны ни
+  branch protection, ни rulesets (`403`); `test` остаётся обязательным check'ом по конвенции.
+- **Герметичный subset на required-check** (prediction) — полный сьют не герметичен на
+  чистом раннере; исключения перечисляются с причиной в workflow, долг — в плане.
+
+## D-k13. Раскатка и унификация имени правил
+
+Во всех целевых репозиториях имя always-apply правила унифицируется:
+`project-rules.md` → `sdlc-core.md`. `algoinsight-prediction` — восстановление неполного
+контура (`.trae/rules/`, `.trae/mcp.json`). `algoinsight-sdlc` удаляется после верификации.
 
 ## Инвариант ядра
 

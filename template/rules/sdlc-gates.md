@@ -14,16 +14,24 @@ alwaysApply: false
 
 ## Gates
 
-1. **Plan gate:** до изменения более одного файла должен существовать план в `.archcore/`
+1. **Design gate:** для `standard`/`complex` до утверждения спецификации запусти Goldfish-ревью
+   (skill `egm-review`) — рой read-only субагентов-персон. Отчёт об исследовании должен
+   существовать в `.archcore/` (через Archcore MCP). Findings уровня `BLOCK` закрываются
+   до перехода к plan gate; если инструмент субагентов недоступен — ревью не подменяется
+   рассуждением в общем контексте, работа останавливается.
+2. **Plan gate:** до изменения более одного файла должен существовать план в `.archcore/`
    (через Archcore MCP), утверждённый пользователем.
-2. **Review gate:** перед merge/PR — review через skill `praxis-review`:
+3. **Review gate:** перед merge/PR — review через skill `praxis-review`:
    (1) код и качество (spec match, lint/format/typecheck, tests, edges, security, scope);
    (2) соответствие каноническим документам — сравнение branch против `.archcore/`
    в обе стороны: `code-wrong` (код нарушает документ) / `spec-wrong` (документ устарел);
    (3) структурная проверка (Graphify MCP/CLI, либо явный fallback grep с оговоркой в отчёте).
-3. **Approval gate:** `commit`/`push`/`merge`/`deploy` — только с явного разрешения пользователя.
-4. **CI gate:** merge в основную ветку — только через CI green + branch protection,
+4. **Approval gate:** `commit`/`push`/`merge`/`deploy` — только с явного разрешения пользователя.
+5. **CI gate:** merge в основную ветку — только через CI green + branch protection,
    без прямой записи в основную ветку.
+
+Разграничение: `egm-review` (design gate) — **пре-код**, ревью спецификации; `praxis-review`
+(review gate) — **пост-код**, ревью реализации перед merge.
 
 ## Report format (review)
 

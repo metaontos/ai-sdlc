@@ -7,9 +7,14 @@
 #   - <repo>/.trae/mcp.json                      (merge/create сервера archcore)
 #   - <repo>/AGENTS.md                           (managed-блок ai-sdlc-toolkit)
 #   - <repo>/.trae/ai-sdlc/playbooks/*.md        (копия polyglot-плейбуков)
+#   - <repo>/.trae/ai-sdlc/agents/egm-*.md       (персоны Goldfish-ревью)
+#   - <repo>/.trae/skills/egm-review/SKILL.md    (skill Goldfish-ревью)
 #   - <repo>/.github/workflows/ai-sdlc-gates.yml (только с --with-ci)
 #   - <repo>/.gitignore                          (строка .sdlc-backup-*/)
 #   - <repo>/.sdlc-backup-A/                     (бэкап состояния A)
+#
+# С --profile NAME дополнительно накладываются переопределения профиля
+# (template/profiles/<NAME>): правила и настройки (напр. авто-`graphify install`).
 #
 # НЕ создаёт .archcore/ — это отдельный шаг `archcore init` (см. ONBOARDING.md).
 #
@@ -20,6 +25,7 @@
 #   --repo PATH          абсолютный путь к целевому git-репозиторию (обязателен)
 #   --project-name NAME  имя проекта (по умолчанию — basename репозитория)
 #   --doc-root PATH      путь к канонической документации (по умолчанию — авто-детект)
+#   --profile NAME       профиль из template/profiles/<NAME> (напр. algoinsight)
 #   --with-ci            дополнительно положить workflow в .github/workflows/
 #   --dry-run            показать план, ничего не записывать
 #   --no-backup          не сохранять состояние A в .sdlc-backup-A/
@@ -32,6 +38,7 @@ TEMPLATE_DIR="$SCRIPT_DIR/template"
 REPO=""
 PROJECT_NAME=""
 DOC_ROOT=""
+PROFILE=""
 WITH_CI=0
 DRY_RUN=0
 NO_BACKUP=0
@@ -45,6 +52,7 @@ usage() {
   --repo PATH          абсолютный путь к целевому git-репозиторию (обязателен)
   --project-name NAME  имя проекта (по умолчанию — basename репозитория)
   --doc-root PATH      путь к канонической документации (по умолчанию — авто-детект)
+  --profile NAME       профиль из template/profiles/<NAME> (напр. algoinsight)
   --with-ci            дополнительно положить workflow в .github/workflows/
   --dry-run            показать план, ничего не записывать
   --no-backup          не сохранять состояние A в .sdlc-backup-A/
@@ -58,6 +66,7 @@ while [[ $# -gt 0 ]]; do
     --repo)         REPO="${2:-}"; shift 2 ;;
     --project-name) PROJECT_NAME="${2:-}"; shift 2 ;;
     --doc-root)     DOC_ROOT="${2:-}"; shift 2 ;;
+    --profile)      PROFILE="${2:-}"; shift 2 ;;
     --with-ci)      WITH_CI=1; shift ;;
     --dry-run)      DRY_RUN=1; shift ;;
     --no-backup)    NO_BACKUP=1; shift ;;
@@ -78,6 +87,25 @@ ARCHCORE_BIN="$(command -v archcore || true)"
 [[ -n "$ARCHCORE_BIN" ]] \
   || { echo "Ошибка: archcore не найден в PATH. Установи Archcore CLI и добавь в PATH." >&2; exit 1; }
 
+# Профиль: fail-first, если запрошен неизвестный профиль (без записи в целевой репо).
+PROFILE_DIR=""
+PROFILE_DOC_ROOT=""
+PROFILE_GRAPHIFY=0
+if [[ -n "$PROFILE" ]]; then
+  PROFILE_DIR="$TEMPLATE_DIR/profiles/$PROFILE"
+  [[ -d "$PROFILE_DIR" ]] \
+    || { echo "Ошибка: неизвестный профиль '$PROFILE' (нет $PROFILE_DIR)." >&2; exit 1; }
+  if [[ -f "$PROFILE_DIR/profile.conf" ]]; then
+    while IFS='=' read -r key val; do
+      case "${key// /}" in
+        ''|\#*) continue ;;
+        DOC_ROOT_DEFAULT)     PROFILE_DOC_ROOT="$val" ;;
+        RUN_GRAPHIFY_INSTALL) PROFILE_GRAPHIFY="$val" ;;
+      esac
+    done < "$PROFILE_DIR/profile.conf"
+  fi
+fi
+
 [[ -d "$REPO" ]] || { echo "Ошибка: каталог $REPO не существует." >&2; exit 1; }
 REPO="$(cd "$REPO" && pwd)"
 git -C "$REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
@@ -90,10 +118,12 @@ if [[ -z "$DOC_ROOT" ]]; then
     if [[ -d "$REPO/$cand" ]]; then DOC_ROOT="$cand"; break; fi
   done
 fi
+[[ -n "$DOC_ROOT" ]] || DOC_ROOT="$PROFILE_DOC_ROOT"
 
 echo "Репозиторий:  $REPO"
 echo "Проект:       $PROJECT_NAME"
 echo "DOC_ROOT:     ${DOC_ROOT:-<не найден — нейтральная формулировка>}"
+echo "Профиль:      ${PROFILE:-<нет>}"
 echo "archcore:     $ARCHCORE_BIN"
 echo "Режим:        $([[ $DRY_RUN -eq 1 ]] && echo 'dry-run' || echo 'apply')"
 echo "with-ci:      $WITH_CI"
@@ -101,7 +131,7 @@ echo ""
 
 # --- Мутации: python3 (кроссплатформенно, идемпотентно) ---
 python3 - "$REPO" "$TEMPLATE_DIR" "$ARCHCORE_BIN" "$PROJECT_NAME" "$DOC_ROOT" \
-         "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" <<'PY'
+         "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" "$PROFILE_DIR" <<'PY'
 """Применяет шаблоны kit ai-sdlc к целевому репозиторию (идемпотентно)."""
 
 import json
@@ -118,13 +148,15 @@ import sys
     with_ci_raw,
     dry_run_raw,
     no_backup_raw,
-) = sys.argv[1:9]
+    profile_dir_raw,
+) = sys.argv[1:10]
 
 repo = pathlib.Path(repo_raw).resolve()
 template = pathlib.Path(template_raw).resolve()
 with_ci = with_ci_raw == "1"
 dry_run = dry_run_raw == "1"
 no_backup = no_backup_raw == "1"
+profile_dir = pathlib.Path(profile_dir_raw).resolve() if profile_dir_raw else None
 
 TOKENS = {
     "PROJECT_NAME": project_name,
@@ -189,6 +221,14 @@ for name in ("sdlc-core.md", "sdlc-gates.md"):
     dst = repo / ".trae" / "rules" / name
     report(write_text(dst, render(src.read_text(encoding="utf-8"))), dst)
 
+# 2b. Профиль: переопределения правил (накладываются поверх базовых) ----------
+if profile_dir is not None:
+    profile_rules = profile_dir / "rules"
+    if profile_rules.is_dir():
+        for src in sorted(profile_rules.glob("*.md")):
+            dst = repo / ".trae" / "rules" / src.name
+            report(write_text(dst, render(src.read_text(encoding="utf-8"))), dst)
+
 # 3. .trae/mcp.json — merge/create сервера archcore --------------------------
 mcp_path = repo / ".trae" / "mcp.json"
 server = {"command": archcore_bin, "args": ["mcp", "--project", str(repo)]}
@@ -216,6 +256,20 @@ if playbooks_src.is_dir():
     for src in sorted(playbooks_src.glob("*.md")):
         report(write_text(playbooks_dst / src.name, src.read_text(encoding="utf-8")),
                playbooks_dst / src.name)
+
+# 4b. Персоны Goldfish-ревью -------------------------------------------------
+agents_src = template / "agents"
+agents_dst = repo / ".trae" / "ai-sdlc" / "agents"
+if agents_src.is_dir():
+    for src in sorted(agents_src.glob("*.md")):
+        report(write_text(agents_dst / src.name, src.read_text(encoding="utf-8")),
+               agents_dst / src.name)
+
+# 4c. Skill egm-review -------------------------------------------------------
+skill_src = template / "skill" / "egm-review" / "SKILL.md"
+skill_dst = repo / ".trae" / "skills" / "egm-review" / "SKILL.md"
+if skill_src.is_file():
+    report(write_text(skill_dst, skill_src.read_text(encoding="utf-8")), skill_dst)
 
 # 5. AGENTS.md — managed-блок ------------------------------------------------
 agents = repo / "AGENTS.md"
@@ -251,6 +305,20 @@ if with_ci:
     ci_dst = repo / ".github" / "workflows" / "ai-sdlc-gates.yml"
     report(write_text(ci_dst, ci_src.read_text(encoding="utf-8")), ci_dst)
 PY
+
+# --- Профиль: авто-установка graphify (RUN_GRAPHIFY_INSTALL=1) ---------------
+if [[ "$PROFILE_GRAPHIFY" == "1" ]]; then
+  if command -v graphify >/dev/null 2>&1; then
+    if [[ $DRY_RUN -eq 1 ]]; then
+      echo "[dry-run] graphify install --platform trae --project (в $REPO)"
+    else
+      ( cd "$REPO" && graphify install --platform trae --project >/dev/null )
+      echo "graphify install: секция ## graphify обновлена."
+    fi
+  else
+    echo "Внимание: graphify не найден в PATH — пропуск (профиль $PROFILE)."
+  fi
+fi
 
 echo ""
 if [[ $DRY_RUN -eq 1 ]]; then

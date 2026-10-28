@@ -63,16 +63,20 @@ CI и тулинг в это не входят.
 
 Дальше:
 
-- `standard`/`complex`: design → **утверждение спецификации** → plan → **утверждение плана** →
-  tdd/debug → review → ship. Код не меняется до утверждения плана.
+- `standard`/`complex`: design → **Goldfish-ревью спеки** → **утверждение спецификации** →
+  plan → **утверждение плана** → tdd/debug → review → ship. Код не меняется до утверждения плана.
+- Goldfish-ревью — обязательный design gate (skill `egm-review`): рой read-only
+  субагентов-персон с нулевым контекстом даёт findings `BLOCK`/`FIX`/`NIT`; `BLOCK`
+  закрываются до утверждения спеки. Порт уникального слоя Elephant-Goldfish Model (см. §10).
 - `trivial`/`small`: сразу к tdd.
 
 ## 4. Approval gates
 
-Процесс имеет четыре gate-точки, на которых агент **обязан** остановиться:
+Процесс имеет пять gate-точек, на которых агент **обязан** остановиться:
 
 | Gate | Когда | Условие прохода |
 |---|---|---|
+| design gate | до утверждения спецификации (`standard`/`complex`) | Goldfish-ревью проведено, отчёт в `.archcore/`, `BLOCK` закрыты |
 | plan gate | после построения плана | план утверждён пользователем |
 | review gate | после реализации | review пройден, findings закрыты |
 | approval gate | перед любым `commit` / `push` / `merge` / PR / deploy | явное разрешение пользователя |
@@ -118,3 +122,20 @@ CI и тулинг в это не входят.
 1. Правь шаблоны в `template/`.
 2. Прогони `bootstrap.sh` по целевым репозиториям (идемпотентно).
 3. Обнови `DECISIONS.md`, если решение ядра менялось.
+
+## 10. Goldfish-ревью (design gate)
+
+Порт уникального слоя Elephant-Goldfish Model (Google): **пре-код** дизайн-ревью
+спецификации роем изолированных read-only субагентов-персон.
+
+- Skill: `.trae/skills/egm-review/SKILL.md`.
+- Персоны: `.trae/ai-sdlc/agents/egm-{zoom-out,comprehension,critic,readiness}.md`.
+- Каждый субагент получает **только** путь к файлу спеки и свою персону — без истории
+  диалога, без кода, без других персон (нулевой контекст).
+- Субагенты читают raw-файл спеки `.archcore/**` **read-only** (единственное ослабление
+  правила «только MCP»); отчёт в `.archcore/` **пишет только** агент-Elephant через MCP.
+- Результат: findings `BLOCK` / `FIX` / `NIT`. `BLOCK` закрываются до plan gate.
+- Разграничение: `egm-review` — пре-код (спека); `praxis-review` — пост-код (перед merge).
+
+Полный EGM не портируется: `brainstorm`/`draft` пересекаются с Praxis `design`/`plan`
+и Graphify, а `plugin install` не поддерживает TRAE.

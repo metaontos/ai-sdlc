@@ -56,18 +56,24 @@ PROJECT_NAME  = basename репо          (или имя от пользова�
 REPO_PATH     = <repo>
 DOC_ROOT      = docs/spec | .trae/specs | docs | <пусто>
 ARCHCORE_BIN  = <вывод command -v archcore>
+PROFILE       = <пусто> | algoinsight | …   (набор правил/дефолтов под семейство)
 CI            = нужен ли --with-ci (по умолчанию нет)
 ```
 
 **Подожди подтверждения.** Если пользователь не уверен в `DOC_ROOT` — уточни, какая
 директория является канонической документацией проекта.
 
+`--profile NAME` накладывает `template/profiles/<NAME>/rules/*.md` поверх базовых
+правил и подставляет значения по умолчанию из `profile.conf` (`DOC_ROOT_DEFAULT`,
+`RUN_GRAPHIFY_INSTALL`). Для семейства TheALGOinsight (bricks/prediction/engine)
+используй `--profile algoinsight`. Неизвестный профиль — fail-first, до записи файлов.
+
 ## Шаг 3. Dry-run
 
 Покажи план, ничего не записывая:
 
 ```bash
-<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> --dry-run
+<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--profile <NAME>] --dry-run
 ```
 
 Проверь, что печатаемый список файлов соответствует ожиданиям
@@ -78,13 +84,15 @@ CI            = нужен ли --with-ci (по умолчанию нет)
 Примени контур:
 
 ```bash
-<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT>
+<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--profile <NAME>]
 ```
 
 Что появится/изменится (детали — D-k4):
 `.trae/rules/sdlc-core.md`, `.trae/rules/sdlc-gates.md`, `.trae/mcp.json` (merge сервера
-`archcore`), managed-блок в `AGENTS.md`, `.trae/ai-sdlc/playbooks/*.md`, строка
-`.sdlc-backup-*/` в `.gitignore`, каталог `.sdlc-backup-A/`.
+`archcore`), managed-блок в `AGENTS.md`, `.trae/ai-sdlc/playbooks/*.md`,
+`.trae/ai-sdlc/agents/egm-*.md` (4 персоны Goldfish), `.trae/skills/egm-review/SKILL.md`,
+строка `.sdlc-backup-*/` в `.gitignore`, каталог `.sdlc-backup-A/`. С `--profile` поверх
+базовых правил накладываются правила профиля.
 
 Если нужен workflow-gate в CI — добавь `--with-ci`. Покажи `git status` и объясни, что изменилось.
 
@@ -111,8 +119,13 @@ cd <repo> && archcore init
   (`git status --porcelain` пуст, кроме возможных правок пользователя);
 - MCP: в сессии TRAE сервер `archcore` отвечает (`list_documents`).
 
+Проверь Goldfish-слой: `.trae/ai-sdlc/agents/egm-*.md` и `.trae/skills/egm-review/`
+на месте. В реальной сессии TRAE прогони design gate на тестовой спеке — рой
+read-only субагентов формирует findings, отчёт пишется в `.archcore/` через MCP [V].
+
 Отчитайся пользователю: что установлено, что осталось (Фаза 2 — Graphify/Archify, CI),
-какие ручные шаги требуются (перезапуск сессии TRAE для перечитывания `.trae/rules` и MCP).
+какие ручные шаги требуются (перезапуск сессии TRAE для перечитывания `.trae/rules`,
+`.trae/skills/` и MCP).
 
 ## Запреты
 
