@@ -77,8 +77,8 @@ workflow, approval gates, secrets. Команды проверки по стек
 
 ## D-k8. Версионирование
 
-Локальный `git init` в `ai-sdlc`, без remote и без push. Коммиты — только по явному
-разрешению пользователя.
+Репозиторий `ai-sdlc` версионируется в приватном GitHub-remote `metaontos/ai-sdlc`.
+Коммиты и push — только по явному разрешению пользователя.
 
 ## D-k9. Goldfish-слой (design gate) — порт уникальной части EGM
 
@@ -112,7 +112,8 @@ workflow, approval gates, secrets. Команды проверки по стек
 **Выполнено (2026-10-28):** уникальные артефакты (`docs/staging/specs|plans/2026-10-19-phase2-graphify-archify-ci.md`)
 перенесены в этот репозиторий; локальный клон `algoinsight-sdlc` удалён. Полный бэкап
 всех ссылок (включая orphan-ветку `chore/ai-sdlc-phase2`) — `~/Documents/algoinsight-sdlc-final.bundle`.
-GitHub-remote `TheALGOinsight/algoinsight-sdlc` ещё существует — архивировать/удалить отдельно.
+**Архивировано (2026-10-28):** GitHub-remote `TheALGOinsight/algoinsight-sdlc` переведён в
+read-only (archived); действующий дом кита — приватный `metaontos/ai-sdlc`.
 
 **Альтернатива:** держать два kit — отклонена: неизбежный дрейф шаблонов и правил.
 
@@ -143,7 +144,7 @@ GitHub-remote `TheALGOinsight/algoinsight-sdlc` ещё существует — 
 
 Во всех целевых репозиториях имя always-apply правила унифицируется:
 `project-rules.md` → `sdlc-core.md`. `algoinsight-prediction` — восстановление неполного
-контура (`.trae/rules/`, `.trae/mcp.json`). `algoinsight-sdlc` удаляется после верификации.
+контура (`.trae/rules/`, `.trae/mcp.json`). `algoinsight-sdlc` выведен из эксплуатации (архивирован).
 
 ## Инвариант ядра
 
