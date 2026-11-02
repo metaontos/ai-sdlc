@@ -7,32 +7,128 @@
 
 ### Added
 
+- Регрессионные тесты установщика и аудитора (`make test`), без сторонних Python-зависимостей.
 - Переносимый kit внедрения AI-SDLC: `bootstrap.sh`, шаблоны TRAE-правил,
   managed-блок `AGENTS.md`, шаблон `.trae/mcp.json`.
 - Polyglot-плейбуки (`python`, `node`, `ios`, `android`, `kotlin-jvm`).
 - Шаблоны CI и branch protection.
 - TRAE-skill `ai-sdlc-bootstrap`.
 - Методичка, runbook онбординга, готовый промпт, чек-лист приёмки и baseline-решения.
-- **Goldfish-слой (design gate):** TRAE-skill `egm-review` — пре-код дизайн-ревью
+- **Goldfish-слой (design gate):** skill `egm-review` — пре-код дизайн-ревью
   драфта спецификации роем изолированных read-only субагентов-персон. Четыре
   personas: `egm-zoom-out`, `egm-comprehension`, `egm-critic`, `egm-readiness`.
-  Кладутся в `<repo>/.trae/ai-sdlc/agents/`. Порядок ревью — skill в
-  `<repo>/.trae/skills/egm-review/`.
+  Кладутся в `{{NEUTRAL_ROOT}}/agents/`. Порядок ревью — skill в
+  `{{SKILLS_DIR}}/egm-review/`.
 - Профильный механизм `bootstrap.sh --profile NAME`: наложение правил из
   `template/profiles/<NAME>/rules/*.md`, значения по умолчанию `DOC_ROOT_DEFAULT`
   и `RUN_GRAPHIFY_INSTALL` из `profile.conf`, fail-first при неизвестном профиле.
 - Профиль `algoinsight` (семейство TheALGOinsight: bricks/prediction/engine):
   locus `docs/spec/<slug>/README.md`, `topology=multi-module` для нескольких
   репозиториев, авто-`graphify install`.
+- **Агент-агностичный слой хостов:** контракт хоста (6 возможностей) и адаптеры
+  `template/hosts/<NAME>/host.conf`; реестр `hosts.conf`; флаг `bootstrap.sh --host NAME`
+  (`trae` по умолчанию; `codex`/`opencode`/`pi` — статус `verify`). Каноническое содержимое
+  кладётся в нейтральный корень (`HOST_NEUTRAL_ROOT`); правила адресуются через
+  токены `{{NEUTRAL_ROOT}}`/`{{RULES_DIR}}`/`{{SKILLS_DIR}}`.
+- **Канонический пакет спецификации** (`template/spec-package/`): состав артефактов
+  (`SPEC`/`PLAN`/`DESIGN`/`RESEARCH`/`EVIDENCE`/`TRACE`), шкала статусов
+  `draft → review → approved → implemented → verified → superseded` (+ `rejected`),
+  шаблон `SPEC.tmpl.md`, стадия **Convergence**.
+- **Трассируемость** (`spec-package/traceability.md`): типизированные связи
+  (`satisfies`/`refines`/`implements`/`verifies`/…), матрица, orphan-детект, blast radius.
+- **Evidence bundle** (`spec-package/evidence-bundle.md`): единый артефакт доказательств
+  на гейт, «проверка проверяющего».
+- **Security/privacy/licensing checklist** (`spec-package/security-checklist.md`).
+- **Observation loop** (`spec-package/observation-loop.md`): `delivery → observe → feedback →
+  drift` (spec-drift / observation-drift / temporal-drift).
+- **Контракты ролей и субагентов** (`template/contracts/`): input/output/reads/writes/
+  may/must-not/failure + плоскости.
+- **Компиляция контекста** (`template/context/compilation.md`): сборка контекста по scope.
+- **Метрики SDD** (`template/metrics/sdd-metrics.md`) и read-only инструмент
+  `template/tools/sdd_audit.py` (`--trace`/`--metrics`/`--json`); цель `make audit REPO=...`.
 
 ### Changed
 
 - Обязательный workflow пополнен design gate: `design → Goldfish-ревью →
   утверждение спецификации → plan → ...` (`sdlc-core.md`, `agents-sdlc-block.md`,
-  `METHODOLOGY.md`). В `sdlc-gates.md` gate-точек стало пять.
+  `METHODOLOGY.md`).
 - Разграничены `egm-review` (пре-код, по спеке) и `praxis:review` (пост-код, по диффу).
+- `METHODOLOGY.md` дополнена разделами «Профили» (§11) и «Опционально: Impeccable» (§12).
+- `sdlc-gates.md` расширен до **девяти** gate-точек (spec approval, convergence,
+  security/privacy/licensing, observation); evidence bundle обязателен на
+  design/implement/review/security/release.
+- `bootstrap.sh` переписан под `--host`: раскладка из `host.conf`, три режима MCP
+  (`merge-json`/`write-file`/`none`), fail-first для неизвестного хоста; каноническое
+  содержимое (playbooks/agents/spec-package/contracts/context/metrics/hosts/tools) —
+  в нейтральный корень.
+- Правила (`sdlc-core.md`), managed-блок `AGENTS.md`, skill `egm-review` и профиль
+  `algoinsight` переведены на host-нейтральные токены (`{{NEUTRAL_ROOT}}` и др.).
+- `Makefile` — новая цель `audit`; `README.md` — разделы про `--host`, нейтральный корень
+  и новый состав kit.
+- Монография SDD перенесена `docs/reference/Spec-Driven Development  …md` →
+  `docs/methodology/sdd-methodology.md` (чистое имя без пробелов); README и `METHODOLOGY.md`
+  получили перекрёстные ссылки, а `docs/reference/` зарезервировано под внешние материалы
+  (D-k24).
+- Унифицировано расположение MCP-шаблонов: `template/mcp.json.tmpl` →
+  `template/hosts/trae/mcp.json.tmpl` (шаблон всегда внутри каталога хоста). `bootstrap.sh`
+  валидирует `HOST_MCP_TEMPLATE` **до** любых записей при `HOST_MCP_MODE != none` (D-k15).
 
 ### Removed
 
 - Kit `algoinsight-sdlc` консолидирован в `ai-sdlc`; его специфика перенесена в
-  профиль `--profile algoinsight`.
+  профиль `--profile algoinsight`. Remote `TheALGOinsight/algoinsight-sdlc` архивирован.
+- staging-артефакты сборки кита (`docs/staging/**`) удалены как временные; решения
+  зафиксированы в `DECISIONS.md` (D-k1..D-k24).
+
+### Fixed
+
+- Устранены расхождения в этой записи (раунд 8): снято противоречие о числе
+  gate-точек (`sdlc-gates.md` — девять, не «пять») и Goldfish-запись приведена
+  к host-нейтральным токенам вместо trae-специфичных путей.
+- Закрыты F01–F03 очередного аудита: не-UTF-8 содержимое управляемых файлов
+  (`AGENTS.md`, `.gitignore`, генерируемые правила, существующий MCP-конфиг) даёт чистый
+  fail-first отказ без traceback и без частичных записей; итоговый план `created/updated`
+  печатается только после фактического применения, поэтому отказ не оставляет ложных строк;
+  токен `{{DOC_ROOT}}` отдаёт чистый путь — `locus:` в шаблоне спецификации больше не
+  оборачивается в markdown-backticks, а проза правил/AGENTS сохраняет обрамление.
+  Добавлены 9 регрессий (всего 106 тестов).
+- Закрыты E01–E03 очередного аудита: `--profile` ограничен одним компонентом пути с
+  обязательным `profile.conf` (значение `..` больше не подхватывает базовые правила как
+  профильные и не дублирует инварианты ядра); `--doc-root` обязан быть относительным путём
+  внутри репозитория; контракт токенов закреплён тестом — шаблоны ссылаются только на
+  объявленные токены. Добавлены 8 регрессий (всего 97 тестов).
+- Закрыты D01–D03 повторного аудита: `--with-ci` без шаблона CI-workflow даёт
+  fail-first сообщение вместо traceback; `--doc-root`/`--project-name` с control-символами
+  (все C0 и `\x7f`), backtick или `{{…}}` отвергаются до записи, не ломая генерируемый
+  Markdown; bootstrap сохраняет перевод строк существующих файлов (CRLF остаётся CRLF).
+  Рендер шаблонов переведён на единичный проход, чтобы подставленные значения (путь
+  репозитория, путь archcore) не сканировались повторно как токены. Добавлены 11 регрессий
+  (всего 89 тестов).
+- Закрыты C01–C03: установщик и аудитор отвергают FIFO/специальные файлы до открытия;
+  парсер различает открывающий и закрывающий Markdown fence, не превращая пример
+  в TRACE. Обязательные ресурсы kit проверяются до планирования, пропуск package,
+  skill, tools и персон больше не завершается успехом. Unicode-разделители не
+  удаляются перед проверкой fence. Добавлены 16 регрессий (всего 78 тестов).
+- Закрыты B01–B05 следующего аудита: отказ при hardlink и повреждённых маркерах
+  AGENTS, идемпотентный пользовательский суффикс, явная диагностика ошибок обхода
+  документации и отказ при вложенных симлинк-каталогах. Пустые корни не превращают
+  `documentation_commits` в счётчик всей истории. Исправлено исключение skills
+  в лабе 01; добавлены 15 регрессий (всего 62 теста).
+- Закрыты A01–A13 повторного аудита: установщик запрещает симлинки в управляемых
+  путях, включая бэкап; профиль дополняет ядро, реестр хостов устанавливается,
+  платформа Graphify выбирается адаптером.
+- Аудитор диагностирует коллизии ID, ошибки чтения/frontmatter и неверные явные
+  корни с кодом `2` без частичного отчёта; корректно разбирает комментарии и кавычки.
+- Исправлены учебные TRACE-примеры, типизированный запрос branch protection,
+  фактическое имя check `gates` и переход от fail-closed CI к настроенному workflow.
+- Согласованы зависимости проверок, границы toolkit-managed файлов, read-only
+  исключения и определение Lead time (`approved → verified`); добавлены 28 тестов
+  повторного аудита (всего 47).
+- Исходный `.sdlc-backup-A/` больше не перезаписывается повторным применением.
+- `--with-ci` сохраняет настроенный одноимённый workflow вместо замены шаблоном.
+- Установщик валидирует план до записи файлов; пути в MCP JSON/TOML экранируются.
+- `make verify` и `make lint` возвращают ошибку при провале проверки.
+- Файловый TRACE-парсер поддерживает символические ID, области требований по документам
+  и дедупликацию связей; учебные примеры не попадают в метрики.
+- Без требований completeness = `null`; счётчик коммитов документации назван
+  `documentation_commits`, без подмены документированной метрики Spec churn.

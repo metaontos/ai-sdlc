@@ -4,19 +4,32 @@
 (**TRAE Rules + Archcore + Praxis**, опционально Graphify / Archify) в **любой**
 git-репозиторий — без привязки к конкретному проекту, языку или стеку.
 
+Контур **агент-агностичен**: ядро процесса (пакет спецификации, трассируемость, гейты,
+evidence, метрики) не зависит от хоста; раскладка под конкретный агент задаётся слоем
+`template/hosts/<NAME>/` (`--host`). TRAE — эталонный адаптер.
+
 Kit обобщён из `algoinsight-sdlc` и **консолидирует** его: единственный владелец шаблонов
 процесса — `ai-sdlc`; специфика семейства `algoinsight` выражена профилем
-`--profile algoinsight`, а `algoinsight-sdlc` выводится из эксплуатации.
+`--profile algoinsight`, а `algoinsight-sdlc` архивирован (2026-10-28).
 
 ## Что это даёт
 
-После применения контура в целевом репозитории агент TRAE:
+После применения контура в целевом репозитории агент (в любом хосте):
 
 - планирует изменения через `.archcore/` (Archcore MCP), а не «на словах»;
 - проходит пре-код Goldfish-ревью спецификации роем read-only персон (design gate);
 - ведёт стандартный цикл Praxis: `triage → design → plan → tdd/debug → review → ship`;
+- сводит код и спеку до merge (convergence) и подтверждает результат evidence-бандлом;
 - не делает `commit` / `push` / `merge` / PR / deploy без явного разрешения;
 - держит существующую документацию проекта как источник истины и **не дублирует** её.
+
+Полная методология — в [docs/methodology/sdd-methodology.md](docs/methodology/sdd-methodology.md)
+(теория SDD + карта «концепт → артефакт kit»); краткая операционная версия — в
+[METHODOLOGY.md](METHODOLOGY.md).
+
+Практический курс (модули + лабы + самопроверки + capstone) для ролей «оператор» и
+«контрибьютор» — в [docs/course/](docs/course/README.md); одностраничная выжимка —
+[docs/course/cheat-sheet.md](docs/course/cheat-sheet.md).
 
 ## Быстрый старт
 
@@ -34,12 +47,19 @@ Kit обобщён из `algoinsight-sdlc` и **консолидирует** е�
 # предпросмотр (ничего не пишет)
 ./bootstrap.sh --repo /abs/path/to/repo --dry-run
 
-# применение
+# применение (по умолчанию хост trae)
 ./bootstrap.sh --repo /abs/path/to/repo
+
+# другой агентный хост (см. template/hosts/)
+./bootstrap.sh --repo /abs/path/to/repo --host codex
 
 # с профилем (напр. специфика семейства algoinsight)
 ./bootstrap.sh --repo /abs/path/to/repo --profile algoinsight
 ```
+
+Контур **агент-агностичен**: `--host NAME` выбирает адаптер раскладки из
+`template/hosts/<NAME>/` (`trae` — эталон; `codex`/`opencode`/`pi` — статус `verify`).
+Подробнее — в [template/hosts/README.md](template/hosts/README.md).
 
 ### 3. TRAE-skill
 
@@ -59,22 +79,33 @@ PROMPT.md            готовый промпт для нового чата
 CHECKLIST.md         критерии приёмки установки на репозиторий
 DECISIONS.md         baseline-решения ядра
 bootstrap.sh         идемпотентное применение контура
-Makefile             обёртки: help / bootstrap / dry-run / verify / lint
+Makefile             обёртки: help / bootstrap / dry-run / verify / audit / lint / test
+tests/               регрессионные тесты на stdlib и временных репозиториях
 template/
   agents-sdlc-block.md   managed-блок для AGENTS.md
   rules/sdlc-core.md     alwaysApply-правило
   rules/sdlc-gates.md    conditional-правило (gate-сценарии)
-  mcp.json.tmpl          шаблон .trae/mcp.json (сервер archcore)
+  hosts/<NAME>/          адаптер хоста: host.conf + шаблон MCP-конфига (trae — эталон)
+  spec-package/          канонический пакет спецификации + статусы + convergence
+  contracts/             контракты ролей и субагентов (input/output/permission)
+  context/               компиляция контекста роли по scope
+  metrics/               метрики SDD (trace completeness, gate pass rate, churn)
+  tools/sdd_audit.py     read-only аудит трассируемости и метрик
   playbooks/*.md         команды test/lint/build по стекам
   agents/egm-*.md        персоны Goldfish-ревью (read-only)
   skill/egm-review/SKILL.md    skill Goldfish-ревью (design gate)
-  profiles/<name>/       профили-переопределения (напр. algoinsight)
+  profiles/<name>/       добавочный контекст профилей (напр. algoinsight)
   ci/*                   шаблоны CI и branch protection
   skill/ai-sdlc-bootstrap/SKILL.md
-docs/staging/            спека и план самой сборки kit
+docs/methodology/sdd-methodology.md   полная методология SDD (теория + карта референс-реализации)
+docs/course/           курс обучения (модули + лабы + самопроверки + capstone)
 ```
 
 ## Что bootstrap кладёт в целевой репозиторий
+
+Раскладка зависит от хоста (`--host`, по умолчанию `trae`). Ниже — для `trae`; для других
+хостов каталоги правил/skill/MCP берутся из `template/hosts/<NAME>/host.conf`, а каноническое
+содержимое ложится в нейтральный корень (`HOST_NEUTRAL_ROOT`).
 
 ```text
 <repo>/.trae/rules/sdlc-core.md       (alwaysApply)  новый файл
@@ -83,19 +114,44 @@ docs/staging/            спека и план самой сборки kit
 <repo>/AGENTS.md                      managed-блок ai-sdlc-toolkit
 <repo>/.trae/ai-sdlc/playbooks/*.md   копия polyglot-плейбуков
 <repo>/.trae/ai-sdlc/agents/egm-*.md  персоны Goldfish-ревью
+<repo>/.trae/ai-sdlc/spec-package/*.md  пакет спецификации, трассируемость, evidence
+<repo>/.trae/ai-sdlc/contracts/*.md   контракты ролей/субагентов
+<repo>/.trae/ai-sdlc/context/*.md     компиляция контекста роли
+<repo>/.trae/ai-sdlc/metrics/*.md     метрики SDD
+<repo>/.trae/ai-sdlc/hosts/           README и снимок реестра hosts.conf
+<repo>/.trae/ai-sdlc/tools/sdd_audit.py  read-only аудит трассируемости/метрик
 <repo>/.trae/skills/egm-review/SKILL.md  skill Goldfish-ревью
 <repo>/.gitignore                     строка .sdlc-backup-*/
 <repo>/.sdlc-backup-A/                бэкап затронутых файлов (состояние A)
 ```
 
 С `--with-ci` дополнительно: `<repo>/.github/workflows/ai-sdlc-gates.yml` из шаблона.
-С `--profile NAME` — переопределения профиля (`template/profiles/<NAME>/`).
+С `--profile NAME` — добавочный контекст профиля (`template/profiles/<NAME>/`);
+совпадающие файлы правил дополняются, а не заменяют базовые инварианты. `NAME` — один
+компонент пути, у профиля обязателен `profile.conf`. `--doc-root` задаётся относительным
+путём внутри репозитория.
+
+Все шаблоны и существующие конфиги читаются до записи файлов. Бэкап состояния A
+создаётся только при первом применении и не перезаписывается; отсутствие исходного
+файла также сохраняется отсутствием файла в бэкапе. Существующий одноимённый CI-workflow
+сохраняется: `--with-ci` создаёт его только при отсутствии.
+Управляемые пути и их родители не могут быть симлинками, в том числе для бэкапа:
+установщик отказывается до записи файлов. Это ограничение действует и в dry-run.
+Управляемые файлы с несколькими жёсткими ссылками (`hardlink`, `st_nlink > 1`)
+также запрещены. В AGENTS допустимы отсутствие маркеров либо ровно одна пара
+START перед END; повреждённые/дублированные маркеры дают отказ до записи.
+Существующее файловое назначение должно быть обычным файлом: FIFO и другие
+специальные типы дают отказ до открытия. Перед планированием проверяется обязательный
+комплект (`required_groups` в `bootstrap.sh`): пакет спецификации, персоны, skill,
+tools, playbooks, контракты, контекст, метрики и реестр. Неполный kit не устанавливается.
+Платформу project-установки Graphify задаёт `HOST_GRAPHIFY_PLATFORM` выбранного адаптера.
 
 ## Чего bootstrap НЕ делает
 
 - Не создаёт `.archcore/` — это отдельный шаг `archcore init`.
-- Не трогает существующие `.trae/skills/`, `.trae/specs/`, `.trae/documents/`.
-- Не ставит CI и branch protection без флага `--with-ci`.
+- Не трогает пользовательские skills, `.trae/specs/`, `.trae/documents/`.
+  Исключение — toolkit-managed `<SKILLS_DIR>/egm-review/SKILL.md`, он обновляется из kit.
+- Не ставит CI без `--with-ci`; branch protection никогда не меняет автоматически.
 - Не выполняет `commit`, `push`, `merge`, PR, deploy.
 - Не читает и не пишет секреты; MCP-конфиг содержит только env-ссылки и абсолютные пути.
 
@@ -116,5 +172,17 @@ docs/staging/            спека и план самой сборки kit
 ## Обновление процесса
 
 1. Правь шаблоны в `template/`.
-2. Прогони `bootstrap.sh` по целевым репозиториям.
+   При изменении обязательного состава синхронизируй `required_groups` в `bootstrap.sh`.
+2. Прогони `make test` и `make verify`, затем `bootstrap.sh` по целевым репозиториям.
 3. Обнови [DECISIONS.md](DECISIONS.md), если решение менялось.
+
+`make test` проверяет регрессии всех четырёх раскладок, бэкапы, сохранение CI,
+симлинки, профиль, выбор Graphify-платформы, ошибки входов/метаданных аудитора
+и воспроизводимость лабы 03; также hardlink, маркеры AGENTS, ошибки перечисления
+подкаталогов и метрику пустых корней. `make verify` требует Archcore CLI в PATH.
+Проверяются также специальные типы файлов, неполный комплект и границы Markdown-примеров,
+fail-first шаблона CI при `--with-ci`, валидация токенов флагов, границы профиля и
+`--doc-root`, контракт токенов шаблонов и сохранение переводов строк.
+Тесты не запускают MCP-серверы и не подтверждают
+живую интеграцию хостов со статусом `verify`. `make lint` при установленном ShellCheck
+возвращает ошибку при провале проверки.

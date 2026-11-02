@@ -1,58 +1,26 @@
----
-description: Основные правила AI-SDLC для задач TRAE в репозиториях algoinsight
-globs:
-alwaysApply: true
----
+# Профиль algoinsight
 
-# Project Rules (AI-SDLC)
+Этот раздел добавляет контекст семейства bricks/prediction/engine к общему core.
+Он не заменяет базовые approval gates, пакет спецификации, evidence, компиляцию
+контекста или convergence.
 
-## Source of truth hierarchy
+## Документация и термины
 
-1. `.archcore/` — канонические спецификации, ADR, правила и планы для **новых** изменений.
-   Чтение и запись — только через MCP-инструменты Archcore (`list_documents`, `get_document`,
-   `search_documents`, `create_document`, `update_document`, `remove_document`,
-   `add_relation`, `remove_relation`).
-2. `docs/README.md` → `docs/spec/<slug>/README.md` — существующая каноническая документация (locus).
-   Правь как есть; не дублируй требования между `.archcore/` и `docs/spec/`.
-3. `AGENTS.md` (корневой и локальные) — инженерные правила репозитория.
-4. `docs/glossary.md` — термины и literals.
-5. `graphify-out/graph.json` (через Graphify MCP или CLI) — структурная карта кода.
+- Locus существующей документации: `docs/README.md` → `docs/spec/<slug>/README.md`.
+  Правь её как есть, не дублируя требования новых пакетов `.archcore/`.
+- `docs/glossary.md` — термины и literals.
+- `graphify-out/graph.json` — структурная карта кода, если собрана.
 
-Если документы противоречат коду — не разрешай противоречие самостоятельно:
-опиши его и запроси решение пользователя.
+## Границы репозиториев
 
-## Routing документов
+- `bricks` — переиспользуемые компоненты.
+- `prediction` — исследования и бэктест.
+- `engine` — исполнение и интеграция.
 
-- `design`/`plan` пишут спецификацию и план через Archcore MCP (`create_document`) в `.archcore/`.
-  **Не** использовать `docs/staging/specs/` и `docs/staging/plans/`.
-- `archive`/`ship` **не удаляют** `.archcore/`; актуализируют через `update_document`.
-- Прямой file-write в `.archcore/*.md` запрещён.
+Для задачи, затрагивающей несколько репозиториев, добавь `topology=multi-module`
+к объявлению scope и явно перечисли изменения и проверки каждого репозитория.
 
-## Mandatory workflow
+## Дополнительные инструменты
 
-- Перед задачей, меняющей код, загрузи skill `using-praxis` и следуй его triage.
-- Объяви одной строкой: `praxis: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>`
-  (добавь `topology=multi-module`, если изменение затрагивает несколько репозиториев).
-- Для `standard`/`complex`: design → Goldfish-ревью спеки (skill `egm-review`) →
-  утверждение спецификации → plan → утверждение плана → tdd/debug → review → ship.
-  Не меняй код до утверждения плана.
-- Goldfish-ревью — обязательный design gate: рой read-only субагентов-персон даёт findings
-  в `.archcore/`; `BLOCK` закрываются до утверждения спеки. Полные gate-сценарии — в
-  `sdlc-gates.md`.
-- Для `trivial`/`small`: сразу к tdd.
-
-## Approval gates
-
-- Никогда не выполняй `commit`, `push`, `merge`, PR или deploy без явного разрешения пользователя.
-- Любые изменения `.archcore/` — только через MCP.
-- Для write-инструментов (production, БД, deployment) — только с явного разрешения.
-
-## Secrets
-
-- Никогда не читай `.env` и файлы с секретами; не передавай секреты в промпты.
-- MCP-конфигурация не содержит секретов — только environment variables.
-
-## Проверки по стеку
-
-Команды test / lint / build / typecheck для конкретного стека — в playbooks:
-`.trae/ai-sdlc/playbooks/` (начни с `README.md` там же).
+Профиль запрашивает project-установку Graphify; платформу задаёт выбранный адаптер,
+а не профиль. Отсутствие Graphify не отменяет общий процесс и обязательные проверки.

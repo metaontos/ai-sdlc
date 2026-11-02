@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "{{NEUTRAL_ROOT}}/rules/sdlc-core.md",
+    "{{NEUTRAL_ROOT}}/rules/sdlc-gates.md"
+  ],
+  "mcp": {
+    "archcore": {
+      "type": "local",
+      "command": ["{{ARCHCORE_BIN}}", "mcp", "--project", "{{REPO_PATH}}"],
+      "enabled": true
+    }
+  }
+}

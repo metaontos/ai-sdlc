@@ -6,6 +6,7 @@ description: Внедрить AI-SDLC (TRAE Rules + Archcore + Praxis) в тек
 # AI-SDLC bootstrap
 
 Внедряет переносимый контур AI-SDLC в целевой git-репозиторий по kit `ai-sdlc`.
+Контур агент-агностичен: раскладка задаётся адаптером хоста (`--host`, по умолчанию `trae`).
 
 ## Расположение kit
 
@@ -15,8 +16,10 @@ description: Внедрить AI-SDLC (TRAE Rules + Archcore + Praxis) в тек
 ## Установка skill (один раз)
 
 ```bash
-cp -R <kit>/template/skill/ai-sdlc-bootstrap ~/.trae/skills/
+cp -R <kit>/template/skill/ai-sdlc-bootstrap <SKILLS_DIR>
 ```
+
+`<SKILLS_DIR>` — каталог процедур/skill выбранного хоста (для TRAE — `~/.trae/skills/`).
 
 ## Порядок работы
 
@@ -24,9 +27,9 @@ cp -R <kit>/template/skill/ai-sdlc-bootstrap ~/.trae/skills/
 2. Определи целевой репозиторий (по умолчанию — текущий рабочий каталог).
 3. Выполни preflight: `archcore --version`, `python3 --version`,
    `git -C <repo> rev-parse --is-inside-work-tree`.
-4. Проведи recon: стеки, `DOC_ROOT`, существующие `.trae/*`, наличие CI.
-5. Подтверди параметры с пользователем.
-6. Запусти `<kit>/bootstrap.sh --repo <repo> --dry-run`, покажи план, затем примени.
+4. Проведи recon: стеки, `DOC_ROOT`, существующий контур установленного хоста, наличие CI.
+5. Подтверди параметры с пользователем (включая `HOST`; см. `template/hosts/README.md`).
+6. Запусти `<kit>/bootstrap.sh --repo <repo> [--host <NAME>] --dry-run`, покажи план, затем примени.
 7. Инициализируй Archcore: `archcore init` в репозитории (создаёт `.archcore/`).
 8. Верифицируй по `<kit>/CHECKLIST.md` и отчитайся о результате.
 
@@ -34,4 +37,5 @@ cp -R <kit>/template/skill/ai-sdlc-bootstrap ~/.trae/skills/
 
 - Не выполняй `commit` / `push` / `merge` / PR / deploy без явного разрешения.
 - Не читай `.env` и файлы с секретами.
-- Не трогай существующие `.trae/skills/`, `.trae/specs/`, `.trae/documents/`.
+- Не трогай пользовательские skills/specs/documents установленного хоста.
+  Исключение — toolkit-managed `<SKILLS_DIR>/egm-review/SKILL.md`, обновляемый из kit.

@@ -22,11 +22,13 @@ Kit процесса лежит здесь:
    (PROJECT_NAME, DOC_ROOT, стеки, существующие .trae/*) и подожди подтверждения.
 4. Примени контур через bootstrap.sh (сначала --dry-run, покажи план), затем
    инициализируй Archcore (`archcore init`) и верифицируй по CHECKLIST.md.
+   Хост по умолчанию — trae; при необходимости укажи `--host <NAME>` (см. template/hosts/).
 
 Ограничения:
 - Не выполняй commit / push / merge / PR / deploy без моего явного разрешения.
 - Не читай .env и файлы с секретами.
-- Не трогай существующие .trae/skills/, .trae/specs/, .trae/documents/.
+- Не трогай пользовательские skills/specs/documents; исключение — toolkit-managed
+  <SKILLS_DIR>/egm-review/SKILL.md, он обновляется из kit.
 ```
 
 ---

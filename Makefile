@@ -17,7 +17,8 @@ dry-run: ## Предпросмотр применения: make dry-run REPO=/ab
 	./bootstrap.sh --repo "$(REPO)" --dry-run
 
 verify: ## Верификация на временном git-репозитории (применение + идемпотентность)
-	@tmp=$$(mktemp -d); \
+	@set -eu; tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
 	git -C "$$tmp" init -q; \
 	echo "--- 1) dry-run на пустом репо (ничего не пишет) ---"; \
 	./bootstrap.sh --repo "$$tmp" --dry-run >/dev/null; \
@@ -34,9 +35,18 @@ verify: ## Верификация на временном git-репозитор
 	(cd "$$tmp" && find . -name .git -prune -o -not -name '.DS_Store' -not -name '.sdlc-backup-A' -print | sort); \
 	rm -rf "$$tmp"
 
-lint: ## Проверить bootstrap.sh через shellcheck (если установлен)
-	@command -v shellcheck >/dev/null 2>&1 \
-		&& shellcheck bootstrap.sh && echo "OK: shellcheck" \
-		|| echo "shellcheck не установлен — пропуск"
+audit: ## Аудит трассируемости/метрик SDD: make audit REPO=/abs/path
+	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
+	python3 template/tools/sdd_audit.py --repo "$(REPO)" --trace --metrics
 
-.PHONY: help bootstrap dry-run verify lint
+lint: ## Проверить bootstrap.sh через shellcheck (если установлен)
+	@if command -v shellcheck >/dev/null 2>&1; then \
+		shellcheck bootstrap.sh && echo "OK: shellcheck"; \
+	else \
+		echo "shellcheck не установлен — пропуск"; \
+	fi
+
+test: ## Регрессионные тесты установщика и аудитора (stdlib, временные репозитории)
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
+
+.PHONY: help bootstrap dry-run verify audit lint test

@@ -2,8 +2,10 @@
 #
 # Как использовать:
 #   1) Скопируй в <repo>/.github/workflows/ai-sdlc-gates.yml (bootstrap.sh --with-ci).
-#   2) Раскомментируй шаги под стек(и) проекта — см. template/playbooks/.
-#   3) Назначь job `gates` обязательным check в branch protection.
+#   2) Раскомментируй настоящие test/lint/build шаги — см. playbooks установленного контура.
+#   3) Для iOS замени runs-on на macos-latest; разные раннеры вынеси в отдельные jobs.
+#   4) Удали весь шаг id: configuration-required после подключения настоящих проверок.
+#   5) Прогони workflow на PR и назначь фактический job `gates` обязательным check.
 #
 # Шаблон намеренно не запускает «пустой» зелёный гейт: пока шаги не настроены,
 # job лишь сообщает, что требуется настройка под стек.
@@ -47,7 +49,9 @@ jobs:
       # - run: xcodebuild test -scheme <Scheme> -destination 'platform=iOS Simulator,name=iPhone 15'
 
       - name: Требуется настройка под стек
+        id: configuration-required
         run: |
           echo "workflow ai-sdlc-gates ещё не настроен под стек проекта."
-          echo "См. .trae/ai-sdlc/playbooks/ и раскомментируй шаги выше."
+          echo "См. playbooks контура AI-SDLC (spec-package и playbooks положены bootstrap.sh)"
+          echo "Подключи реальные проверки, выбери runner и удали шаг configuration-required."
           exit 1

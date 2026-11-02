@@ -2,19 +2,14 @@
 #
 # bootstrap.sh — идемпотентное применение переносимого AI-SDLC контура к git-репозиторию.
 #
-# Кладёт в целевой репозиторий:
-#   - <repo>/.trae/rules/sdlc-core.md, sdlc-gates.md
-#   - <repo>/.trae/mcp.json                      (merge/create сервера archcore)
-#   - <repo>/AGENTS.md                           (managed-блок ai-sdlc-toolkit)
-#   - <repo>/.trae/ai-sdlc/playbooks/*.md        (копия polyglot-плейбуков)
-#   - <repo>/.trae/ai-sdlc/agents/egm-*.md       (персоны Goldfish-ревью)
-#   - <repo>/.trae/skills/egm-review/SKILL.md    (skill Goldfish-ревью)
-#   - <repo>/.github/workflows/ai-sdlc-gates.yml (только с --with-ci)
-#   - <repo>/.gitignore                          (строка .sdlc-backup-*/)
-#   - <repo>/.sdlc-backup-A/                     (бэкап состояния A)
+# Хост выбирается флагом --host NAME (по умолчанию trae). Контур один и тот же;
+# слой хоста (template/hosts/<NAME>/host.conf) задаёт раскладку: куда класть правила,
+# skill, каноническое содержимое и как объявлять MCP-сервер archcore.
 #
-# С --profile NAME дополнительно накладываются переопределения профиля
-# (template/profiles/<NAME>): правила и настройки (напр. авто-`graphify install`).
+# Каноническое содержимое кладётся в <HOST_NEUTRAL_ROOT>:
+#   playbooks/ spec-package/ contracts/ context/ metrics/ tools/ agents/ hosts/
+# Правила — в <HOST_RULES_DIR>; skill egm-review — в <HOST_SKILLS_DIR>/egm-review.
+# AGENTS.md — managed-блок ai-sdlc-toolkit (универсален для всех хостов).
 #
 # НЕ создаёт .archcore/ — это отдельный шаг `archcore init` (см. ONBOARDING.md).
 #
@@ -23,6 +18,7 @@
 #
 # Опции:
 #   --repo PATH          абсолютный путь к целевому git-репозиторию (обязателен)
+#   --host NAME          агентный хост из template/hosts/ (по умолчанию: trae)
 #   --project-name NAME  имя проекта (по умолчанию — basename репозитория)
 #   --doc-root PATH      путь к канонической документации (по умолчанию — авто-детект)
 #   --profile NAME       профиль из template/profiles/<NAME> (напр. algoinsight)
@@ -36,6 +32,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEMPLATE_DIR="$SCRIPT_DIR/template"
 
 REPO=""
+HOST="trae"
 PROJECT_NAME=""
 DOC_ROOT=""
 PROFILE=""
@@ -50,6 +47,7 @@ usage() {
 
 Опции:
   --repo PATH          абсолютный путь к целевому git-репозиторию (обязателен)
+  --host NAME          агентный хост из template/hosts/ (по умолчанию: trae)
   --project-name NAME  имя проекта (по умолчанию — basename репозитория)
   --doc-root PATH      путь к канонической документации (по умолчанию — авто-детект)
   --profile NAME       профиль из template/profiles/<NAME> (напр. algoinsight)
@@ -64,6 +62,7 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --repo)         REPO="${2:-}"; shift 2 ;;
+    --host)         HOST="${2:-}"; shift 2 ;;
     --project-name) PROJECT_NAME="${2:-}"; shift 2 ;;
     --doc-root)     DOC_ROOT="${2:-}"; shift 2 ;;
     --profile)      PROFILE="${2:-}"; shift 2 ;;
@@ -78,7 +77,7 @@ done
 # --- Fail-first preflight ---
 [[ -n "$REPO" ]] || { echo "Ошибка: --repo обязателен." >&2; usage 1; }
 [[ -d "$TEMPLATE_DIR" ]] || { echo "Ошибка: не найден каталог шаблонов $TEMPLATE_DIR" >&2; exit 1; }
-for f in agents-sdlc-block.md rules/sdlc-core.md rules/sdlc-gates.md mcp.json.tmpl; do
+for f in agents-sdlc-block.md rules/sdlc-core.md rules/sdlc-gates.md; do
   [[ -f "$TEMPLATE_DIR/$f" ]] || { echo "Ошибка: нет шаблона $TEMPLATE_DIR/$f" >&2; exit 1; }
 done
 command -v python3 >/dev/null 2>&1 \
@@ -87,23 +86,47 @@ ARCHCORE_BIN="$(command -v archcore || true)"
 [[ -n "$ARCHCORE_BIN" ]] \
   || { echo "Ошибка: archcore не найден в PATH. Установи Archcore CLI и добавь в PATH." >&2; exit 1; }
 
+# Хост: реестр template/hosts/hosts.conf; неизвестный хост — fail-first.
+HOSTS_CONF="$TEMPLATE_DIR/hosts/hosts.conf"
+[[ -f "$HOSTS_CONF" ]] || { echo "Ошибка: нет реестра хостов $HOSTS_CONF" >&2; exit 1; }
+KNOWN_HOSTS="$(sed -n 's/^HOSTS="\(.*\)".*/\1/p' "$HOSTS_CONF")"
+HOST_DIR="$TEMPLATE_DIR/hosts/$HOST"
+if ! grep -qw "$HOST" <<<"$KNOWN_HOSTS" || [[ ! -d "$HOST_DIR" ]]; then
+  echo "Ошибка: неизвестный хост '$HOST' (доступны: $KNOWN_HOSTS)." >&2
+  exit 1
+fi
+[[ -f "$HOST_DIR/host.conf" ]] || { echo "Ошибка: нет $HOST_DIR/host.conf" >&2; exit 1; }
+
 # Профиль: fail-first, если запрошен неизвестный профиль (без записи в целевой репо).
+# Имя профиля — один компонент пути (без '/' и не '.'/'..'): иначе '..' подхватывал
+# template/rules как профильные правила и дублировал базовые инварианты.
 PROFILE_DIR=""
 PROFILE_DOC_ROOT=""
 PROFILE_GRAPHIFY=0
 if [[ -n "$PROFILE" ]]; then
+  if [[ "$PROFILE" == */* || "$PROFILE" == "." || "$PROFILE" == ".." ]]; then
+    echo "Ошибка: некорректное имя профиля '$PROFILE' (ожидается один компонент пути)." >&2
+    exit 1
+  fi
   PROFILE_DIR="$TEMPLATE_DIR/profiles/$PROFILE"
   [[ -d "$PROFILE_DIR" ]] \
     || { echo "Ошибка: неизвестный профиль '$PROFILE' (нет $PROFILE_DIR)." >&2; exit 1; }
-  if [[ -f "$PROFILE_DIR/profile.conf" ]]; then
-    while IFS='=' read -r key val; do
-      case "${key// /}" in
-        ''|\#*) continue ;;
-        DOC_ROOT_DEFAULT)     PROFILE_DOC_ROOT="$val" ;;
-        RUN_GRAPHIFY_INSTALL) PROFILE_GRAPHIFY="$val" ;;
-      esac
-    done < "$PROFILE_DIR/profile.conf"
-  fi
+  [[ -f "$PROFILE_DIR/profile.conf" ]] \
+    || { echo "Ошибка: у профиля '$PROFILE' нет $PROFILE_DIR/profile.conf." >&2; exit 1; }
+  while IFS='=' read -r key val; do
+    case "${key// /}" in
+      ''|\#*) continue ;;
+      DOC_ROOT_DEFAULT)     PROFILE_DOC_ROOT="$val" ;;
+      RUN_GRAPHIFY_INSTALL) PROFILE_GRAPHIFY="$val" ;;
+    esac
+  done < "$PROFILE_DIR/profile.conf"
+fi
+
+GRAPHIFY_PLATFORM=""
+if [[ "$PROFILE_GRAPHIFY" == "1" ]]; then
+  GRAPHIFY_PLATFORM="$(sed -n 's/^HOST_GRAPHIFY_PLATFORM=//p' "$HOST_DIR/host.conf")"
+  [[ -n "$GRAPHIFY_PLATFORM" ]] \
+    || { echo "Ошибка: хост $HOST не задаёт HOST_GRAPHIFY_PLATFORM для профиля $PROFILE." >&2; exit 1; }
 fi
 
 [[ -d "$REPO" ]] || { echo "Ошибка: каталог $REPO не существует." >&2; exit 1; }
@@ -121,6 +144,7 @@ fi
 [[ -n "$DOC_ROOT" ]] || DOC_ROOT="$PROFILE_DOC_ROOT"
 
 echo "Репозиторий:  $REPO"
+echo "Хост:         $HOST"
 echo "Проект:       $PROJECT_NAME"
 echo "DOC_ROOT:     ${DOC_ROOT:-<не найден — нейтральная формулировка>}"
 echo "Профиль:      ${PROFILE:-<нет>}"
@@ -131,12 +155,14 @@ echo ""
 
 # --- Мутации: python3 (кроссплатформенно, идемпотентно) ---
 python3 - "$REPO" "$TEMPLATE_DIR" "$ARCHCORE_BIN" "$PROJECT_NAME" "$DOC_ROOT" \
-         "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" "$PROFILE_DIR" <<'PY'
+         "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" "$PROFILE_DIR" "$HOST_DIR" <<'PY'
 """Применяет шаблоны kit ai-sdlc к целевому репозиторию (идемпотентно)."""
 
 import json
 import pathlib
+import re
 import shutil
+import stat
 import sys
 
 (
@@ -149,7 +175,8 @@ import sys
     dry_run_raw,
     no_backup_raw,
     profile_dir_raw,
-) = sys.argv[1:10]
+    host_dir_raw,
+) = sys.argv[1:11]
 
 repo = pathlib.Path(repo_raw).resolve()
 template = pathlib.Path(template_raw).resolve()
@@ -157,137 +184,311 @@ with_ci = with_ci_raw == "1"
 dry_run = dry_run_raw == "1"
 no_backup = no_backup_raw == "1"
 profile_dir = pathlib.Path(profile_dir_raw).resolve() if profile_dir_raw else None
+host_dir = pathlib.Path(host_dir_raw).resolve()
+
+
+def read_conf(path: pathlib.Path) -> dict:
+    conf = {}
+    if not path.is_file():
+        return conf
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        conf[key.strip()] = val.strip()
+    return conf
+
+
+host = read_conf(host_dir / "host.conf")
+host_name = host.get("HOST_NAME", "trae")
+host_status = host.get("HOST_STATUS", "reference")
+neutral_root = host.get("HOST_NEUTRAL_ROOT", ".trae/ai-sdlc")
+rules_rel = host.get("HOST_RULES_DIR", ".trae/rules")
+skills_rel = host.get("HOST_SKILLS_DIR", ".trae/skills")
+mcp_rel = host.get("HOST_MCP_PATH", ".trae/mcp.json")
+mcp_mode = host.get("HOST_MCP_MODE", "merge-json")
+mcp_tmpl_rel = host.get("HOST_MCP_TEMPLATE", "").strip()
+mcp_key = host.get("HOST_MCP_JSON_KEY", "mcpServers")
+mcp_union = [x.strip() for x in host.get("HOST_MCP_JSON_UNION", "").split(",") if x.strip()]
+
+# Fail-first: шаблон MCP-конфига обязателен при mcp_mode != none и проверяется
+# до любых записей в целевой репозиторий. Путь задаётся в host.conf относительно template/.
+mcp_tmpl_path = (template / mcp_tmpl_rel) if mcp_tmpl_rel else None
+if mcp_mode != "none" and (mcp_tmpl_path is None or not mcp_tmpl_path.is_file()):
+    raise SystemExit(
+        f"Ошибка: нет шаблона MCP-конфига хоста "
+        f"(HOST_MCP_TEMPLATE={mcp_tmpl_rel!r} в {host_dir}/host.conf)"
+    )
+
+required_groups = {
+    "playbooks": ("README.md", "ios.md", "android.md", "node.md", "python.md", "kotlin-jvm.md"),
+    "agents": ("egm-comprehension.md", "egm-critic.md", "egm-readiness.md", "egm-zoom-out.md"),
+    "spec-package": ("README.md", "SPEC.tmpl.md", "traceability.md", "evidence-bundle.md",
+                     "security-checklist.md", "observation-loop.md"),
+    "contracts": ("README.md",),
+    "context": ("compilation.md",),
+    "metrics": ("sdd-metrics.md",),
+    "hosts": ("README.md", "hosts.conf"),
+    "tools": ("README.md", "sdd_audit.py"),
+    "skill/egm-review": ("SKILL.md",),
+}
+for directory, names in required_groups.items():
+    for name in names:
+        source = template / directory / name
+        if not source.is_file():
+            raise SystemExit(f"Ошибка: обязательный ресурс отсутствует или не обычный файл: {source}")
+
+# Fail-first: шаблон CI-workflow обязателен при --with-ci и проверяется до записей.
+ci_tmpl = template / "ci" / "sdlc-gates.yml.tmpl"
+if with_ci and not ci_tmpl.is_file():
+    raise SystemExit(f"Ошибка: нет шаблона CI-workflow {ci_tmpl} (--with-ci)")
+
+
+def validate_token_value(flag: str, value: str) -> None:
+    """Отклоняет значения, ломающие генерируемый Markdown, до любых записей."""
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value) or "`" in value \
+            or "{{" in value or "}}" in value:
+        raise SystemExit(
+            f"Ошибка: недопустимое значение {flag} (control-символы, backtick "
+            f"или шаблонные скобки): {value!r}"
+        )
+
+
+def validate_doc_root(value: str) -> None:
+    """DOC_ROOT попадает в генерируемые правила: путь должен быть относительным."""
+    pure = pathlib.PurePath(value)
+    if pure.is_absolute() or ".." in pure.parts:
+        raise SystemExit(
+            f"Ошибка: --doc-root должен быть относительным путём внутри репозитория: {value!r}"
+        )
+
+
+validate_token_value("--project-name", project_name)
+if doc_root:
+    validate_token_value("--doc-root", doc_root)
+    validate_doc_root(doc_root)
 
 TOKENS = {
     "PROJECT_NAME": project_name,
     "REPO_PATH": str(repo),
     "ARCHCORE_BIN": archcore_bin,
-    # Значение включает markdown-обрамление, чтобы в шаблонах писать {{DOC_ROOT}} без backticks.
-    "DOC_ROOT": f"`{doc_root}`" if doc_root else "Документация проекта",
+    # Значение — чистый путь: markdown-обрамление добавляют шаблоны-проза (rules/agents),
+    # а YAML-front-matter (`locus`) получает путь без backticks.
+    "DOC_ROOT": doc_root if doc_root else "Документация проекта",
+    "HOST": host_name,
+    "HOST_STATUS": host_status,
+    "NEUTRAL_ROOT": neutral_root,
+    "RULES_DIR": rules_rel,
+    "SKILLS_DIR": skills_rel,
 }
 
 START = "<!-- ai-sdlc-toolkit:start -->"
 END = "<!-- ai-sdlc-toolkit:end -->"
+TOKEN_RE = re.compile(r"\{\{([A-Z_]+)\}\}")
+pending_writes = {}
 
 
 def render(text: str) -> str:
-    for key, value in TOKENS.items():
-        text = text.replace("{{" + key + "}}", value)
-    return text
+    # Одиночный проход: подставленные значения не сканируются повторно (нет каскада).
+    return TOKEN_RE.sub(lambda m: TOKENS.get(m.group(1), m.group(0)), text)
+
+
+def validate_output(path: pathlib.Path, directory: bool = False) -> None:
+    """Reject linked managed paths before reading or writing outside the plan."""
+    try:
+        relative = path.relative_to(repo)
+        path.resolve().relative_to(repo)
+    except ValueError:
+        raise SystemExit(f"Ошибка: управляемый путь выходит за границы репозитория: {path}")
+    current = repo
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink():
+            raise SystemExit(f"Ошибка: симлинк в управляемом пути: {current}")
+        if current != path and current.exists() and not current.is_dir():
+            raise SystemExit(f"Ошибка: родительский путь не является каталогом: {current}")
+    if path.exists():
+        info = path.stat()
+        valid_type = stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode)
+        if not valid_type:
+            raise SystemExit(f"Ошибка: неверный тип управляемого пути: {path}")
+        if not directory and info.st_nlink > 1:
+            raise SystemExit(f"Ошибка: hardlink в управляемом пути: {path}")
+
+
+def existing_newline(path: pathlib.Path) -> str:
+    """Сохраняет перевод строк существующего файла (CRLF или LF)."""
+    if not path.exists():
+        return "\n"
+    try:
+        return "\r\n" if b"\r\n" in path.read_bytes() else "\n"
+    except OSError:
+        return "\n"
+
+
+def read_text_checked(path: pathlib.Path) -> str:
+    """Читает управляемый файл; не-UTF-8 содержимое — чистый отказ без traceback."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise SystemExit(f"Ошибка: {path} — файл не в кодировке UTF-8: {exc}")
+    except OSError as exc:
+        raise SystemExit(f"Ошибка: не удалось прочитать {path}: {exc}")
 
 
 def write_text(path: pathlib.Path, content: str) -> str:
-    """Пишет файл; возвращает created | updated | unchanged."""
+    """Plans a write; all inputs are validated before any filesystem mutation."""
+    validate_output(path)
     existed = path.exists()
-    if existed and path.read_text(encoding="utf-8") == content:
+    current = pending_writes.get(path)
+    if current is None and existed:
+        current = read_text_checked(path)
+    if current == content:
         return "unchanged"
-    if not dry_run:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+    pending_writes[path] = content
     return "updated" if existed else "created"
 
 
+plan_log = []
+
+
 def report(status: str, path: pathlib.Path) -> None:
-    prefix = "[dry-run] " if dry_run and status != "unchanged" else ""
-    print(f"{prefix}{status:<9} {path}")
+    """Буферизует план; статусы печатаются только после применения плана."""
+    plan_log.append((status, path))
 
 
-# 1. Бэкап состояния A -------------------------------------------------------
-backup_dir = repo / ".sdlc-backup-A"
-backup_files = [
-    "AGENTS.md",
-    ".trae/mcp.json",
-    ".trae/rules/sdlc-core.md",
-    ".trae/rules/sdlc-gates.md",
-]
-if no_backup:
-    print("Бэкап состояния A: пропущен (--no-backup)")
-elif dry_run:
-    print(f"[dry-run] Бэкап состояния A: {backup_dir}")
-else:
-    saved = 0
-    for rel in backup_files:
-        src = repo / rel
-        if src.exists():
-            dst = backup_dir / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-            saved += 1
-    print(f"Бэкап состояния A: {backup_dir} (файлов: {saved})")
+def flush_plan() -> None:
+    for status, path in plan_log:
+        prefix = "[dry-run] " if dry_run and status != "unchanged" else ""
+        print(f"{prefix}{status:<9} {path}")
 
-# 2. TRAE rules --------------------------------------------------------------
+
+def copy_markdown(src_dir: pathlib.Path, dst_dir: pathlib.Path) -> None:
+    """Копирует *.md с рендером токенов (идемпотентно)."""
+    if not src_dir.is_dir():
+        raise SystemExit(f"Ошибка: отсутствует обязательный каталог: {src_dir}")
+    for src in sorted(src_dir.glob("*.md")):
+        dst = dst_dir / src.name
+        report(write_text(dst, render(src.read_text(encoding="utf-8"))), dst)
+
+
+def copy_raw(src_dir: pathlib.Path, dst_dir: pathlib.Path, suffix: str) -> None:
+    """Копирует файлы как есть (без рендера — напр. *.py)."""
+    if not src_dir.is_dir():
+        raise SystemExit(f"Ошибка: отсутствует обязательный каталог: {src_dir}")
+    for src in sorted(src_dir.glob(f"*{suffix}")):
+        dst = dst_dir / src.name
+        report(write_text(dst, src.read_text(encoding="utf-8")), dst)
+
+
+# 2. Правила ----------------------------------------------------------------
 for name in ("sdlc-core.md", "sdlc-gates.md"):
     src = template / "rules" / name
-    dst = repo / ".trae" / "rules" / name
+    dst = repo / rules_rel / name
     report(write_text(dst, render(src.read_text(encoding="utf-8"))), dst)
 
-# 2b. Профиль: переопределения правил (накладываются поверх базовых) ----------
+# 2b. Profile adds project context without replacing the shared invariants.
 if profile_dir is not None:
     profile_rules = profile_dir / "rules"
     if profile_rules.is_dir():
         for src in sorted(profile_rules.glob("*.md")):
-            dst = repo / ".trae" / "rules" / src.name
-            report(write_text(dst, render(src.read_text(encoding="utf-8"))), dst)
+            dst = repo / rules_rel / src.name
+            content = render(src.read_text(encoding="utf-8"))
+            base = template / "rules" / src.name
+            if base.is_file():
+                content = render(base.read_text(encoding="utf-8")).rstrip() + "\n\n" + content.lstrip()
+            report(write_text(dst, content), dst)
 
-# 3. .trae/mcp.json — merge/create сервера archcore --------------------------
-mcp_path = repo / ".trae" / "mcp.json"
-server = {"command": archcore_bin, "args": ["mcp", "--project", str(repo)]}
-if mcp_path.exists():
-    raw = mcp_path.read_text(encoding="utf-8")
-else:
-    # Создание: тот же путь через json.loads/dumps, что и merge — единый формат (идемпотентность).
-    raw = render((template / "mcp.json.tmpl").read_text(encoding="utf-8"))
-try:
-    data = json.loads(raw)
-except json.JSONDecodeError as exc:
-    raise SystemExit(f"Ошибка: {mcp_path} — невалидный JSON: {exc}")
-if not isinstance(data, dict):
-    raise SystemExit(f"Ошибка: {mcp_path} — ожидался JSON-объект верхнего уровня.")
-servers = data.setdefault("mcpServers", {})
-if not isinstance(servers, dict):
-    raise SystemExit(f"Ошибка: {mcp_path} — ключ 'mcpServers' должен быть объектом.")
-servers["archcore"] = server
-report(write_text(mcp_path, json.dumps(data, ensure_ascii=False, indent=2) + "\n"), mcp_path)
+# 3. MCP-конфигурация хоста --------------------------------------------------
+if mcp_mode != "none":
+    template_text = mcp_tmpl_path.read_text(encoding="utf-8")
+    mcp_path = repo / mcp_rel
+    validate_output(mcp_path)
+    if mcp_mode == "write-file":
+        if mcp_tmpl_path.name.endswith(".toml.tmpl"):
+            # Одиночный проход с JSON-экранированием: значения не сканируются повторно.
+            rendered = TOKEN_RE.sub(
+                lambda m: json.dumps(TOKENS[m.group(1)], ensure_ascii=False)[1:-1]
+                if m.group(1) in TOKENS else m.group(0), template_text)
+        else:
+            rendered = render(template_text)
+        report(write_text(mcp_path, rendered), mcp_path)
+    elif mcp_mode == "merge-json":
+        def render_json(value):
+            if isinstance(value, str):
+                return render(value)
+            if isinstance(value, list):
+                return [render_json(item) for item in value]
+            if isinstance(value, dict):
+                return {key: render_json(item) for key, item in value.items()}
+            return value
 
-# 4. Playbooks ---------------------------------------------------------------
-playbooks_src = template / "playbooks"
-playbooks_dst = repo / ".trae" / "ai-sdlc" / "playbooks"
-if playbooks_src.is_dir():
-    for src in sorted(playbooks_src.glob("*.md")):
-        report(write_text(playbooks_dst / src.name, src.read_text(encoding="utf-8")),
-               playbooks_dst / src.name)
+        tmp_data = render_json(json.loads(template_text))
+        if mcp_path.exists():
+            try:
+                data = json.loads(read_text_checked(mcp_path))
+            except json.JSONDecodeError as exc:
+                raise SystemExit(f"Ошибка: {mcp_path} — невалидный JSON: {exc}")
+        else:
+            # Нет файла — берём шаблон целиком (сохраняет $schema и прочие ключи хоста).
+            data = tmp_data
+        if not isinstance(data, dict):
+            raise SystemExit(f"Ошибка: {mcp_path} — ожидался JSON-объект верхнего уровня.")
+        servers = data.setdefault(mcp_key, {})
+        if not isinstance(servers, dict):
+            raise SystemExit(f"Ошибка: {mcp_path} — ключ '{mcp_key}' должен быть объектом.")
+        servers.update(tmp_data.get(mcp_key, {}))
+        for union_key in mcp_union:
+            base = data.get(union_key, [])
+            extra = tmp_data.get(union_key, [])
+            if not isinstance(base, list):
+                base = []
+            data[union_key] = list(extra) + [x for x in base if x not in extra]
+        report(write_text(mcp_path, json.dumps(data, ensure_ascii=False, indent=2) + "\n"), mcp_path)
+    else:
+        raise SystemExit(f"Ошибка: неизвестный HOST_MCP_MODE '{mcp_mode}'.")
 
-# 4b. Персоны Goldfish-ревью -------------------------------------------------
-agents_src = template / "agents"
-agents_dst = repo / ".trae" / "ai-sdlc" / "agents"
-if agents_src.is_dir():
-    for src in sorted(agents_src.glob("*.md")):
-        report(write_text(agents_dst / src.name, src.read_text(encoding="utf-8")),
-               agents_dst / src.name)
+# 4. Каноническое содержимое в нейтральный корень хоста ----------------------
+neutral = repo / neutral_root
+copy_markdown(template / "playbooks", neutral / "playbooks")
+copy_markdown(template / "agents", neutral / "agents")
+copy_markdown(template / "spec-package", neutral / "spec-package")
+copy_markdown(template / "contracts", neutral / "contracts")
+copy_markdown(template / "context", neutral / "context")
+copy_markdown(template / "metrics", neutral / "metrics")
+copy_markdown(template / "hosts", neutral / "hosts")
+copy_raw(template / "hosts", neutral / "hosts", ".conf")
+copy_raw(template / "tools", neutral / "tools", ".py")
+copy_markdown(template / "tools", neutral / "tools")
 
-# 4c. Skill egm-review -------------------------------------------------------
+# 5. Skill egm-review --------------------------------------------------------
 skill_src = template / "skill" / "egm-review" / "SKILL.md"
-skill_dst = repo / ".trae" / "skills" / "egm-review" / "SKILL.md"
-if skill_src.is_file():
-    report(write_text(skill_dst, skill_src.read_text(encoding="utf-8")), skill_dst)
+skill_dst = repo / skills_rel / "egm-review" / "SKILL.md"
+report(write_text(skill_dst, render(skill_src.read_text(encoding="utf-8"))), skill_dst)
 
-# 5. AGENTS.md — managed-блок ------------------------------------------------
+# 6. AGENTS.md — managed-блок ------------------------------------------------
 agents = repo / "AGENTS.md"
+validate_output(agents)
 block = render((template / "agents-sdlc-block.md").read_text(encoding="utf-8").rstrip("\n"))
-text = agents.read_text(encoding="utf-8") if agents.exists() else ""
-if START in text and END in text:
+text = read_text_checked(agents) if agents.exists() else ""
+start_count, end_count = text.count(START), text.count(END)
+if start_count or end_count:
+    if start_count != 1 or end_count != 1 or text.index(START) >= text.index(END):
+        raise SystemExit(f"Ошибка: неверное число или порядок managed-маркеров в {agents}")
     pre = text.split(START)[0].rstrip("\n")
-    post = text.split(END, 1)[1].lstrip("\n")
+    post = text.split(END, 1)[1].strip("\n")
     new_text = "\n\n".join(p for p in (pre, block, post) if p.strip()) + "\n"
 else:
     base = text.rstrip("\n")
     new_text = (base + "\n\n" if base else "") + block + "\n"
 report(write_text(agents, new_text), agents)
 
-# 6. .gitignore --------------------------------------------------------------
+# 7. .gitignore --------------------------------------------------------------
 gitignore = repo / ".gitignore"
+validate_output(gitignore)
 ignore_line = ".sdlc-backup-*/"
-existing = gitignore.read_text(encoding="utf-8") if gitignore.exists() else ""
+existing = read_text_checked(gitignore) if gitignore.exists() else ""
 if ignore_line in existing.splitlines():
     report("unchanged", gitignore)
 else:
@@ -299,20 +500,60 @@ else:
     new_ignore += "# локальные бэкапы AI-SDLC (не в git)\n" + ignore_line + "\n"
     report(write_text(gitignore, new_ignore), gitignore)
 
-# 7. CI (опционально) --------------------------------------------------------
+# 8. CI (опционально) --------------------------------------------------------
 if with_ci:
     ci_src = template / "ci" / "sdlc-gates.yml.tmpl"
     ci_dst = repo / ".github" / "workflows" / "ai-sdlc-gates.yml"
-    report(write_text(ci_dst, ci_src.read_text(encoding="utf-8")), ci_dst)
+    validate_output(ci_dst)
+    if ci_dst.exists():
+        report("preserved", ci_dst)
+    else:
+        report(write_text(ci_dst, ci_src.read_text(encoding="utf-8")), ci_dst)
+
+# Only commit the plan after every template and existing config has been read.
+backup_dir = repo / ".sdlc-backup-A"
+if not no_backup:
+    validate_output(backup_dir, directory=True)
+    for path in pending_writes:
+        validate_output(backup_dir / path.relative_to(repo))
+if no_backup:
+    print("Бэкап состояния A: пропущен (--no-backup)")
+elif backup_dir.exists():
+    print(f"Бэкап состояния A: сохранён без изменений ({backup_dir})")
+elif dry_run:
+    print(f"[dry-run] Бэкап состояния A: {backup_dir}")
+else:
+    backup_dir.mkdir()
+    saved = 0
+    for path in pending_writes:
+        if path.is_file():
+            dst = backup_dir / path.relative_to(repo)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, dst)
+            saved += 1
+    print(f"Бэкап состояния A: {backup_dir} (файлов: {saved})")
+
+if not dry_run:
+    for path, content in pending_writes.items():
+        validate_output(path)
+        if path.exists() and read_text_checked(path) == content:
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        newline = existing_newline(path)
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            handle.write(content.replace("\n", newline) if newline != "\n" else content)
+
+# План печатается последним: строки created/updated не появляются при отказе.
+flush_plan()
 PY
 
 # --- Профиль: авто-установка graphify (RUN_GRAPHIFY_INSTALL=1) ---------------
 if [[ "$PROFILE_GRAPHIFY" == "1" ]]; then
   if command -v graphify >/dev/null 2>&1; then
     if [[ $DRY_RUN -eq 1 ]]; then
-      echo "[dry-run] graphify install --platform trae --project (в $REPO)"
+      echo "[dry-run] graphify install --platform $GRAPHIFY_PLATFORM --project (в $REPO)"
     else
-      ( cd "$REPO" && graphify install --platform trae --project >/dev/null )
+      ( cd "$REPO" && graphify install --platform "$GRAPHIFY_PLATFORM" --project >/dev/null )
       echo "graphify install: секция ## graphify обновлена."
     fi
   else

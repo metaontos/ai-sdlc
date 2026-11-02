@@ -1,5 +1,5 @@
 ---
-description: Правила AI-SDLC gates — применять при планировании изменения, review перед merge, release/deploy
+description: Правила AI-SDLC gates — применять при планировании изменения, convergence, review перед merge, release/deploy
 globs:
 alwaysApply: false
 ---
@@ -9,7 +9,7 @@ alwaysApply: false
 ## When to apply
 
 - Просьба «спланировать изменение / сделать фичу / реализовать X».
-- Просьба «провести review / проверить код» перед merge.
+- Просьба «свести код и спеку / провести review / проверить код» перед merge.
 - Просьба «подготовить к release / сделать deploy».
 
 ## Gates
@@ -19,16 +19,31 @@ alwaysApply: false
    существовать в `.archcore/` (через Archcore MCP). Findings уровня `BLOCK` закрываются
    до перехода к plan gate; если инструмент субагентов недоступен — ревью не подменяется
    рассуждением в общем контексте, работа останавливается.
-2. **Plan gate:** до изменения более одного файла должен существовать план в `.archcore/`
+2. **Spec approval gate:** спецификация утверждается пользователем; статус пакета
+   `review → approved` (см. `{{NEUTRAL_ROOT}}/spec-package/README.md`).
+3. **Plan gate:** до изменения более одного файла должен существовать план в `.archcore/`
    (через Archcore MCP), утверждённый пользователем.
-3. **Review gate:** перед merge/PR — review через skill `praxis-review`:
+4. **Convergence gate:** перед review — явное сведение кода и спецификации: каждая клауза
+   реализована или отложена с причиной; orphan-связей нет; расхождения разрешены
+   `code-wrong`/`spec-wrong`. Результат — запись в evidence bundle.
+5. **Review gate:** перед merge/PR — review через skill `praxis-review`:
    (1) код и качество (spec match, lint/format/typecheck, tests, edges, security, scope);
    (2) соответствие каноническим документам — сравнение branch против `.archcore/`
    в обе стороны: `code-wrong` (код нарушает документ) / `spec-wrong` (документ устарел);
    (3) структурная проверка (Graphify MCP/CLI, либо явный fallback grep с оговоркой в отчёте).
-4. **Approval gate:** `commit`/`push`/`merge`/`deploy` — только с явного разрешения пользователя.
-5. **CI gate:** merge в основную ветку — только через CI green + branch protection,
+6. **Security/privacy/licensing gate:** проверь секреты, PII и лицензии зависимостей
+   (`{{NEUTRAL_ROOT}}/spec-package/security-checklist.md`). Найденный секрет или
+   незакрытая PII-проблема — `BLOCK`.
+7. **Approval gate:** `commit`/`push`/`merge`/`deploy` — только с явного разрешения пользователя.
+8. **CI gate:** merge в основную ветку — только через CI green + branch protection,
    без прямой записи в основную ветку.
+9. **Observation gate:** после выката — замкнуть наблюдение в спеку
+   (`{{NEUTRAL_ROOT}}/spec-package/observation-loop.md`): сигналы, объявленные в спеке,
+   проверены; дрейф оформлен как новый пакет, а не «тихая» правка кода.
+
+**Evidence bundle** обязателен на design/implement/review/security/release;
+формат — `{{NEUTRAL_ROOT}}/spec-package/evidence-bundle.md`, хранение — `.archcore/`
+(`process/evidence`) через MCP.
 
 Разграничение: `egm-review` (design gate) — **пре-код**, ревью спецификации; `praxis-review`
 (review gate) — **пост-код**, ревью реализации перед merge.
