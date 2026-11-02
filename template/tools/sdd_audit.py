@@ -164,7 +164,7 @@ def collect(repo: pathlib.Path, roots: list[pathlib.Path]):
         try:
             relative = str(path.resolve().relative_to(repo))
         except ValueError:
-            raise ValueError(f"Документ вне репозитория: {path}")
+            raise ValueError(f"Документ вне репозитория: {path}") from None
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
@@ -281,7 +281,7 @@ def metrics_report(repo: pathlib.Path, documents, roots: list[pathlib.Path]):
                 capture_output=True, text=True, check=False,
             )
             if commits.returncode == 0:
-                documentation_commits = len([l for l in commits.stdout.splitlines() if l.strip()])
+                documentation_commits = len([line for line in commits.stdout.splitlines() if line.strip()])
         except OSError:
             documentation_commits = None
 
@@ -304,7 +304,7 @@ def resolve_roots(repo: pathlib.Path, explicit):
         try:
             root.relative_to(repo)
         except ValueError:
-            raise ValueError(f"Корень документации вне репозитория: {candidate}")
+            raise ValueError(f"Корень документации вне репозитория: {candidate}") from None
         if not root.is_dir():
             raise ValueError(f"Корень документации не существует или не каталог: {candidate}")
         if root not in roots:
