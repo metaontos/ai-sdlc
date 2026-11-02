@@ -87,6 +87,18 @@
 - Перед merge — security/privacy/licensing gate: `{{NEUTRAL_ROOT}}/spec-package/security-checklist.md`.
 - Роль не выходит за полномочия своего контракта: `{{NEUTRAL_ROOT}}/contracts/README.md`.
 
+### Синхронизация контура (`bootstrap.sh`)
+
+- Повторный прогон запускай с **явным** `--doc-root {{DOC_ROOT}}` (locus этого проекта).
+  Авто-детект идёт в порядке `docs/spec → .trae/specs → docs`: при наличии каталога
+  `.trae/specs/` он подхватит именно его и перепишет locus в `{{RULES_DIR}}/sdlc-core.md`,
+  `{{NEUTRAL_ROOT}}/spec-package/SPEC.tmpl.md` и этом managed-блоке — это ложный дрейф,
+  а не обновление контура.
+- Перед `apply` сверь вывод `--dry-run`: `updated` для `sdlc-core.md`, `SPEC.tmpl.md` или
+  `AGENTS.md` почти всегда означает несовпадение `DOC_ROOT`, а не реальный апдейт.
+- Существующий CI-workflow в `.github/workflows/` bootstrap сохраняет (`preserved`) и не
+  перезаписывает шаблоном-заглушкой; расхождение с `template/ci/*.tmpl` — не дрейф.
+
 ### Команды
 
 - Read-only проверки по playbooks (`{{NEUTRAL_ROOT}}/playbooks/`), `git status`, `git diff`,

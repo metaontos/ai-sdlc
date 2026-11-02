@@ -13,6 +13,9 @@
 - [ ] `.trae/mcp.json` содержит сервер `archcore`: абсолютные `command` и `--project`
 - [ ] `.trae/rules/sdlc-core.md` (alwaysApply) и `.trae/rules/sdlc-gates.md` на месте
 - [ ] в `sdlc-core.md` подставлен корректный `DOC_ROOT` целевого проекта
+- [ ] при повторной синхронизации `--doc-root` задан **явно** значением проекта:
+      авто-детект (`docs/spec → .trae/specs → docs`) при наличии `.trae/specs/`
+      переписывает locus в `sdlc-core.md` / `SPEC.tmpl.md` / `AGENTS.md` (ложный дрейф)
 - [ ] `AGENTS.md` содержит управляемый блок `ai-sdlc-toolkit` (маркеры on start/end)
 - [ ] `.trae/ai-sdlc/playbooks/*.md` скопированы
 - [ ] `.trae/ai-sdlc/agents/egm-*.md` скопированы (4 персоны Goldfish)
