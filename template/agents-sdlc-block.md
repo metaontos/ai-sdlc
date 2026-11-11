@@ -79,6 +79,15 @@
 - `archive`/`ship` **не удаляют** документы `.archcore/`; они актуализируют их через
   MCP (`update_document`, статус `accepted`).
 
+### Web-профиль (Baseline)
+
+- Web-задачи идут через playbook `{{NEUTRAL_ROOT}}/playbooks/web.md`.
+- Целевой Baseline проекта — `{{BASELINE_TARGET}}`; каждый guidance-ответ адресует ровно его.
+- Канонический источник рекомендаций — Modern Web Guidance
+  (`https://developer.chrome.com/docs/modern-web-guidance`); kit не дублирует каталог.
+- Advisory-скан legacy-практик (read-only, **не** блокирует сборку):
+  `python3 {{NEUTRAL_ROOT}}/tools/web-legacy-scan.py --repo .`.
+
 ### Разрешения, безопасность и секреты
 
 - Никогда не выполняй `commit`, `push`, `merge`, PR или deploy без явного разрешения пользователя.

@@ -11,9 +11,11 @@ tags:
 
 ## Purpose & Scope
 
-Эта спецификация нормативна для интеграции Modern Web Guidance (MWG) в контур `ai-sdlc` для web-разработки: playbook web-профиля, контракты guidance и advisory, привязка целевого Baseline.
+Эта спецификация нормативна для интеграции Modern Web Guidance (MWG) в контур `ai-sdlc` для web-разработки: web-playbook, канал guidance, advisory-инструмент и привязка целевого Baseline.
 
-Depended on by: агенты, выполняющие web-задачи; playbook `web.md`; advisory-проверка `legacy-scan`; привязка Baseline в `AGENTS.md`.
+Depended on by: агенты, выполняющие web-задачи; playbook `web.md`; advisory-инструмент `web-legacy-scan`; привязка Baseline в `AGENTS.md`.
+
+Опирается на решения kit: @DECISIONS.md — D-k22 (образец read-only инструмента), D-k25 (read-only исключения аудитора), D-k28/D-k30 (контракт токенов и чистое чтение), D-k31 (эта интеграция).
 
 Out of scope: реализация и каталог самих MWG-рекомендаций (канонический источник — `https://developer.chrome.com/docs/modern-web-guidance`); правила профилей, не относящихся к web.
 
@@ -21,8 +23,8 @@ Out of scope: реализация и каталог самих MWG-рекоме
 
 - Playbook web-профиля: @web.md — точка входа kit для web-задач; потребляется агентами и правилами профиля.
 - Токен целевого Baseline: `{{BASELINE_TARGET}}` — параметр подстановки, значение задаёт потребитель проекта.
-- Контракт guidance: `web-guidance` — passthrough-ссылка на канонический источник MWG.
-- Контракт advisory-проверки: `web-legacy-scan` — вход: артефакты web-кода; выход: список найденных legacy-практик.
+- Канал guidance `web-guidance`: passthrough-ссылка на канонический источник MWG (часть web-playbook).
+- Advisory-инструмент `web-legacy-scan`: read-only, вход — артефакты web-кода, выход — список найденных legacy-практик (по образцу `tools/sdd_audit.py`).
 - Опциональное правило web-платформы: использует web-команды kit и опирается на Baseline-привязку.
 
 ## Normative Behavior
@@ -31,7 +33,7 @@ Out of scope: реализация и каталог самих MWG-рекоме
 2. WHEN web-задача запрашивает guidance, kit MUST передавать запрос каноническому источнику MWG.
 3. Kit MUST резолвить токен `{{BASELINE_TARGET}}` в целевой Baseline проекта.
 4. WHEN `{{BASELINE_TARGET}}` не задан, kit MUST применять Baseline по умолчанию текущего набора MWG.
-5. Kit MUST публиковать advisory-контракт `web-legacy-scan` со списком legacy-признаков.
+5. Kit MUST поставлять advisory-инструмент `web-legacy-scan` со списком legacy-признаков.
 6. Kit SHOULD привязывать целевой Baseline к `AGENTS.md` для контекста агентов.
 7. Kit MAY добавлять опциональное правило web-платформы поверх playbook.
 

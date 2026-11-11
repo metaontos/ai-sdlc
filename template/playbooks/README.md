@@ -20,5 +20,6 @@
 | iOS (Swift) | `*.xcodeproj`, `*.xcworkspace`, `Package.swift` | [ios.md](ios.md) |
 | Android | `gradlew` + `AndroidManifest.xml` | [android.md](android.md) |
 | Kotlin / JVM | `build.gradle.kts` / `pom.xml` (backend, Spring) | [kotlin-jvm.md](kotlin-jvm.md) |
+| Web (браузерная платформа) | `index.html`, `manifest.webmanifest`, сервис-воркер | [web.md](web.md) |
 
 Полиглот-монорепо: применяй несколько playbooks, каждый — в своём подкаталоге.

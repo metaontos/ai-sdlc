@@ -46,6 +46,12 @@
 - **Компиляция контекста** (`template/context/compilation.md`): сборка контекста по scope.
 - **Метрики SDD** (`template/metrics/sdd-metrics.md`) и read-only инструмент
   `template/tools/sdd_audit.py` (`--trace`/`--metrics`/`--json`); цель `make audit REPO=...`.
+- **Интеграция Modern Web Guidance (MWG)** для web-разработки: playbook
+  `template/playbooks/web.md` (точка входа web-задач, канал guidance на канонический
+  источник), токен `{{BASELINE_TARGET}}` (флаг `--baseline-target`, дефолт
+  `Widely available`), advisory-инструмент `template/tools/web-legacy-scan.py`
+  (read-only скан legacy-практик) и привязка Baseline в managed-блоке `AGENTS.md`
+  и `rules/sdlc-core.md`. Покрытие — `tests/test_round8_audit.py` (всего 116 тестов).
 
 ### Changed
 

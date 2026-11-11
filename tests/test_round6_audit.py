@@ -70,8 +70,8 @@ class DocRootValidationTests(RefusalTest):
 
 class TokenContractTests(TemporaryRepoTest):
     declared = frozenset({
-        "PROJECT_NAME", "REPO_PATH", "ARCHCORE_BIN", "DOC_ROOT", "HOST",
-        "HOST_STATUS", "NEUTRAL_ROOT", "RULES_DIR", "SKILLS_DIR",
+        "PROJECT_NAME", "REPO_PATH", "ARCHCORE_BIN", "DOC_ROOT", "BASELINE_TARGET",
+        "HOST", "HOST_STATUS", "NEUTRAL_ROOT", "RULES_DIR", "SKILLS_DIR",
     })
 
     def test_templates_use_only_declared_tokens(self):

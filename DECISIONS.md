@@ -362,6 +362,35 @@ Lead time — `approved → verified`; общий cycle time `draft → verified
   `locus: docs/spec` без backticks. Ранее обрамление включалось в само значение токена,
   из-за чего `locus` содержал артефакты Markdown, ломающие front-matter.
 
+## D-k31. Интеграция Modern Web Guidance (MWG) для web-разработки
+
+Kit поставляет web-профиль как слой интеграции канонического каталога рекомендаций
+Chrome для браузерной платформы, **не дублируя** сам каталог:
+
+- **web-playbook** `template/playbooks/web.md` — точка входа web-задач: целевой Baseline,
+  канал guidance и вызов advisory-инструмента. Команды сборки остаются в playbook стека
+  (`node.md` и т.п.), а не дублируются здесь.
+- **Токен `{{BASELINE_TARGET}}`** (`bootstrap.sh --baseline-target BL`, дефолт
+  `Widely available`) — целевой Baseline проекта как параметр подстановки; значение
+  валидируется как прочие токены (D-k28) и привязывается к `AGENTS.md`/`sdlc-core.md`
+  для контекста агентов.
+- **Advisory-инструмент** `template/tools/web-legacy-scan.py` — read-only скан
+  legacy-практик по фиксированному списку признаков (по образцу `sdd_audit.py`, D-k22);
+  находки **не блокируют** сборку (код `0`), нечитаемый артефакт помечается
+  `inconclusive` и скан продолжается, код `2` — только ошибка аргументов/окружения.
+  Входит в `required_groups`.
+
+**Границы:** kit не дублирует каталог MWG — знание остаётся в каноническом источнике
+(`https://developer.chrome.com/docs/modern-web-guidance`); каждый guidance-ответ адресует
+ровно один разрешённый Baseline. Нормативная спека —
+`.archcore/web/web-modern-web-guidance-integration.spec.md`. Покрытие —
+`tests/test_round8_audit.py`.
+
+**Связь со спекой:** `add_relation` не добавляется. Ребро требует, чтобы оба endpoint'а были
+документами внутри `.archcore/`, а решения (D-k22/D-k25/D-k28/D-k30) консолидированы в этом
+файле и в `.archcore/` не дублируются (D-k24). Связь выражена ссылкой `@DECISIONS.md` в теле
+спеки; обнаруживается через `search_documents(path_ref="DECISIONS.md")`.
+
 ## Инвариант ядра
 
 **Идемпотентность:** повторный прогон `bootstrap.sh` без изменений источника не меняет

@@ -94,3 +94,10 @@ alwaysApply: true
 
 Команды test / lint / build / typecheck для конкретного стека — в playbooks:
 `{{NEUTRAL_ROOT}}/playbooks/` (начни с `README.md` там же).
+
+Для web-задач целевой Baseline и канал guidance — в `{{NEUTRAL_ROOT}}/playbooks/web.md`:
+
+- Целевой Baseline проекта — `{{BASELINE_TARGET}}`; рекомендации — из Modern Web Guidance
+  (`https://developer.chrome.com/docs/modern-web-guidance`).
+- Advisory-скан legacy-практик (read-only, не блокирует сборку):
+  `python3 {{NEUTRAL_ROOT}}/tools/web-legacy-scan.py --repo .`.

@@ -53,6 +53,25 @@ JSON-поле `documentation_commits` считает коммиты выбран
 `{{NEUTRAL_ROOT}}/metrics/sdd-metrics.md`. Отчёт носит рекомендательный характер: каждый
 orphan либо закрывается, либо объясняется в evidence bundle.
 
+## web-legacy-scan.py
+
+Advisory-скан legacy-практик в web-коде (HTML/JS/TS/CSS и SFC-компоненты).
+
+```bash
+python3 {{NEUTRAL_ROOT}}/tools/web-legacy-scan.py --repo .                      # весь репозиторий
+python3 {{NEUTRAL_ROOT}}/tools/web-legacy-scan.py --repo . --path src --path public
+python3 {{NEUTRAL_ROOT}}/tools/web-legacy-scan.py --repo . --json
+```
+
+Список legacy-признаков фиксирован в самом инструменте (`RULES`): устаревшие DOM/JS-API,
+презентационные HTML-теги, Application Cache, vendor-префиксы CSS и т.п.
+Пропускаются каталоги с ведущей точкой и `node_modules`/`dist`/`build`/`coverage`/`vendor`;
+симлинки не разворачиваются. Явные `--path` должны существовать внутри репозитория.
+
+Отчёт **advisory**: находки не блокируют сборку и возвращают код `0`; код `2` — только
+ошибка аргументов/окружения. Нечитаемый артефакт помечается как `inconclusive`,
+скан продолжается. Целевой Baseline контура — см. `{{NEUTRAL_ROOT}}/playbooks/web.md`.
+
 ## Из кита
 
 Из корня кита:

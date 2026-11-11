@@ -21,6 +21,7 @@
 #   --host NAME          агентный хост из template/hosts/ (по умолчанию: trae)
 #   --project-name NAME  имя проекта (по умолчанию — basename репозитория)
 #   --doc-root PATH      путь к канонической документации (по умолчанию — авто-детект)
+#   --baseline-target BL  целевой Baseline MWG (по умолчанию — Widely available)
 #   --profile NAME       профиль из template/profiles/<NAME> (напр. algoinsight)
 #   --with-ci            дополнительно положить workflow в .github/workflows/
 #   --dry-run            показать план, ничего не записывать
@@ -35,6 +36,7 @@ REPO=""
 HOST="trae"
 PROJECT_NAME=""
 DOC_ROOT=""
+BASELINE_TARGET=""
 PROFILE=""
 WITH_CI=0
 DRY_RUN=0
@@ -50,6 +52,7 @@ usage() {
   --host NAME          агентный хост из template/hosts/ (по умолчанию: trae)
   --project-name NAME  имя проекта (по умолчанию — basename репозитория)
   --doc-root PATH      путь к канонической документации (по умолчанию — авто-детект)
+  --baseline-target BL целевой Baseline MWG (по умолчанию — Widely available)
   --profile NAME       профиль из template/profiles/<NAME> (напр. algoinsight)
   --with-ci            дополнительно положить workflow в .github/workflows/
   --dry-run            показать план, ничего не записывать
@@ -65,6 +68,7 @@ while [[ $# -gt 0 ]]; do
     --host)         HOST="${2:-}"; shift 2 ;;
     --project-name) PROJECT_NAME="${2:-}"; shift 2 ;;
     --doc-root)     DOC_ROOT="${2:-}"; shift 2 ;;
+    --baseline-target) BASELINE_TARGET="${2:-}"; shift 2 ;;
     --profile)      PROFILE="${2:-}"; shift 2 ;;
     --with-ci)      WITH_CI=1; shift ;;
     --dry-run)      DRY_RUN=1; shift ;;
@@ -147,6 +151,7 @@ echo "Репозиторий:  $REPO"
 echo "Хост:         $HOST"
 echo "Проект:       $PROJECT_NAME"
 echo "DOC_ROOT:     ${DOC_ROOT:-<не найден — нейтральная формулировка>}"
+echo "Baseline:     ${BASELINE_TARGET:-<по умолчанию MWG>}"
 echo "Профиль:      ${PROFILE:-<нет>}"
 echo "archcore:     $ARCHCORE_BIN"
 echo "Режим:        $([[ $DRY_RUN -eq 1 ]] && echo 'dry-run' || echo 'apply')"
@@ -155,7 +160,7 @@ echo ""
 
 # --- Мутации: python3 (кроссплатформенно, идемпотентно) ---
 python3 - "$REPO" "$TEMPLATE_DIR" "$ARCHCORE_BIN" "$PROJECT_NAME" "$DOC_ROOT" \
-         "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" "$PROFILE_DIR" "$HOST_DIR" <<'PY'
+         "$BASELINE_TARGET" "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" "$PROFILE_DIR" "$HOST_DIR" <<'PY'
 """Применяет шаблоны kit ai-sdlc к целевому репозиторию (идемпотентно)."""
 
 import json
@@ -171,12 +176,13 @@ import sys
     archcore_bin,
     project_name,
     doc_root,
+    baseline_target,
     with_ci_raw,
     dry_run_raw,
     no_backup_raw,
     profile_dir_raw,
     host_dir_raw,
-) = sys.argv[1:11]
+) = sys.argv[1:12]
 
 repo = pathlib.Path(repo_raw).resolve()
 template = pathlib.Path(template_raw).resolve()
@@ -222,7 +228,7 @@ if mcp_mode != "none" and (mcp_tmpl_path is None or not mcp_tmpl_path.is_file())
     )
 
 required_groups = {
-    "playbooks": ("README.md", "ios.md", "android.md", "node.md", "python.md", "kotlin-jvm.md"),
+    "playbooks": ("README.md", "ios.md", "android.md", "node.md", "python.md", "kotlin-jvm.md", "web.md"),
     "agents": ("egm-comprehension.md", "egm-critic.md", "egm-readiness.md", "egm-zoom-out.md"),
     "spec-package": ("README.md", "SPEC.tmpl.md", "traceability.md", "evidence-bundle.md",
                      "security-checklist.md", "observation-loop.md"),
@@ -230,7 +236,7 @@ required_groups = {
     "context": ("compilation.md",),
     "metrics": ("sdd-metrics.md",),
     "hosts": ("README.md", "hosts.conf"),
-    "tools": ("README.md", "sdd_audit.py"),
+    "tools": ("README.md", "sdd_audit.py", "web-legacy-scan.py"),
     "skill/egm-review": ("SKILL.md",),
 }
 for directory, names in required_groups.items():
@@ -268,6 +274,8 @@ validate_token_value("--project-name", project_name)
 if doc_root:
     validate_token_value("--doc-root", doc_root)
     validate_doc_root(doc_root)
+if baseline_target:
+    validate_token_value("--baseline-target", baseline_target)
 
 TOKENS = {
     "PROJECT_NAME": project_name,
@@ -276,6 +284,8 @@ TOKENS = {
     # Значение — чистый путь: markdown-обрамление добавляют шаблоны-проза (rules/agents),
     # а YAML-front-matter (`locus`) получает путь без backticks.
     "DOC_ROOT": doc_root if doc_root else "Документация проекта",
+    # Целевой Baseline MWG: значение подставляет потребитель; иначе — дефолт набора MWG.
+    "BASELINE_TARGET": baseline_target if baseline_target else "Widely available",
     "HOST": host_name,
     "HOST_STATUS": host_status,
     "NEUTRAL_ROOT": neutral_root,
