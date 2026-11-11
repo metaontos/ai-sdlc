@@ -99,6 +99,7 @@ template/
   skill/ai-sdlc-bootstrap/SKILL.md
 docs/methodology/sdd-methodology.md   полная методология SDD (теория + карта референс-реализации)
 docs/course/           курс обучения (модули + лабы + самопроверки + capstone)
+docs/reference/        внешние референс-материалы (оценки сторонних паков и статей)
 ```
 
 ## Что bootstrap кладёт в целевой репозиторий
