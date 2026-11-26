@@ -52,6 +52,11 @@
   `Widely available`), advisory-инструмент `template/tools/web-legacy-scan.py`
   (read-only скан legacy-практик) и привязка Baseline в managed-блоке `AGENTS.md`
   и `rules/sdlc-core.md`. Покрытие — `tests/test_round8_audit.py` (всего 116 тестов).
+- **Промпт внешнего аудита** (`AUDIT-PROMPT.md`): самодостаточный блок для Claude,
+  ChatGPT и Gemini — что читать, какие проверки запускать в песочнице, проверяемые
+  инварианты ядра, требование оценить универсальность kit для разных агентов
+  разработки (TRAE, Codex, Claude Code, opencode, Gemini, PI) и единый формат
+  отчёта (`BLOCK`/`FIX`/`NIT`, серьёзность, воспроизведение, рекомендация).
 
 ### Changed
 

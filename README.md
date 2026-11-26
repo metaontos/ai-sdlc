@@ -76,6 +76,7 @@ README.md            этот файл
 METHODOLOGY.md       методичка процесса (RU, переносимая)
 ONBOARDING.md        runbook агента: recon → params → apply → archcore init → verify
 PROMPT.md            готовый промпт для нового чата
+AUDIT-PROMPT.md      промпт внешнего аудита kit (Claude / ChatGPT / Gemini)
 CHECKLIST.md         критерии приёмки установки на репозиторий
 DECISIONS.md         baseline-решения ядра
 bootstrap.sh         идемпотентное применение контура
