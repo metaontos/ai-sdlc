@@ -1,6 +1,10 @@
 # macOS
 .DS_Store
 
+# Python
+__pycache__/
+*.pyc
+
 # Бэкапы состояния A, создаваемые bootstrap.sh в целевых репозиториях
 .sdlc-backup-*/
 

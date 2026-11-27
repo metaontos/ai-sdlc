@@ -1,6 +1,6 @@
 # Чек-лист приёмки (на каждый репозиторий)
 
-Проверять после Фазы 1. Пометка [V] — требует проверки в реальной сессии TRAE.
+Проверять после Фазы 1. Пометка [V] — требует проверки в реальной сессии хост-агента.
 
 ## Установка
 
@@ -8,23 +8,27 @@
       отсутствие package/skill/tools/персон останавливает bootstrap до записи
 - [ ] `archcore --version` работает; MCP-контракты сверены с фактической версией
       (tools: `init_project`, `list/get/search/create/update/remove_document`,
-      `add/remove/list_relation`, `install_host_config`)
+      `add/remove/list_relations`, `install_host_config`)
 - [ ] `.archcore/` создан (`archcore init`)
-- [ ] `.trae/mcp.json` содержит сервер `archcore`: абсолютные `command` и `--project`
-- [ ] `.trae/rules/sdlc-core.md` (alwaysApply) и `.trae/rules/sdlc-gates.md` на месте
+- [ ] MCP-конфиг выбранного хоста (`<HOST_MCP_PATH>`) содержит сервер `archcore`:
+      абсолютные `command` и `--project`
+- [ ] `<RULES_DIR>/sdlc-core.md` и `<RULES_DIR>/sdlc-gates.md` на месте; шапка файлов
+      правил соответствует формату хоста (`HOST_RULE_FRONTMATTER`)
 - [ ] в `sdlc-core.md` подставлен корректный `DOC_ROOT` целевого проекта
 - [ ] при повторной синхронизации `--doc-root` задан **явно** значением проекта:
-      авто-детект (`docs/spec → .trae/specs → docs`) при наличии `.trae/specs/`
-      переписывает locus в `sdlc-core.md` / `SPEC.tmpl.md` / `AGENTS.md` (ложный дрейф)
-- [ ] `AGENTS.md` содержит управляемый блок `ai-sdlc-toolkit` (маркеры on start/end)
-- [ ] `.trae/ai-sdlc/playbooks/*.md` скопированы
-- [ ] `.trae/ai-sdlc/agents/egm-*.md` скопированы (4 персоны Goldfish)
-- [ ] `.trae/ai-sdlc/spec-package/*.md` скопированы (пакет, трассируемость, evidence,
+      авто-детект по кандидатам адаптера хоста (`HOST_DOC_ROOT_CANDIDATES`) при наличии
+      хостового каталога спек переписывает locus в `sdlc-core.md` / `SPEC.tmpl.md` /
+      `<AGENTS_FILE>` (ложный дрейф)
+- [ ] `<AGENTS_FILE>` содержит управляемый блок `ai-sdlc-toolkit` (маркеры on start/end)
+- [ ] `<NEUTRAL_ROOT>/playbooks/*.md` скопированы (в т.ч. `web.md` — целевой Baseline MWG)
+- [ ] `<NEUTRAL_ROOT>/agents/egm-*.md` скопированы (4 персоны Goldfish)
+- [ ] `<NEUTRAL_ROOT>/spec-package/*.md` скопированы (пакет, трассируемость, evidence,
       security, observation)
-- [ ] `.trae/ai-sdlc/contracts/*.md`, `context/*.md`, `metrics/*.md` скопированы
-- [ ] `.trae/ai-sdlc/tools/sdd_audit.py` на месте; `--trace`/`--metrics` запускаются
-- [ ] `.trae/ai-sdlc/hosts/README.md` и `hosts.conf` на месте
-- [ ] `.trae/skills/egm-review/SKILL.md` на месте
+- [ ] `<NEUTRAL_ROOT>/contracts/*.md`, `context/*.md`, `metrics/*.md` скопированы
+- [ ] `<NEUTRAL_ROOT>/tools/sdd_audit.py` и `tools/web-legacy-scan.py` на месте;
+      `sdd_audit.py --trace`/`--metrics` запускаются
+- [ ] `<NEUTRAL_ROOT>/hosts/README.md` и `hosts.conf` на месте
+- [ ] `<SKILLS_DIR>/egm-review/SKILL.md` на месте
 - [ ] хост выбран осознанно (`--host`); для `verify`-хостов раскладка сверена с докой хоста
 - [ ] при использовании профиля: правила из `template/profiles/<NAME>/rules/*.md`
       добавлены к базовым, общие workflow/evidence/convergence инварианты сохранены
@@ -32,16 +36,16 @@
 - [ ] пользовательские skills/specs/documents **не изменены**; toolkit-managed
       `<SKILLS_DIR>/egm-review/SKILL.md` обновлён из kit
 - [ ] управляемые пути и бэкап не содержат симлинков; отказ не оставляет частичных записей
-- [ ] управляемые файлы не имеют hardlink; маркеры AGENTS образуют ровно одну
+- [ ] управляемые файлы не имеют hardlink; маркеры `<AGENTS_FILE>` образуют ровно одну
       корректную пару, повреждённые/дублированные маркеры дают отказ до записи
 - [ ] файловые назначения обычные; FIFO и специальные типы дают отказ без зависания
 - [ ] `make test` и `make verify` проходят; для `verify` Archcore CLI есть в PATH
 - [ ] повторный прогон `bootstrap.sh` не меняет дерево (идемпотентность)
 
-## Поведение (smoke в TRAE)
+## Поведение (smoke в сессии хост-агента)
 
-- [ ] `archcore list_documents` отвечает в сессии TRAE [V]
-- [ ] skill `using-praxis` загружается; triage объявляет `praxis: scope=<x>, loading=<skills>` [V]
+- [ ] `archcore list_documents` отвечает в сессии хост-агента [V]
+- [ ] triage-skill хост-агента загружается; triage объявляет `scope=<x>, loading=<skills>` [V]
 - [ ] trivial-задача не создаёт лишних спецификаций
 - [ ] standard-задача: design → approval spec → plan → approval plan → tdd → review → ship [V]
 - [ ] design/plan пишут в `.archcore/`, НЕ в `docs/staging/` [V]
@@ -51,7 +55,8 @@
 - [ ] отчёт ревью записан в `.archcore/` через MCP (`research`, `process/reviews`),
       субагенты писали только через Elephant [V]
 - [ ] конфликт кода и spec не разрешается молча (возврат на design)
-- [ ] пакет спецификации ведётся как единица: `SPEC`+`TRACE`, статус `lifecycle:` в шапке [V]
+- [ ] пакет спецификации ведётся как единица: `SPEC`+`TRACE`, статус `lifecycle:` в секции
+      `# Meta` тела (MCP сохраняет из шапки только `title`/`status`) [V]
 - [ ] перед review пройдена стадия **convergence** (сведение кода и спеки; расхождения
       `code-wrong`/`spec-wrong` закрыты) [V]
 - [ ] evidence bundle на гейт существует (тесты/линт/CI-run), доказательства проверяемы [V]

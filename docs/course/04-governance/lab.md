@@ -8,14 +8,14 @@ read-only инструментом и оформить запись о дрей�
 ## Подготовка
 
 - Песочница `$SANDBOX` = `/tmp/ai-sdlc-sandbox` — git-репозиторий с применённым контуром.
-- Kit = `/Users/aleksandrelizarov/Documents/ai-sdlc`.
+- Kit = `<PATH_TO_AI_SDLC>`.
 - В `PATH`: `git`, `python3`, при желании `rg`.
 
 Задайте переменные:
 
 ```bash
 export SANDBOX=/tmp/ai-sdlc-sandbox
-export KIT=/Users/aleksandrelizarov/Documents/ai-sdlc
+export KIT=<PATH_TO_AI_SDLC>
 test -d "$SANDBOX" || { git init -q "$SANDBOX" && git -C "$SANDBOX" commit -q --allow-empty -m init; }
 ls "$SANDBOX/.trae" >/dev/null && echo "контур на месте"
 ```

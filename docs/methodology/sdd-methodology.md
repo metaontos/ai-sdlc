@@ -256,7 +256,8 @@ project/
 Состояния: `draft → review → approved → implemented → verified → superseded` (+ `rejected`).
 Новая запись создаётся как `draft`; переход к `approved` — только после явного подтверждения
 пользователя. Инструмент может оперировать грубой шкалой (`draft`/`accepted`); точный шаг
-фиксируется полем `lifecycle:` в шапке документа и в графе трассируемости (§6).
+фиксируется полем `lifecycle:` в секции `# Meta` тела документа (см. `template/spec-package/SPEC.tmpl.md`)
+и в графе трассируемости (§6).
 
 ### 5.4. Многослойная модель
 
@@ -288,18 +289,21 @@ AI-агента схема — не справка, а синтаксическ�
 задачи, коммиты, тесты, эксплуатационные сигналы. Одного отношения «trace» недостаточно: нужны
 семантически различимые связи, объясняющие происхождение и последствия решений [10].
 
-Полезный словарь типов связей:
+Полезный словарь типов связей (канонический набор из `traceability.md`, тот же, что читает
+`tools/sdd_audit.py`):
 
+- `satisfies` — удовлетворяет (требование → цель/ограничение);
 - `refines` — уточняет;
-- `satisfies` — удовлетворяет;
-- `constrains` — ограничивает;
-- `decides` — фиксирует решение;
 - `implements` — реализует;
 - `verifies` — проверяет;
-- `depends_on` — зависит;
-- `supersedes` — заменяет;
-- `observed_by` — наблюдается;
-- `violates` — нарушает.
+- `derives-from` — выведен из;
+- `depends-on` — зависит;
+- `mitigates` — снимает риск;
+- `supersedes` — заменяет.
+
+В файловом `TRACE` допустимы оба написания имени: каноническое дефисное (`depends-on`) и
+архкоровское подчёркнутое (`depends_on`); аудитор нормализует их к одному типу. Префикс `rel:`
+(`R-004 rel:derives-from R-001`) эквивалентен записи без префикса.
 
 ### 6.2. Матрица соответствия
 
@@ -405,15 +409,19 @@ measure там, где оно необходимо, спецификация н�
 
 ### 8.1. Quality gates
 
-Процесс имеет явные точки остановки:
+Процесс имеет явные точки остановки (канонический перечень — `rules/sdlc-gates.md`):
 
 | Gate | Когда | Условие прохода |
 |---|---|---|
 | Design gate | до утверждения спецификации (`standard`/`complex`) | пре-код ревью спеки проведено, отчёт сохранён в каноническом источнике, `BLOCK` закрыты |
+| Spec approval gate | при утверждении спецификации | пакет переведён `review → approved` пользователем |
 | Plan gate | после построения плана | план утверждён пользователем |
-| Review gate | после реализации | ревью пройдено, findings закрыты |
+| Convergence gate | перед review | код и спека сведены: клаузы реализованы либо отложены с причиной, orphan-связей нет |
+| Review gate | после реализации | пост-код ревью пройдено, findings закрыты |
+| Security/privacy/licensing gate | на review | секреты/PII/лицензии проверены; найденное — `BLOCK` |
 | Approval gate | перед `commit`/`push`/`merge`/PR/deploy | явное разрешение пользователя |
 | CI gate | на PR | обязательные проверки зелёные, branch protection активна |
+| Observation gate | после выката | сигналы из спеки проверены, дрейф оформлен новым пакетом |
 
 Разграничение: пре-код ревью — ревью **спецификации** (design gate); пост-код ревью — ревью
 **реализации** перед merge (review gate). Формат отчёта: `BLOCK` (мержить нельзя) / `FIX`
@@ -643,10 +651,10 @@ AGENTS.md                       managed-блок (маркеры ai-sdlc-toolkit
 | Жизненный цикл статусов | `draft → review → approved → implemented → verified → superseded` (+`rejected`); кодирование `status` (инструмент) + поле `lifecycle:` (§5.3) |
 | Типизированный граф трассируемости (§6.1) | `spec-package/traceability.md` — типы `satisfies`/`refines`/`implements`/`verifies`/…, матрица, orphan-детект, blast radius |
 | Источник истины и locus | иерархия в правилах; `DOC_ROOT` подставляется в шаблон |
-| Orchestration plane | Praxis: `triage → design → plan → tdd/debug → review → ship` |
+| Orchestration plane | жизненный цикл SDD: `intake → discovery → spec → design → plan → implementation → convergence → verification → delivery` |
 | Design gate, роли, negative space, проверка проверяющего (§9.2–9.3) | `egm-review` + 4 персоны `egm-{zoom-out,comprehension,critic,readiness}` |
 | Convergence (§7.8) | стадия/гейт в `spec-package/README.md` и `sdlc-gates.md`; запись в evidence bundle |
-| Review gate | `praxis-review` (post-code) |
+| Review gate | review-skill хост-агента (post-code) |
 | Evidence-based completion (§9.1) | `spec-package/evidence-bundle.md` («проверка проверяющего»), хранение в `.archcore/` (`process/evidence`) |
 | Verification plane | playbooks (`playbooks/*.md`) + CI-шаблон |
 | Agent contract (§8.3) | `template/contracts/README.md` — `input`/`output`/`reads`/`writes`/`may`/`must-not`/`failure` + плоскости |
@@ -682,8 +690,9 @@ Failure behavior задан явно: нет инструмента субаге
 
 ### 14.4. Профили, фазы и масштабирование
 
-- **Профили.** Специфика семейства проектов выражается профилем `--profile NAME`: переопределения
-  правил (`template/profiles/<NAME>/rules/*.md`) и настройки (`profile.conf`: `DOC_ROOT_DEFAULT`,
+- **Профили.** Специфика семейства проектов выражается профилем `--profile NAME`: профиль
+  **дополняет** ядро (additive), а не подменяет его — он добавляет правила
+  (`template/profiles/<NAME>/rules/*.md`) и настройки (`profile.conf`: `DOC_ROOT_DEFAULT`,
   `RUN_GRAPHIFY_INSTALL`). Неизвестный профиль — fail-first, до записи в целевой репозиторий. Ядро
   остаётся проект-агностичным.
 - **Playbooks.** Команды `test/lint/build/typecheck` по стекам (python, node, ios, android,
@@ -700,8 +709,8 @@ Failure behavior задан явно: нет инструмента субаге
 ### 14.5. Опциональный слой UI-ревью
 
 Для пользовательских UI-поверхностей методология допускает **дополнительный, необязательный** слой
-ревью (`audit → harden → adapt → clarify`) перед merge. Он не является ядром, не заменяет Praxis и
-Archcore и сохраняет Archcore источником истины по требованиям; его ценность обусловлена наличием
+ревью (`audit → harden → adapt → clarify`) перед merge. Он не является ядром, не заменяет основной
+цикл SDD и Archcore и сохраняет Archcore источником истины по требованиям; его ценность обусловлена наличием
 реального визуального/runtime-gate. Без UI-доказательств ценность близка к нулю.
 
 ---
@@ -736,23 +745,28 @@ key, TTL, failure policy.
 **Planning.** План декомпозируется на вертикальные срезы (API запроса, worker, storage adapter,
 пресigned-ссылка, телеметрия) с dependency graph и непересекающимися write scopes.
 
-**Implementation + Verification.** Minimal sufficient change; контур проверок: contract test на
-request/job status; authorization test между tenants; property test на CSV escaping; integration
-test queue–worker–storage; load test 100 000 строк; telemetry assertion; ручной spreadsheet smoke
-test. Evidence bundle собирается с командами и версиями.
+**Implementation.** Minimal sufficient change по вертикальным срезам плана (API запроса, worker,
+storage adapter, пресigned-ссылка, телеметрия).
 
-**Convergence.** Расхождения классифицируются (code-wrong / spec-wrong / test-wrong / acceptable);
-при необходимости spec обновляется через change control, а не подгонкой теста.
+**Convergence.** Код и спецификация приводятся к взаимному соответствию до review: расхождения
+классифицируются (code-wrong / spec-wrong / test-wrong / acceptable); при необходимости spec
+обновляется через change control, а не подгонкой теста.
+
+**Verification.** Контур проверок: contract test на request/job status; authorization test между
+tenants; property test на CSV escaping; integration test queue–worker–storage; load test 100 000
+строк; telemetry assertion; ручной spreadsheet smoke test. Evidence bundle собирается с командами
+и версиями.
 
 **Trace.**
 
 ```text
-Outcome O-12
-  └─refines→ R-CSV-01..04, Q-CSV-01..02, OBS-CSV-01
-       ├─decides→ ADR-027
-       ├─implements→ API, Worker, StorageAdapter
-       ├─verifies→ CT-14, SEC-09, PT-06, LT-03
-       └─observed_by→ csv_export_duration, csv_export_failures
+R-CSV-01..04 satisfies O-12
+Q-CSV-01..02 satisfies O-12
+OBS-CSV-01 satisfies O-12
+ADR-027 refines R-CSV-01
+API, Worker, StorageAdapter implements R-CSV-01..04
+CT-14, SEC-09, PT-06, LT-03 verifies R-CSV-01..04
+csv_export_duration, csv_export_failures verifies OBS-CSV-01
 ```
 
 Пример показывает: ценность SDD не в объёме текста, а в явности обязательств, решений и
@@ -810,14 +824,17 @@ Outcome O-12
 
 ```markdown
 ---
-id: SPEC-<id>
-title: <title>
-status: draft | review | approved | implemented | verified | superseded
-risk: low | medium | high | critical
-owners: []
-created: YYYY-MM-DD
-updated: YYYY-MM-DD
+title: <название спецификации>
+status: draft | accepted        # грубая шкала Archcore (сохраняется MCP)
 ---
+
+# Meta
+
+id: SPEC-<id>
+lifecycle: draft | review | approved | implemented | verified | superseded | rejected
+owner: <роль/человек>
+created: YYYY-MM-DD
+locus: <DOC_ROOT>
 
 # Problem
 # Intended outcomes

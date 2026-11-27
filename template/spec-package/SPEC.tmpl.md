@@ -1,12 +1,18 @@
 ---
-id: SPEC-<NNN>
 title: <название спецификации>
-status: draft            # draft | accepted (грубая шкала инструмента)
-lifecycle: draft         # draft | review | approved | implemented | verified | superseded
+status: draft            # draft | accepted — грубая шкала Archcore (сохраняется MCP)
+---
+
+# Meta
+
+<!-- Archcore create_document/update_document сохраняет из YAML-шапки только `title`
+     и `status`; остальные поля ведём здесь, в теле документа, чтобы они не терялись. -->
+
+id: SPEC-<NNN>
+lifecycle: draft         # draft | review | approved | implemented | verified | superseded | rejected
 owner: <роль/человек>
 created: <YYYY-MM-DD>
 locus: {{DOC_ROOT}}
----
 
 # Problem
 

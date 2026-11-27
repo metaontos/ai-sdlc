@@ -14,11 +14,17 @@
 | `PLAN.md` | декомпозиция на задачи с приёмкой | `plan` | `.archcore/` (`process/plans`) |
 | `DESIGN.md` / ADR | архитектурные решения и их последствия | `adr` | `.archcore/` |
 | `RESEARCH.md` | пре-код ревью (Goldfish) и исследования | `research` | `.archcore/` (`process/reviews`) |
-| `EVIDENCE.md` | пакет доказательств на гейт | `research` | `.archcore/` (`process/evidence`) |
+| `EVIDENCE.md` | пакет доказательств на гейт | `evidence` | `.archcore/` (`process/evidence`) |
 | `TRACE` | типизированные связи с требованиями/кодом/тестами | relations | граф Archcore |
 
 Шаблон спецификации — [SPEC.tmpl.md](SPEC.tmpl.md). Типы связей — [traceability.md](traceability.md).
 Доказательства — [evidence-bundle.md](evidence-bundle.md).
+
+**Создание через Archcore MCP.** `create_document` требует `filename` (обязательный
+аргумент) в формате lowercase-kebab (`^[a-z0-9]+(-[a-z0-9]+)*$`, напр. `spec-001`);
+имя вида `SPEC-1` сервер отклоняет. Из YAML-шапки `create_document`/`update_document`
+сохраняют только `title` и `status` — поэтому `id`/`lifecycle` ведутся в секции `# Meta`
+тела документа (см. `SPEC.tmpl.md`), а не в шапке.
 
 ## Жизненный цикл и статусы
 
@@ -42,9 +48,10 @@ draft → review → approved → implemented → verified → superseded
 
 **Кодирование статуса в инструменте.** Archcore CLI оперирует грубой шкалой
 (`draft`/`accepted`) — *сверить с фактической версией*. До `approved` документ хранится
-как `draft`; начиная с `approved` — как `accepted`. Точный шаг жизненного цикла
-(`review`/`implemented`/`verified`/`superseded`) фиксируется в поле `lifecycle:` шапки
-документа и в `TRACE`. Так шкала не зависит от возможностей конкретного хоста.
+как `draft`; начиная с `approved` — как `accepted` (поле `status:` в шапке, оно
+сохраняется MCP). Точный шаг жизненного цикла
+(`review`/`implemented`/`verified`/`superseded`) фиксируется полем `lifecycle:` в секции
+`# Meta` тела документа и в `TRACE`. Так шкала не зависит от возможностей конкретного хоста.
 
 ## Девять стадий жизненного цикла
 
@@ -53,13 +60,14 @@ draft → review → approved → implemented → verified → superseded
 3. **Specification** — сборка пакета, `SPEC.md` + `TRACE`, статус `draft → review`.
 4. **Architecture & design** — ADR/`DESIGN.md`, привязка решений к требованиям.
 5. **Planning** — `PLAN.md`, проверяемые задачи, статус перехода `review → approved`.
-6. **Implementation** — код по утверждённому плану, `approved → implemented`.
-7. **Verification** — review gate + независимые проверки, `implemented → verified`.
-8. **Convergence** — сведение кода и спецификации перед merge (см. ниже).
+6. **Implementation** — код по утверждённому плану.
+7. **Convergence** — сведение кода и спецификации перед review/merge, статус перехода
+   `approved → implemented` (см. ниже).
+8. **Verification** — review gate + независимые проверки, `implemented → verified`.
 9. **Delivery & observation** — выкат, наблюдение, обратная связь в спеку
    ([observation-loop.md](observation-loop.md)).
 
-## Стадия 8. Convergence (сведение кода и спеки)
+## Стадия 7. Convergence (сведение кода и спеки)
 
 Convergence — **обязательный явный шаг между реализацией и review/merge**. На нём
 устраняется расхождение, накопленное при написании кода: код и спецификация приводятся

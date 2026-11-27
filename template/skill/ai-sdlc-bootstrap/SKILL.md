@@ -1,6 +1,6 @@
 ---
 name: ai-sdlc-bootstrap
-description: Внедрить AI-SDLC (TRAE Rules + Archcore + Praxis) в текущий git-репозиторий через переносимый kit ai-sdlc. Используй, когда пользователь просит «внедри AI-SDLC», «настрой AI-SDLC», «онбординг AI-SDLC», либо даёт ссылку на kit ai-sdlc с промптом.
+description: Внедрить AI-SDLC (правила хост-агента + Archcore) в текущий git-репозиторий через переносимый kit ai-sdlc. Используй, когда пользователь просит «внедри AI-SDLC», «настрой AI-SDLC», «онбординг AI-SDLC», либо даёт ссылку на kit ai-sdlc с промптом.
 ---
 
 # AI-SDLC bootstrap
@@ -10,8 +10,8 @@ description: Внедрить AI-SDLC (TRAE Rules + Archcore + Praxis) в тек
 
 ## Расположение kit
 
-По умолчанию kit — `/Users/aleksandrelizarov/Documents/ai-sdlc`.
-Если путь другой, уточни его у пользователя. В командах ниже он обозначен `<kit>`.
+Путь к kit задаёт пользователь (`<PATH_TO_AI_SDLC>`); в командах ниже он обозначен `<kit>`.
+Если путь неизвестен, уточни его у пользователя.
 
 ## Установка skill (один раз)
 
@@ -19,7 +19,8 @@ description: Внедрить AI-SDLC (TRAE Rules + Archcore + Praxis) в тек
 cp -R <kit>/template/skill/ai-sdlc-bootstrap <SKILLS_DIR>
 ```
 
-`<SKILLS_DIR>` — каталог процедур/skill выбранного хоста (для TRAE — `~/.trae/skills/`).
+`<SKILLS_DIR>` — каталог процедур/skill выбранного хоста (для TRAE — `~/.trae/skills/`,
+для Codex/generic — `<repo>/.agents/skills/`, см. `template/hosts/README.md`).
 
 ## Порядок работы
 

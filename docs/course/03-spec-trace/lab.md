@@ -8,14 +8,14 @@
 ## Подготовка
 
 - Песочница `$SANDBOX=/tmp/ai-sdlc-sandbox` (git-репозиторий, контур применён).
-- Kit `$KIT=/Users/aleksandrelizarov/Documents/ai-sdlc` — из его корня запускается аудит;
+- Kit `$KIT=<PATH_TO_AI_SDLC>` — из его корня запускается аудит;
   инструмент read-only, требуется `python3` (stdlib).
 - Спека кладётся в locus `docs/spec/` (правится как есть). Документы `.archcore/` создаются
   **только** через Archcore MCP — прямой file-write запрещён.
 
 ```bash
 export SANDBOX=/tmp/ai-sdlc-sandbox
-export KIT=/Users/aleksandrelizarov/Documents/ai-sdlc
+export KIT=<PATH_TO_AI_SDLC>
 test -x "$KIT/template/tools/sdd_audit.py" || echo "проверь путь к kit"
 ```
 

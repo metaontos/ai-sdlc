@@ -9,7 +9,7 @@ security-контур, формальные контракты ролей, ко�
 После модуля вы:
 
 - называете все девять gate-точек, их условие прохода и обязательное доказательство;
-- различаете `egm-review` (пре-код) и `praxis-review` (пост-код) и формат отчёта `BLOCK`/`FIX`/`NIT`;
+- различаете `egm-review` (пре-код) и review-skill хост-агента (пост-код) и формат отчёта `BLOCK`/`FIX`/`NIT`;
 - применяете security/privacy/licensing gate к своему диффу и фиксируете результат в `security:`-секции evidence bundle;
 - читаете контракты ролей и собираете контекст под scope задачи;
 - замыкаете observation loop: распознаёте три вида дрейфа и оформляете его пакетом;
@@ -19,9 +19,9 @@ security-контур, формальные контракты ролей, ко�
 
 - Пройдены предыдущие модули, прежде всего [Модуль 03 — Пакет спецификации и трассируемость](../03-spec-trace/README.md):
   контур применён к репозиторию, `.archcore/` существует, пакет спецификации ведётся.
-- Понятен цикл Praxis: `triage → design → plan → tdd/debug → review → ship`.
+- Понятен жизненный цикл SDD: `intake → discovery → spec → design → plan → implementation → convergence → verification → delivery`.
 - Песочница `$SANDBOX` = `/tmp/ai-sdlc-sandbox` — git-репозиторий с уже применённым контуром (`.trae/`).
-- Kit = `/Users/aleksandrelizarov/Documents/ai-sdlc`.
+- Kit = `<PATH_TO_AI_SDLC>`.
 - В `PATH`: `archcore`, `python3`, `git`.
 
 ## Урок 1. Девять гейтов
@@ -32,17 +32,17 @@ security-контур, формальные контракты ролей, ко�
 | # | Gate | Когда | Условие прохода | Обязательное доказательство |
 |---|---|---|---|---|
 | 1 | design gate | до утверждения спецификации (`standard`/`complex`) | Goldfish-ревью (`egm-review`) проведено, отчёт в `.archcore/`, `BLOCK` закрыты | отчёт ревью + evidence bundle |
-| 2 | spec approval gate | утверждение спецификации | статус пакета `review → approved` | `lifecycle:` в шапке + evidence bundle |
+| 2 | spec approval gate | утверждение спецификации | статус пакета `review → approved` | `lifecycle:` в секции `# Meta` + evidence bundle |
 | 3 | plan gate | после построения плана (изменение >1 файла) | план в `.archcore/` утверждён пользователем | план + evidence bundle |
 | 4 | convergence gate | перед review | каждая клауза реализована или отложена с причиной; orphan-связей нет; расхождения `code-wrong`/`spec-wrong` закрыты | запись в evidence bundle |
-| 5 | review gate | после реализации, перед merge/PR | review (`praxis-review`) пройден, findings закрыты | отчёт review + evidence bundle |
+| 5 | review gate | после реализации, перед merge/PR | review (review-skill хост-агента) пройден, findings закрыты | отчёт review + evidence bundle |
 | 6 | security/privacy/licensing gate | перед merge | секреты/PII/лицензии проверены | `security:`-секция evidence bundle |
 | 7 | approval gate | перед `commit`/`push`/`merge`/PR/deploy | явное разрешение пользователя | разрешение (явный ответ) |
 | 8 | CI gate | на PR | обязательные проверки зелёные, branch protection активна | ссылка на CI run |
 | 9 | observation gate | после выката | сигналы, объявленные в спеке, проверены; дрейф оформлен | запись в evidence bundle / новый пакет |
 
 Разграничение ревью: `egm-review` — **пре-код** (design gate, по спеке, роем персон);
-`praxis-review` — **пост-код** (review gate, по диффу перед merge).
+review-skill хост-агента — **пост-код** (review gate, по диффу перед merge).
 
 Формат отчёта ревью:
 

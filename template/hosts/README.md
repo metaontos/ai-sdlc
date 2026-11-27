@@ -35,47 +35,61 @@ HOST_GRAPHIFY_PLATFORM платформа Graphify; обязательна дл�
 HOST_STATUS          reference | verify          — «эталон» или «сверить с докой хоста»
 HOST_NEUTRAL_ROOT    куда класть каноническое содержимое (.trae/ai-sdlc | .ai-sdlc)
 HOST_RULES_DIR       каталог файлов правил (.trae/rules | .ai-sdlc/rules)
-HOST_SKILLS_DIR      каталог процедур/skill (.trae/skills | .ai-sdlc/skills)
+HOST_SKILLS_DIR      каталог процедур/skill (.trae/skills | .agents/skills | …)
+HOST_AGENTS_FILE     корневой файл инструкций (AGENTS.md | CLAUDE.md | GEMINI.md)
+HOST_RULE_FRONTMATTER trae | claude | none        — формат YAML-шапки файлов правил
+HOST_DOC_ROOT_CANDIDATES кандидаты авто-детекта DOC_ROOT (напр. «docs/spec docs»)
 HOST_MCP_PATH        путь MCP-конфига в целевом репозитории
 HOST_MCP_TEMPLATE    шаблон MCP-конфига (путь относительно template/, обычно hosts/<NAME>/…)
-HOST_MCP_MODE        merge-json | write-file | none
+HOST_MCP_MODE        merge-json | write-file | merge-toml | none
 HOST_MCP_JSON_KEY    (merge-json) ключ-контейнер серверов: mcpServers | mcp
 HOST_MCP_JSON_UNION  (merge-json, опц.) ключи-списки для объединения: instructions
 HOST_SUBAGENTS       yes | no | verify
 HOST_HOOKS           <фаза/механизм>
 ```
 
+`HOST_RULE_FRONTMATTER` задаёт, как слой адаптера нормализует YAML-шапку файлов правил:
+`trae` — оставить как есть (`alwaysApply`/`globs`); `claude` — `globs` → `paths`,
+`alwaysApply` убрать; `none` — шапку убрать (плоский Markdown). Ядро правил хранит
+TRAE-совместимую шапку, а хост-нейтральные хосты её отбрасывают.
+
+`HOST_MCP_MODE=merge-toml` вкладывает фрагмент MCP между managed-маркерами-комментариями
+(`# ai-sdlc-toolkit:start` / `# ai-sdlc-toolkit:end`) в проектном TOML-конфиге хоста
+(напр. `.codex/config.toml`), сохраняя пользовательскую часть файла.
+
 Правила вынесены в **общий** источник: они одинаковы для всех хостов, а слой адаптера задаёт
 каталог. Поэтому `sdlc-core.md`/`sdlc-gates.md` не зависят от хоста.
 
 ## Реестр
 
-Полный список — в [hosts.conf](hosts.conf) (`HOSTS="trae codex opencode pi"`). Неизвестный
-хост — **fail-first** (до записи в целевой репозиторий).
+Полный список — в [hosts.conf](hosts.conf)
+(`HOSTS="trae codex opencode pi claude gemini generic"`). Неизвестный хост — **fail-first**
+(до записи в целевой репозиторий).
 
 ## Соответствие хостов
 
 Ячейки — ориентир. Для хостов со статусом `verify` конкретные пути/форматы **сверяются с
 документацией хоста** перед внедрением.
 
-| Возможность | TRAE (reference) | Codex | opencode | pi agent |
-|---|---|---|---|---|
-| Постоянные инструкции | `.trae/rules/*.md` (`alwaysApply`/`globs`) | `AGENTS.md` (+ `.ai-sdlc/rules/*.md`) | `AGENTS.md` + `instructions` | `AGENTS.md` |
-| Процедуры | `.trae/skills/<name>/SKILL.md` | `.ai-sdlc/skills/` | `.ai-sdlc/skills/` | `.ai-sdlc/skills/` |
-| Инструменты / MCP | `.trae/mcp.json` (`mcpServers`) | `~/.codex/config.toml` — фрагмент | `opencode.json` (`mcp`) | сверить |
-| Изолированные субагенты | инструмент запуска субагентов (Task) | сверить | сверить | сверить |
-| Хуки | Фаза 3 | сверить | плагины (сверить) | сверить |
-| CI/CD | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions |
+| Возможность | TRAE (reference) | Codex | opencode | pi agent | Claude Code | Gemini CLI | generic |
+|---|---|---|---|---|---|---|---|
+| Постоянные инструкции | `.trae/rules/*.md` (`alwaysApply`/`globs`) | `AGENTS.md` + `.ai-sdlc/rules/*.md` | `AGENTS.md` + `instructions` | `AGENTS.md` | `CLAUDE.md` + `.claude/rules/*.md` (`paths`) | `GEMINI.md` + `.ai-sdlc/rules/*.md` | `AGENTS.md` + `.ai-sdlc/rules/*.md` |
+| Процедуры | `.trae/skills/<name>/SKILL.md` | `.agents/skills/` | `.opencode/skills/` | `.pi/skills/` | `.claude/skills/` | `.gemini/skills/` | `.agents/skills/` |
+| Инструменты / MCP | `.trae/mcp.json` (`mcpServers`) | `.codex/config.toml` — фрагмент | `opencode.json` (`mcp`) | нет (сверить) | `.mcp.json` (`mcpServers`) | `.gemini/settings.json` (`mcpServers`) | нет (сверить) |
+| Изолированные субагенты | инструмент запуска субагентов (Task) | сверить | сверить | сверить | есть | сверить | сверить |
+| Хуки | Фаза 3 | сверить | плагины (сверить) | сверить | сверить | сверить | сверить |
+| CI/CD | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions |
 
 ## Как добавить хост в исходном kit
 
 Пути в шагах ниже относятся к клону `ai-sdlc`, а не к установленному контуру:
 
-1. Скопируй `template/hosts/pi/` как заготовку.
+1. Скопируй `template/hosts/generic/` (хост-нейтральная заготовка) или `template/hosts/pi/`.
 2. Заполни `host.conf` (эталон — `template/hosts/trae/host.conf`).
 3. Если MCP объявляется файлом — положи шаблон **внутрь каталога хоста** и укажи его в
    `HOST_MCP_TEMPLATE` (путь относительно `template/`, напр. `hosts/trae/mcp.json.tmpl`),
-   задай `HOST_MCP_MODE`. Отсутствие шаблона при `HOST_MCP_MODE != none` — fail-first.
+   задай `HOST_MCP_MODE` (`merge-json` | `write-file` | `merge-toml` | `none`). Отсутствие
+   шаблона при `HOST_MCP_MODE != none` — fail-first.
 4. Добавь имя в `hosts.conf`.
 5. Пометь `HOST_STATUS=verify`, пока раскладка не проверена на живом хосте.
 6. Если профиль запрашивает Graphify, укажи поддерживаемую `HOST_GRAPHIFY_PLATFORM`

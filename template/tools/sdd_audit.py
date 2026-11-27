@@ -27,7 +27,10 @@ import re
 import subprocess
 import sys
 
-# Типы связей (см. spec-package/traceability.md).
+# Типы связей (см. spec-package/traceability.md). Словарь файлового аудитора шире,
+# чем add_relation в Archcore, поэтому в TRACE допустимы оба варианта написания:
+# `A <тип> B` и `A rel:<тип> B` (последнее — явная пометка файлового ребра, в том
+# числе для типов без прямого аналога в графе Archcore).
 RELATIONS = (
     "satisfies",
     "refines",
@@ -38,6 +41,8 @@ RELATIONS = (
     "mitigates",
     "supersedes",
 )
+# Архкоровский вариант имени (`add_relation`) нормализуется к каноническому.
+RELATION_ALIASES = {"depends_on": "depends-on"}
 REQ_RE = re.compile(r"\b((?:R|Q|BR|AC|RISK|OUTCOME)-\d+)\b")
 REQ_DEFINITION_RE = re.compile(
     r"^(?:#{1,6}\s+|(?:[-*]\s+)?)(?P<id>(?:R|Q|BR|AC|RISK|OUTCOME)-\d+)"
@@ -45,13 +50,14 @@ REQ_DEFINITION_RE = re.compile(
 )
 ID_PATTERN = r"(?:`[^`\r\n]+`|[A-Za-z0-9_][A-Za-z0-9_./:#-]*)"
 LINK_RE = re.compile(
-    r"^(?:[-*]\s+)?(" + ID_PATTERN + r")\s+("
-    + "|".join(re.escape(r) for r in RELATIONS)
+    r"^(?:[-*]\s+)?(" + ID_PATTERN + r")\s+(?:rel:)?("
+    + "|".join(re.escape(r) for r in (*RELATIONS, *RELATION_ALIASES))
     + r")\s+(" + ID_PATTERN + r")\s*$"
 )
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+META_HEADINGS = ("meta", "metadata", "мета")
 
-DEFAULT_ROOTS = (".archcore", "docs/spec", ".trae/specs", "docs")
+DEFAULT_ROOTS = (".archcore", "docs/spec", "docs")
 
 
 def frontmatter_value(value: str) -> str:
@@ -74,7 +80,10 @@ def frontmatter_value(value: str) -> str:
 
 
 def parse_frontmatter(text: str) -> dict:
-    lines = text.splitlines()
+    # Единая политика разбиения строк с content_lines(): только CR/LF/CRLF, без
+    # Unicode-разделителей (\x0b, \x0c, \x85, \u2028, \u2029), иначе шапка/тело
+    # разбираются по-разному и `\u2028` подделывает границу frontmatter.
+    lines = re.split(r"\r\n?|\n", text)
     if not lines or lines[0].strip() != "---":
         return {}
     end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
@@ -149,6 +158,34 @@ def content_lines(text: str):
             yield line.strip()
 
 
+def parse_meta(text: str) -> dict:
+    """Поля `key: value` из секции `# Meta` тела документа.
+
+    Archcore `create_document`/`update_document` сохраняют из YAML-шапки только часть
+    полей (`title`, `status`), поэтому `id:` и `lifecycle:` ведутся в секции тела
+    документа и читаются отсюда. Значения из шапки имеют приоритет.
+    """
+    meta = {}
+    active = False
+    for line in content_lines(text):
+        heading = HEADING_RE.match(line)
+        if heading:
+            active = heading.group(2).strip().lower() in META_HEADINGS
+            continue
+        if not active or line.startswith("<!--") or line.endswith("-->"):
+            continue
+        entry = re.sub(r"^[-*]\s+", "", line)
+        key, sep, val = entry.partition(":")
+        key = key.strip()
+        if not sep or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*", key):
+            continue
+        try:
+            meta[key] = frontmatter_value(val)
+        except ValueError:
+            meta[key] = val.strip()
+    return meta
+
+
 def collect(repo: pathlib.Path, roots: list[pathlib.Path]):
     repo = repo.resolve()
     roots = resolve_roots(repo, [str(root) for root in roots]) if roots else []
@@ -162,7 +199,7 @@ def collect(repo: pathlib.Path, roots: list[pathlib.Path]):
 
     for path in iter_markdown(roots):
         try:
-            relative = str(path.resolve().relative_to(repo))
+            relative = path.resolve().relative_to(repo).as_posix()
         except ValueError:
             raise ValueError(f"Документ вне репозитория: {path}") from None
         try:
@@ -173,7 +210,9 @@ def collect(repo: pathlib.Path, roots: list[pathlib.Path]):
             fm = parse_frontmatter(text)
         except ValueError as exc:
             raise ValueError(f"Невалидная шапка документа {path}: {exc}") from exc
-        scope = fm.get("id") or relative
+        meta = parse_meta(text)
+        doc_id = fm.get("id") or meta.get("id", "")
+        scope = doc_id or relative
         if scope in scope_owners:
             raise ValueError(
                 f"Коллизия ID/области {scope!r}: {scope_owners[scope]} и {relative}"
@@ -182,9 +221,9 @@ def collect(repo: pathlib.Path, roots: list[pathlib.Path]):
         scopes[relative] = scope
         documents.append({
             "path": relative,
-            "id": fm.get("id", ""),
-            "status": fm.get("status", ""),
-            "lifecycle": fm.get("lifecycle", ""),
+            "id": doc_id,
+            "status": fm.get("status") or meta.get("status", ""),
+            "lifecycle": fm.get("lifecycle") or meta.get("lifecycle", ""),
         })
 
         trace_document = path.stem.lower() == "trace" or fm.get("type") in ("trace", "relations")
@@ -209,6 +248,7 @@ def collect(repo: pathlib.Path, roots: list[pathlib.Path]):
             link = LINK_RE.fullmatch(line)
             if link:
                 source, rel, target = link.groups()
+                rel = RELATION_ALIASES.get(rel, rel)
                 raw_edges.append((source.strip("`"), rel, target.strip("`"), relative))
 
     def resolve_id(token, file):

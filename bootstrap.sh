@@ -64,12 +64,18 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --repo)         REPO="${2:-}"; shift 2 ;;
-    --host)         HOST="${2:-}"; shift 2 ;;
-    --project-name) PROJECT_NAME="${2:-}"; shift 2 ;;
-    --doc-root)     DOC_ROOT="${2:-}"; shift 2 ;;
-    --baseline-target) BASELINE_TARGET="${2:-}"; shift 2 ;;
-    --profile)      PROFILE="${2:-}"; shift 2 ;;
+    --repo|--host|--project-name|--doc-root|--baseline-target|--profile)
+      # Флаг со значением: отсутствие значения — чистый отказ, а не молчаливый `shift 2`.
+      [[ $# -ge 2 ]] || { echo "Ошибка: у флага '$1' нет значения." >&2; usage 1; }
+      case "$1" in
+        --repo)            REPO="$2" ;;
+        --host)            HOST="$2" ;;
+        --project-name)    PROJECT_NAME="$2" ;;
+        --doc-root)        DOC_ROOT="$2" ;;
+        --baseline-target) BASELINE_TARGET="$2" ;;
+        --profile)         PROFILE="$2" ;;
+      esac
+      shift 2 ;;
     --with-ci)      WITH_CI=1; shift ;;
     --dry-run)      DRY_RUN=1; shift ;;
     --no-backup)    NO_BACKUP=1; shift ;;
@@ -86,20 +92,34 @@ for f in agents-sdlc-block.md rules/sdlc-core.md rules/sdlc-gates.md; do
 done
 command -v python3 >/dev/null 2>&1 \
   || { echo "Ошибка: требуется python3." >&2; exit 1; }
-ARCHCORE_BIN="$(command -v archcore || true)"
-[[ -n "$ARCHCORE_BIN" ]] \
-  || { echo "Ошибка: archcore не найден в PATH. Установи Archcore CLI и добавь в PATH." >&2; exit 1; }
 
 # Хост: реестр template/hosts/hosts.conf; неизвестный хост — fail-first.
 HOSTS_CONF="$TEMPLATE_DIR/hosts/hosts.conf"
 [[ -f "$HOSTS_CONF" ]] || { echo "Ошибка: нет реестра хостов $HOSTS_CONF" >&2; exit 1; }
 KNOWN_HOSTS="$(sed -n 's/^HOSTS="\(.*\)".*/\1/p' "$HOSTS_CONF")"
 HOST_DIR="$TEMPLATE_DIR/hosts/$HOST"
-if ! grep -qw "$HOST" <<<"$KNOWN_HOSTS" || [[ ! -d "$HOST_DIR" ]]; then
+# Точное сравнение слов реестра (без `grep -qw`): regex-метасимволы и опции
+# (`..`, `-v`) не должны совпадать с именем хоста и не должны выводить Usage grep.
+host_known=0
+for known in $KNOWN_HOSTS; do
+  if [[ "$HOST" == "$known" ]]; then host_known=1; break; fi
+done
+if [[ $host_known -eq 0 || ! -d "$HOST_DIR" ]]; then
   echo "Ошибка: неизвестный хост '$HOST' (доступны: $KNOWN_HOSTS)." >&2
   exit 1
 fi
 [[ -f "$HOST_DIR/host.conf" ]] || { echo "Ошибка: нет $HOST_DIR/host.conf" >&2; exit 1; }
+
+# archcore обязателен только когда хост объявляет MCP-сервер (HOST_MCP_MODE != none).
+# Хост-нейтральный адаптер (generic/pi) раскладывается без MCP и не требует archcore.
+HOST_MCP_MODE_VAL="$(sed -n 's/^HOST_MCP_MODE=//p' "$HOST_DIR/host.conf")"
+if [[ "${HOST_MCP_MODE_VAL:-merge-json}" == "none" ]]; then
+  ARCHCORE_BIN="$(command -v archcore || echo archcore)"
+else
+  ARCHCORE_BIN="$(command -v archcore || true)"
+  [[ -n "$ARCHCORE_BIN" ]] \
+    || { echo "Ошибка: archcore не найден в PATH. Установи Archcore CLI и добавь в PATH." >&2; exit 1; }
+fi
 
 # Профиль: fail-first, если запрошен неизвестный профиль (без записи в целевой репо).
 # Имя профиля — один компонент пути (без '/' и не '.'/'..'): иначе '..' подхватывал
@@ -140,8 +160,12 @@ git -C "$REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
 
 # --- Авто-детект параметров ---
 [[ -n "$PROJECT_NAME" ]] || PROJECT_NAME="$(basename "$REPO")"
+# Кандидаты авто-детекта DOC_ROOT задаёт адаптер хоста (HOST_DOC_ROOT_CANDIDATES);
+# ядро не хардкодит `.trae/specs` — этот путь специфичен для TRAE.
+HOST_DOC_CANDIDATES="$(sed -n 's/^HOST_DOC_ROOT_CANDIDATES=//p' "$HOST_DIR/host.conf")"
+HOST_DOC_CANDIDATES="${HOST_DOC_CANDIDATES:-docs/spec docs}"
 if [[ -z "$DOC_ROOT" ]]; then
-  for cand in "docs/spec" ".trae/specs" "docs"; do
+  for cand in $HOST_DOC_CANDIDATES; do
     if [[ -d "$REPO/$cand" ]]; then DOC_ROOT="$cand"; break; fi
   done
 fi
@@ -212,6 +236,10 @@ host_status = host.get("HOST_STATUS", "reference")
 neutral_root = host.get("HOST_NEUTRAL_ROOT", ".trae/ai-sdlc")
 rules_rel = host.get("HOST_RULES_DIR", ".trae/rules")
 skills_rel = host.get("HOST_SKILLS_DIR", ".trae/skills")
+# Корневой файл инструкций хоста: AGENTS.md (по умолчанию), CLAUDE.md, GEMINI.md.
+agents_rel = host.get("HOST_AGENTS_FILE", "AGENTS.md")
+# Шапка правил: trae (alwaysApply/globs — как есть) | claude (description/paths) | none.
+rule_frontmatter = host.get("HOST_RULE_FRONTMATTER", "none")
 mcp_rel = host.get("HOST_MCP_PATH", ".trae/mcp.json")
 mcp_mode = host.get("HOST_MCP_MODE", "merge-json")
 mcp_tmpl_rel = host.get("HOST_MCP_TEMPLATE", "").strip()
@@ -252,12 +280,18 @@ if with_ci and not ci_tmpl.is_file():
 
 
 def validate_token_value(flag: str, value: str) -> None:
-    """Отклоняет значения, ломающие генерируемый Markdown, до любых записей."""
-    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value) or "`" in value \
-            or "{{" in value or "}}" in value:
+    """Отклоняет значения, ломающие генерируемый Markdown, до любых записей.
+
+    Помимо C0/DEL отвергаются C1 и Unicode-разделители строк (`\\u2028`/`\\u2029`),
+    которыми YAML/Markdown могут разбить или подделать шапку, а также HTML-комментарии
+    (`<!--`/`-->`) — иначе значение подделывает managed-маркеры `AGENTS.md`.
+    """
+    if any(ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F or ch in "\u2028\u2029"
+           for ch in value) or "`" in value or "{{" in value or "}}" in value \
+            or "<!--" in value or "-->" in value:
         raise SystemExit(
-            f"Ошибка: недопустимое значение {flag} (control-символы, backtick "
-            f"или шаблонные скобки): {value!r}"
+            f"Ошибка: недопустимое значение {flag} (control-символы, backtick, "
+            f"HTML-комментарий или шаблонные скобки): {value!r}"
         )
 
 
@@ -274,8 +308,16 @@ validate_token_value("--project-name", project_name)
 if doc_root:
     validate_token_value("--doc-root", doc_root)
     validate_doc_root(doc_root)
+
+# Baseline MWG: допустимы только статусы Baseline (см. спека MWG, Failure Behavior #2).
+BASELINE_ALLOWED = ("Limited availability", "Newly available", "Widely available")
 if baseline_target:
     validate_token_value("--baseline-target", baseline_target)
+    if baseline_target not in BASELINE_ALLOWED:
+        raise SystemExit(
+            f"Ошибка: неизвестное значение --baseline-target {baseline_target!r}; "
+            f"допустимо: {', '.join(BASELINE_ALLOWED)}."
+        )
 
 TOKENS = {
     "PROJECT_NAME": project_name,
@@ -295,8 +337,43 @@ TOKENS = {
 
 START = "<!-- ai-sdlc-toolkit:start -->"
 END = "<!-- ai-sdlc-toolkit:end -->"
+# Managed-маркеры для TOML-конфигов хоста (комментарии `#`): merge-toml вкладывает
+# фрагмент MCP между ними, пользовательская часть файла сохраняется.
+TOML_START = "# ai-sdlc-toolkit:start"
+TOML_END = "# ai-sdlc-toolkit:end"
 TOKEN_RE = re.compile(r"\{\{([A-Z_]+)\}\}")
 pending_writes = {}
+
+
+def apply_rule_frontmatter(text: str, mode: str) -> str:
+    """Приводит YAML-шапку файла правил к формату хоста.
+
+    `trae` — оставить как есть (alwaysApply/globs); `claude` — `globs` → `paths`,
+    `alwaysApply` убрать; `none` — шапку убрать (плоский Markdown). Ядро правил
+    хранит TRAE-совместимую шапку, а слой адаптера хост-нейтрализует её.
+    """
+    if mode not in ("trae", "claude", "none"):
+        raise SystemExit(f"Ошибка: неизвестный HOST_RULE_FRONTMATTER '{mode}'.")
+    lines = text.split("\n")
+    if not lines or lines[0].strip() != "---":
+        return text
+    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+    if end is None:
+        raise SystemExit("Ошибка: не закрыта YAML-шапка файла правил.")
+    if mode == "trae":
+        return text
+    if mode == "none":
+        return "\n".join(lines[end + 1:]).lstrip("\n")
+    head = []
+    for line in lines[1:end]:
+        key, sep, val = line.partition(":")
+        if key.strip() == "globs":
+            head.append(f"paths:{val}")
+        elif key.strip() == "alwaysApply":
+            continue
+        else:
+            head.append(line)
+    return "\n".join(["---", *head, "---", *lines[end + 1:]])
 
 
 def render(text: str) -> str:
@@ -392,23 +469,28 @@ def copy_raw(src_dir: pathlib.Path, dst_dir: pathlib.Path, suffix: str) -> None:
         report(write_text(dst, src.read_text(encoding="utf-8")), dst)
 
 
-# 2. Правила ----------------------------------------------------------------
+# 2. Правила (база + дополнение профиля): один рендер и одна запись на файл —
+# итоговый контент считается в памяти до единственного write_text/report.
+rule_contents = {}
 for name in ("sdlc-core.md", "sdlc-gates.md"):
-    src = template / "rules" / name
-    dst = repo / rules_rel / name
-    report(write_text(dst, render(src.read_text(encoding="utf-8"))), dst)
+    content = render((template / "rules" / name).read_text(encoding="utf-8"))
+    rule_contents[name] = apply_rule_frontmatter(content, rule_frontmatter)
 
 # 2b. Profile adds project context without replacing the shared invariants.
 if profile_dir is not None:
     profile_rules = profile_dir / "rules"
     if profile_rules.is_dir():
         for src in sorted(profile_rules.glob("*.md")):
-            dst = repo / rules_rel / src.name
             content = render(src.read_text(encoding="utf-8"))
             base = template / "rules" / src.name
             if base.is_file():
-                content = render(base.read_text(encoding="utf-8")).rstrip() + "\n\n" + content.lstrip()
-            report(write_text(dst, content), dst)
+                base_content = rule_contents.get(src.name) or render(base.read_text(encoding="utf-8"))
+                content = base_content.rstrip() + "\n\n" + content.lstrip()
+            rule_contents[src.name] = content
+
+for name, content in rule_contents.items():
+    dst = repo / rules_rel / name
+    report(write_text(dst, content), dst)
 
 # 3. MCP-конфигурация хоста --------------------------------------------------
 if mcp_mode != "none":
@@ -439,7 +521,12 @@ if mcp_mode != "none":
             try:
                 data = json.loads(read_text_checked(mcp_path))
             except json.JSONDecodeError as exc:
-                raise SystemExit(f"Ошибка: {mcp_path} — невалидный JSON: {exc}")
+                # OpenCode допускает JSONC, но kit сливает строгий JSON; отказ явный —
+                # без риска затереть комментарии пользователя молча.
+                raise SystemExit(
+                    f"Ошибка: {mcp_path} — невалидный JSON ({exc}). "
+                    f"Требуется строгий JSON без комментариев (JSONC не поддерживается)."
+                )
         else:
             # Нет файла — берём шаблон целиком (сохраняет $schema и прочие ключи хоста).
             data = tmp_data
@@ -450,12 +537,32 @@ if mcp_mode != "none":
             raise SystemExit(f"Ошибка: {mcp_path} — ключ '{mcp_key}' должен быть объектом.")
         servers.update(tmp_data.get(mcp_key, {}))
         for union_key in mcp_union:
+            # Не-списочное пользовательское значение не перезаписываем молча: fail-first.
+            if union_key in data and not isinstance(data[union_key], list):
+                raise SystemExit(
+                    f"Ошибка: {mcp_path} — ключ '{union_key}' должен быть списком; "
+                    f"объединение отменено, значение не перезаписано."
+                )
             base = data.get(union_key, [])
             extra = tmp_data.get(union_key, [])
-            if not isinstance(base, list):
-                base = []
             data[union_key] = list(extra) + [x for x in base if x not in extra]
         report(write_text(mcp_path, json.dumps(data, ensure_ascii=False, indent=2) + "\n"), mcp_path)
+    elif mcp_mode == "merge-toml":
+        # Проектный TOML-конфиг хоста (напр. `.codex/config.toml`): фрагмент
+        # вкладывается в managed-маркеры, пользовательская часть сохраняется.
+        block = f"{TOML_START}\n{render(template_text).rstrip(chr(10))}\n{TOML_END}"
+        existing = read_text_checked(mcp_path) if mcp_path.exists() else ""
+        start_count, end_count = existing.count(TOML_START), existing.count(TOML_END)
+        if start_count or end_count:
+            if start_count != 1 or end_count != 1 or existing.index(TOML_START) >= existing.index(TOML_END):
+                raise SystemExit(f"Ошибка: неверное число или порядок managed-маркеров в {mcp_path}")
+            pre = existing.split(TOML_START)[0].rstrip("\n")
+            post = existing.split(TOML_END, 1)[1].strip("\n")
+            new_text = "\n\n".join(p for p in (pre, block, post) if p.strip()) + "\n"
+        else:
+            base = existing.rstrip("\n")
+            new_text = (base + "\n\n" if base else "") + block + "\n"
+        report(write_text(mcp_path, new_text), mcp_path)
     else:
         raise SystemExit(f"Ошибка: неизвестный HOST_MCP_MODE '{mcp_mode}'.")
 
@@ -477,8 +584,8 @@ skill_src = template / "skill" / "egm-review" / "SKILL.md"
 skill_dst = repo / skills_rel / "egm-review" / "SKILL.md"
 report(write_text(skill_dst, render(skill_src.read_text(encoding="utf-8"))), skill_dst)
 
-# 6. AGENTS.md — managed-блок ------------------------------------------------
-agents = repo / "AGENTS.md"
+# 6. Корневой файл инструкций хоста (AGENTS.md | CLAUDE.md | GEMINI.md) ---------
+agents = repo / agents_rel
 validate_output(agents)
 block = render((template / "agents-sdlc-block.md").read_text(encoding="utf-8").rstrip("\n"))
 text = read_text_checked(agents) if agents.exists() else ""

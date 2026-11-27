@@ -9,9 +9,9 @@ alwaysApply: true
 ## Source of truth hierarchy
 
 1. `.archcore/` — канонические спецификации, ADR, правила и планы для **новых** изменений.
-   Чтение и запись — только через MCP-инструменты Archcore (`list_documents`, `get_document`,
-   `search_documents`, `create_document`, `update_document`, `remove_document`,
-   `add_relation`, `remove_relation`).
+   Чтение и запись — только через MCP-инструменты Archcore (`init_project`, `list_documents`,
+   `get_document`, `search_documents`, `create_document`, `update_document`, `remove_document`,
+   `add_relation`, `remove_relation`, `list_relations`, `install_host_config`).
    Ограниченные исключения для raw read-only: заданная спека у Goldfish-персоны
    и файловый `sdd_audit.py` (Markdown в выбранных корнях). Они ничего не пишут;
    любые изменения `.archcore/` остаются только через MCP.
@@ -30,8 +30,9 @@ alwaysApply: true
 - Новая работа оформляется как **пакет** взаимосвязанных артефактов, а не один файл:
   `{{NEUTRAL_ROOT}}/spec-package/` (`README.md` — состав и жизненный цикл, `SPEC.tmpl.md`).
 - Статус идёт по шкале **draft → review → approved → implemented → verified → superseded**
-  (отклонение — `rejected`). Грубая шкала инструмента — `draft`/`accepted`; точный шаг
-  фиксируется в поле `lifecycle:` шапки документа.
+  (отклонение — `rejected`). Грубая шкала инструмента — `draft`/`accepted` (поле `status:`
+  в шапке); точный шаг фиксируется полем `lifecycle:` в секции `# Meta` тела документа,
+  так как Archcore MCP сохраняет из шапки только `title`/`status`.
 - Девять стадий, включая стадию **convergence** (сведение кода и спеки) — обязательна
   перед review/merge.
 
@@ -59,8 +60,9 @@ alwaysApply: true
 
 ## Mandatory workflow
 
-- Перед задачей, меняющей код, загрузи skill `using-praxis` и следуй его triage.
-- Объяви одной строкой: `praxis: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>`
+- Перед задачей, меняющей код, загрузи triage-skill хост-агента (имя задаёт адаптер
+  хоста) и следуй его шагам.
+- Объяви одной строкой: `scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>`
   (добавь `topology=multi-module`, если изменение затрагивает несколько модулей/репозиториев).
 - Собери контекст под scope и объяви: `context: scope=<x>, sources=[...]`
   (правила — `{{NEUTRAL_ROOT}}/context/compilation.md`).

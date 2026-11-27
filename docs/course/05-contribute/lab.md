@@ -7,12 +7,12 @@
 
 ## Подготовка
 
-- Kit = `/Users/aleksandrelizarov/Documents/ai-sdlc`.
+- Kit = `<PATH_TO_AI_SDLC>`.
 - Песочница `$SANDBOX` = `/tmp/ai-sdlc-sandbox` — git-репозиторий.
 - В `PATH`: `bash`, `git`, `python3`, `grep`, `sed`, `archcore`.
 
 ```bash
-export KIT=/Users/aleksandrelizarov/Documents/ai-sdlc
+export KIT=<PATH_TO_AI_SDLC>
 export SANDBOX=/tmp/ai-sdlc-sandbox
 test -d "$SANDBOX" || { git init -q "$SANDBOX"; git -C "$SANDBOX" commit -q --allow-empty -m init; }
 cd "$KIT"

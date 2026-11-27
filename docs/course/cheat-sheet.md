@@ -1,12 +1,12 @@
 # Шпаргалка AI-SDLC
 
 Одна страница: команды, токены, поля и таблицы. Источник — kit
-`/Users/aleksandrelizarov/Documents/ai-sdlc`; при расхождении верьте kit.
+`<PATH_TO_AI_SDLC>`; при расхождении верьте kit.
 
 Переменные курса:
 
 ```bash
-export KIT=/Users/aleksandrelizarov/Documents/ai-sdlc
+export KIT=<PATH_TO_AI_SDLC>
 export SANDBOX=/tmp/ai-sdlc-sandbox
 ```
 
@@ -18,6 +18,7 @@ export SANDBOX=/tmp/ai-sdlc-sandbox
 ./bootstrap.sh --repo "$SANDBOX"                           # применить (хост trae по умолчанию)
 ./bootstrap.sh --repo "$SANDBOX" --host codex              # другой хост-адаптер
 ./bootstrap.sh --repo "$SANDBOX" --profile algoinsight     # профиль семейства
+./bootstrap.sh --repo "$SANDBOX" --baseline-target "Newly available"  # целевой Baseline MWG
 ./bootstrap.sh --repo "$SANDBOX" --with-ci                 # дополнительно workflow в .github/
 
 # Канонический корень (отдельный шаг, bootstrap его не создаёт)
@@ -31,9 +32,11 @@ make -C "$KIT" audit REPO="$SANDBOX"                       # read-only трас�
 ```
 
 Флаги `bootstrap.sh`: `--repo PATH` (**обязателен**), `--host NAME`, `--project-name NAME`,
-`--doc-root PATH`, `--profile NAME`, `--with-ci`, `--dry-run`, `--no-backup`.
+`--doc-root PATH`, `--baseline-target BL`, `--profile NAME`, `--with-ci`, `--dry-run`, `--no-backup`.
 
-Авто-детект `DOC_ROOT`: первый существующий из `docs/spec` → `.trae/specs` → `docs`.
+Авто-детект `DOC_ROOT`: первый существующий из кандидатов адаптера хоста
+(`HOST_DOC_ROOT_CANDIDATES`; по умолчанию `docs/spec` → `docs`), иначе `DOC_ROOT_DEFAULT`
+профиля.
 
 Аудит трассируемости напрямую (`python3`, stdlib, read-only):
 
@@ -65,9 +68,12 @@ HOST_STATUS          reference | verify
 HOST_NEUTRAL_ROOT    куда класть каноническое содержимое
 HOST_RULES_DIR       каталог файлов правил
 HOST_SKILLS_DIR      каталог процедур/skill
+HOST_AGENTS_FILE     файл managed-блока правил репозитория (AGENTS.md | CLAUDE.md | …)
+HOST_RULE_FRONTMATTER  trae | claude | none — формат YAML-шапки правил
+HOST_DOC_ROOT_CANDIDATES  кандидаты авто-детекта DOC_ROOT
 HOST_MCP_PATH        путь MCP-конфига в целевом репозитории
 HOST_MCP_TEMPLATE    шаблон MCP-конфига (путь относительно template/)
-HOST_MCP_MODE        merge-json | write-file | none
+HOST_MCP_MODE        merge-json | write-file | merge-toml | none
 HOST_MCP_JSON_KEY    (merge-json) ключ-контейнер: mcpServers | mcp
 HOST_MCP_JSON_UNION  (merge-json, опц.) ключи-списки для объединения
 HOST_SUBAGENTS       yes | no | verify
@@ -75,14 +81,14 @@ HOST_HOOKS           <фаза/механизм>
 HOST_GRAPHIFY_PLATFORM платформа Graphify (обязательна, если профиль включает установку)
 ```
 
-Реестр: `template/hosts/hosts.conf` — `HOSTS="trae codex opencode pi"` (`trae` — reference,
-остальные — verify). Шаблон MCP лежит **внутри каталога хоста** (`template/hosts/<NAME>/`),
-а `HOST_MCP_TEMPLATE` указывает путь **относительно `template/`**.
+Реестр: `template/hosts/hosts.conf` — `HOSTS="trae codex opencode pi claude gemini generic"`
+(`trae` — reference, остальные — verify). Шаблон MCP лежит **внутри каталога хоста**
+(`template/hosts/<NAME>/`), а `HOST_MCP_TEMPLATE` указывает путь **относительно `template/`**.
 
 ## Токены рендера
 
 ```text
-{{PROJECT_NAME}} {{REPO_PATH}} {{ARCHCORE_BIN}} {{DOC_ROOT}}
+{{PROJECT_NAME}} {{REPO_PATH}} {{ARCHCORE_BIN}} {{DOC_ROOT}} {{BASELINE_TARGET}}
 {{HOST}} {{HOST_STATUS}} {{NEUTRAL_ROOT}} {{RULES_DIR}} {{SKILLS_DIR}}
 ```
 
@@ -91,7 +97,7 @@ HOST_GRAPHIFY_PLATFORM платформа Graphify (обязательна, ес
 ## Строки отчёта агента
 
 ```text
-praxis:  scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>
+scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>
 context: scope=<x>, sources=[.archcore/SPEC-12, ADR-3, docs/spec/...], graph=on|off
 ```
 
@@ -106,14 +112,14 @@ context: scope=<x>, sources=[.archcore/SPEC-12, ADR-3, docs/spec/...], graph=on|
 | 2 | spec approval | утверждение спеки | `review → approved` | `lifecycle:` + evidence |
 | 3 | plan | после плана (изменение >1 файла) | план утверждён пользователем | план + evidence |
 | 4 | convergence | перед review | клаузы закрыты/отложены, orphan нет, расхождения разобраны | запись в evidence |
-| 5 | review | после реализации | `praxis-review` пройден, findings закрыты | отчёт + evidence |
+| 5 | review | после реализации | review-skill хоста пройден, findings закрыты | отчёт + evidence |
 | 6 | security/privacy/licensing | перед merge | секреты/PII/лицензии проверены | `security:` в evidence |
 | 7 | approval | перед commit/push/merge/PR/deploy | явное разрешение пользователя | разрешение |
 | 8 | CI | на PR | обязательные проверки зелёные | ссылка на CI run |
 | 9 | observation | после выката | сигналы спеки проверены, дрейф оформлен | evidence / новый пакет |
 
 Разграничение ревью: `egm-review` — **пре-код** (design gate, роем read-only персон,
-нулевой контекст); `praxis-review` — **пост-код** (review gate, по диффу перед merge).
+нулевой контекст); review-skill хоста — **пост-код** (review gate, по диффу перед merge).
 Формат отчёта: `BLOCK` (нельзя мержить) / `FIX` (до мержа или отложить с причиной) /
 `NIT` (мелочь).
 
@@ -187,9 +193,10 @@ template/
   contracts/          контракты ролей (input/output/permissions)
   context/            compilation.md — компиляция контекста по scope
   metrics/            sdd-metrics.md
-  playbooks/          команды test/lint/build/typecheck по стекам
+  playbooks/          команды test/lint/build/typecheck по стекам (web.md — Baseline MWG)
   profiles/<NAME>/    профиль: добавочные разделы правил + profile.conf
   tools/sdd_audit.py  read-only трассируемость и метрики
+  tools/web-legacy-scan.py  read-only скан legacy-практик веб-стека
 ```
 
 Правка процесса — только в `template/`, затем раскатка `bootstrap.sh`; решение ядра —

@@ -19,7 +19,7 @@ Capstone не добавляет новой теории — он проверя
 - Переменные:
 
   ```bash
-  export KIT=/Users/aleksandrelizarov/Documents/ai-sdlc
+  export KIT=<PATH_TO_AI_SDLC>
   export SANDBOX=/tmp/ai-sdlc-sandbox
   ```
 
@@ -47,7 +47,7 @@ Capstone не добавляет новой теории — он проверя
 1. **Intake / Discovery.** Зафиксируйте строки отчёта и соберите границы задачи:
 
    ```text
-   praxis:  scope=standard, loading=design,plan,tdd,review
+   triage:  scope=standard, loading=design,plan,tdd,review
    context: scope=standard, sources=[docs/spec/...], graph=off
    ```
 
@@ -61,7 +61,7 @@ Capstone не добавляет новой теории — он проверя
    `[BLOCK|FIX|NIT]`. Отчёт пишет только оркестратор, в `.archcore/` (`process/reviews`).
    Закройте все `BLOCK`.
 
-4. **Spec approval gate.** Поднимите статус пакета `review → approved` (`lifecycle:` в шапке),
+4. **Spec approval gate.** Поднимите статус пакета `review → approved` (`lifecycle:` в секции `# Meta`),
    получив явное подтверждение пользователя.
 
 5. **Architecture & design / Planning.** Заведите `DESIGN.md`/ADR при необходимости.
@@ -70,13 +70,13 @@ Capstone не добавляет новой теории — он проверя
 6. **Implementation.** Реализуйте по плану в цикле `tdd`: тесты вперёд, затем код.
    Код не меняется до утверждения плана.
 
-7. **Verification (convergence).** Перед review сведите код и спеку: каждая клауза
+7. **Convergence.** Перед review сведите код и спеку: каждая клауза
    реализована или отложена с причиной; «кода вне спеки» нет; связи `TRACE` восстановлены;
    расхождения разрешены по `code-wrong`/`spec-wrong`. Соберите **evidence bundle**
    ([evidence-bundle.md](../../../template/spec-package/evidence-bundle.md)): тесты, линт,
    сборка, ручные проверки. Поднимите статусы до `implemented`.
 
-8. **Review gate.** Прогоните `praxis-review` против ветки (диффа): spec match, lint,
+8. **Review gate (Verification).** Прогоните review-skill хост-агента против ветки (диффа): spec match, lint,
    тесты, edges, security, scope; сверка ветки с `.archcore/` в обе стороны. Закройте
    `BLOCK`/`FIX`; без evidence bundle ревью не одобряется.
 
@@ -97,13 +97,13 @@ python3 "$KIT/template/tools/sdd_audit.py" --repo "$SANDBOX" --trace --metrics
 
 ### Критерии готовности A
 
-- [ ] Строки `praxis:` и `context:` зафиксированы; scope выбран по правилу «меньший».
+- [ ] Строки `triage:` и `context:` зафиксированы; scope выбран по правилу «меньший».
 - [ ] `SPEC.md` содержит нормативные клаузы `R-*`, `AC-*` и раздел Trace links.
 - [ ] Design gate пройден: отчёт Goldfish в `.archcore/`, все `BLOCK` закрыты.
 - [ ] План утверждён до первой правки кода.
 - [ ] Convergence проведена явно; расхождения разобраны; записи в evidence bundle.
 - [ ] Evidence bundle собран на design/implement/review/security (воспроизводимо).
-- [ ] `sdd_audit --trace` не находит orphan-требований (или каждый объяснён).
+- [ ] `sdd_audit.py --trace` не находит orphan-требований (или каждый объяснён).
 - [ ] Статусы доведены до `implemented`/`verified`; `lifecycle:` заполнен.
 - [ ] Никаких `commit`/`push`/`merge` без явного разрешения.
 
@@ -174,7 +174,7 @@ HOSTS="trae codex opencode pi acme"
 
 ## Итог
 
-После capstone вы умеете: применять контур к репозиторию, вести изменение по циклу Praxis
+После capstone вы умеете: применять контур к репозиторию, вести изменение по циклу SDD
 с гейтами, собирать пакет спецификации с трассируемостью, подтверждать результат evidence,
 замыкать observation loop и (как контрибьютор) безопасно развивать сам kit.
 

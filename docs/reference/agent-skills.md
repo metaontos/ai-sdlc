@@ -27,16 +27,16 @@ read-only инструменты, регрессионные тесты.
 
 | `agent-skills` | Ближайший эквивалент | Статус |
 |---|---|---|
-| `using-agent-skills` (мета-роутер) | `praxis:using-praxis` + triage-таблица в `rules/sdlc-core.md` | дублирует |
-| `interview-me`, `idea-refine` | `praxis:discover`, skill `brainstorming` | дублирует |
-| `spec-driven-development` (PRD, `CONSTRAINTS.md`) | `praxis:design` + `spec-package/` + Archcore | дублирует; расходятся по locus |
+| `using-agent-skills` (мета-роутер) | triage-skill хост-агента + triage-таблица в `rules/sdlc-core.md` | дублирует |
+| `interview-me`, `idea-refine` | triage-skill хост-агента (scope `vague`), skill `brainstorming` | дублирует |
+| `spec-driven-development` (PRD, `CONSTRAINTS.md`) | design-skill хост-агента + `spec-package/` + Archcore | дублирует; расходятся по locus |
 | `constraint-driven-development` | `rules/sdlc-core.md`, `CHECKLIST.md` | дублирует |
-| `planning-and-task-breakdown` | `praxis:plan` + `spec-package/` | дублирует |
-| `incremental-implementation`, `git-workflow-and-versioning` | `praxis:tdd`, atomic-commit-discipline | дублирует |
-| `test-driven-development` | `praxis:tdd` (+ одноимённый скилл среды) | дублирует |
+| `planning-and-task-breakdown` | plan-skill хост-агента + `spec-package/` | дублирует |
+| `incremental-implementation`, `git-workflow-and-versioning` | tdd-skill хост-агента, atomic-commit-discipline | дублирует |
+| `test-driven-development` | tdd-skill хост-агента (+ одноимённый скилл среды) | дублирует |
 | `doubt-driven-development` (fresh-context ревью) | Goldfish / `egm-review` (D-k9) | дублирует; в kit строже (рой персон) |
-| `code-review-and-quality`, `code-simplification` | `praxis:review`, `TRAE-code-review`, coderabbit | дублирует (кроме `code-simplification`) |
-| `debugging-and-error-recovery` | `praxis:debug`, `TRAE-debugger` | дублирует |
+| `code-review-and-quality`, `code-simplification` | review-skill хост-агента, `TRAE-code-review`, coderabbit | дублирует (кроме `code-simplification`) |
+| `debugging-and-error-recovery` | debug-skill хост-агента, `TRAE-debugger` | дублирует |
 | `security-and-hardening` | `spec-package/security-checklist.md` (D-k23) | дублирует |
 | `documentation-and-adrs` | Archcore `create_document`, `DECISIONS.md` | дублирует |
 | `ci-cd-and-automation` | `template/ci/*`, CI gate №8 (`rules/sdlc-gates.md`) | дублирует |

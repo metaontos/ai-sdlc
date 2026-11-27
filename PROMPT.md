@@ -1,25 +1,25 @@
 # Промпт для нового чата
 
-Скопируй блок ниже в новый чат TRAE, **открытый в целевом репозитории**, и подставь
+Скопируй блок ниже в новый чат хост-агента, **открытый в целевом репозитории**, и подставь
 абсолютный путь к репозиторию в строку `Целевой репозиторий`.
 
 ---
 
 ```text
-Внедри AI-SDLC (TRAE Rules + Archcore + Praxis) в этот проект.
+Внедри AI-SDLC (правила хост-агента + Archcore) в этот проект.
 
 Kit процесса лежит здесь:
-/Users/aleksandrelizarov/Documents/ai-sdlc
+<PATH_TO_AI_SDLC>
 
 Целевой репозиторий: <ABSOLUTE_PATH_TO_REPO>
 
 Что сделать:
-1. Прочитай /Users/aleksandrelizarov/Documents/ai-sdlc/ONBOARDING.md
+1. Прочитай <PATH_TO_AI_SDLC>/ONBOARDING.md
    и следуй ему как runbook — он главный.
-2. Прочитай /Users/aleksandrelizarov/Documents/ai-sdlc/METHODOLOGY.md,
+2. Прочитай <PATH_TO_AI_SDLC>/METHODOLOGY.md,
    чтобы понимать процесс (слои, workflow, gates, фазы).
 3. Выполни preflight и recon из ONBOARDING.md, покажи мне найденные параметры
-   (PROJECT_NAME, DOC_ROOT, стеки, существующие .trae/*) и подожди подтверждения.
+   (PROJECT_NAME, DOC_ROOT, стеки, существующий контур хоста) и подожди подтверждения.
 4. Примени контур через bootstrap.sh (сначала --dry-run, покажи план), затем
    инициализируй Archcore (`archcore init`) и верифицируй по CHECKLIST.md.
    Хост по умолчанию — trae; при необходимости укажи `--host <NAME>` (см. template/hosts/).
@@ -33,5 +33,5 @@ Kit процесса лежит здесь:
 
 ---
 
-Если kit лежит в другом месте, поменяй путь в обеих строках (`ONBOARDING.md` и
+Замени `<PATH_TO_AI_SDLC>` на реальный путь к kit (в обеих строках — `ONBOARDING.md` и
 `METHODOLOGY.md`). Промпт не содержит секретов и путей за пределами kit и целевого репо.

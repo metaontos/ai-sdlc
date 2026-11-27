@@ -12,7 +12,7 @@
 
 ```bash
 export SANDBOX=/tmp/ai-sdlc-sandbox
-export KIT=/Users/aleksandrelizarov/Documents/ai-sdlc
+export KIT=<PATH_TO_AI_SDLC>
 ```
 
 ## Шаги
@@ -100,5 +100,5 @@ export KIT=/Users/aleksandrelizarov/Documents/ai-sdlc
 - [ ] `archcore init` создал `.archcore/`.
 - [ ] MCP-сервер `archcore` содержит абсолютные `command` и `--project`.
 - [ ] Повторный bootstrap не изменил дерево (пустой `git status --porcelain`).
-- [ ] Пользовательские skills, `.trae/specs/`, `.trae/documents/` не изменены;
+- [ ] Пользовательские skills и чужие каталоги спецификаций проекта не изменены;
       исключение — toolkit-managed `.trae/skills/egm-review/SKILL.md`.

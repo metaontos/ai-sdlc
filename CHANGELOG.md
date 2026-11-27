@@ -52,6 +52,10 @@
   `Widely available`), advisory-инструмент `template/tools/web-legacy-scan.py`
   (read-only скан legacy-практик) и привязка Baseline в managed-блоке `AGENTS.md`
   и `rules/sdlc-core.md`. Покрытие — `tests/test_round8_audit.py` (всего 116 тестов).
+- **Переносимость на не-TRAE хосты** (аудит A08, раздел 4): адаптеры `claude`
+  (`CLAUDE.md`), `gemini` (`GEMINI.md`) и `generic`; режим MCP `merge-toml`
+  (проектные TOML-конфиги); ключи адаптера `HOST_AGENTS_FILE`, `HOST_RULE_FRONTMATTER`,
+  `HOST_DOC_ROOT_CANDIDATES`; реестр `HOSTS="trae codex opencode pi claude gemini generic"`.
 - **Промпт внешнего аудита** (`AUDIT-PROMPT.md`): самодостаточный блок для Claude,
   ChatGPT и Gemini — что читать, какие проверки запускать в песочнице, проверяемые
   инварианты ядра, требование оценить универсальность kit для разных агентов
@@ -63,7 +67,7 @@
 - Обязательный workflow пополнен design gate: `design → Goldfish-ревью →
   утверждение спецификации → plan → ...` (`sdlc-core.md`, `agents-sdlc-block.md`,
   `METHODOLOGY.md`).
-- Разграничены `egm-review` (пре-код, по спеке) и `praxis:review` (пост-код, по диффу).
+- Разграничены `egm-review` (пре-код, по спеке) и review-skill хост-агента (пост-код, по диффу).
 - `METHODOLOGY.md` дополнена разделами «Профили» (§11) и «Опционально: Impeccable» (§12).
 - `sdlc-gates.md` расширен до **девяти** gate-точек (spec approval, convergence,
   security/privacy/licensing, observation); evidence bundle обязателен на
@@ -93,6 +97,23 @@
 
 ### Fixed
 
+- Закрыты A01–A13 внешнего аудита (2026-11-27) и раздел 4 «универсальность для разных
+  агентов»: отказ на HTML-маркеры `<!-- -->` в значениях токенов (A01, BLOCK); единое
+  разбиение строк и отказ на C1/Unicode-разделителях (A02); валидация `--baseline-target`
+  по допустимому набору Baseline с перечислением значений (A03); соответствие контрактов
+  реальному `archcore v0.15.9` — `id:`/`lifecycle:` в секции `# Meta`, обязательный
+  lowercase-kebab `filename`, алиасы связей `depends_on`/`rel:*`, тип `evidence`, список
+  11 MCP-инструментов (A04); единственная запись `sdlc-core.md` при `--profile` без
+  ложного бэкапа (A05); fail-first при отсутствующем значении флага и строгая проверка
+  `--host` без regex-интерпретации (A06); `merge-json` не перезаписывает не-списочный
+  union-ключ и отвергает JSONC (A07); host-агностичное ядро и адаптеры не-TRAE хостов
+  (A08); переносимость аудиторов через `.as_posix()` и требование POSIX-окружения для
+  `Makefile` (A09); синхронизация порядка стадий (Convergence перед Verification/Review),
+  словаря TRACE, таблицы 9 гейтов и формулировки `--doc-root` (A10); актуализация
+  `DECISIONS.md` (D-k2/D-k29), справочных списков MWG и ссылок курса (A11); учёт
+  `scanned`/`inconclusive`, политика симлинков `--path` и скан inline JS/CSS в `.html`
+  (A12); персональный путь → `<PATH_TO_AI_SDLC>`, `__pycache__/` в `.gitignore` (A13).
+  Добавлены регрессии `tests/test_round9_audit.py` (всего 128 тестов).
 - Устранены расхождения в этой записи (раунд 8): снято противоречие о числе
   gate-точек (`sdlc-gates.md` — девять, не «пять») и Goldfish-запись приведена
   к host-нейтральным токенам вместо trae-специфичных путей.

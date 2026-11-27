@@ -14,7 +14,7 @@ python3 {{NEUTRAL_ROOT}}/tools/sdd_audit.py --repo . --trace --metrics --json
 python3 {{NEUTRAL_ROOT}}/tools/sdd_audit.py --repo . --docs-root .archcore --docs-root docs/spec
 ```
 
-Корни документации по умолчанию: `.archcore`, `docs/spec`, `.trae/specs`, `docs`
+Корни документации по умолчанию: `.archcore`, `docs/spec`, `docs`
 (берутся существующие). Требуется `python3` (stdlib).
 
 Явные `--docs-root` должны существовать и быть каталогами внутри репозитория.
@@ -66,11 +66,14 @@ python3 {{NEUTRAL_ROOT}}/tools/web-legacy-scan.py --repo . --json
 Список legacy-признаков фиксирован в самом инструменте (`RULES`): устаревшие DOM/JS-API,
 презентационные HTML-теги, Application Cache, vendor-префиксы CSS и т.п.
 Пропускаются каталоги с ведущей точкой и `node_modules`/`dist`/`build`/`coverage`/`vendor`;
-симлинки не разворачиваются. Явные `--path` должны существовать внутри репозитория.
+симлинки не разворачиваются — как при обходе дерева, так и для явного `--path`
+(симлинк-путь даёт отказ). Явные `--path` должны существовать внутри репозитория.
+Файлы `.html`/`.htm` сканируются и по встроенным в них JS/CSS-блокам (как SFC-компоненты).
 
 Отчёт **advisory**: находки не блокируют сборку и возвращают код `0`; код `2` — только
-ошибка аргументов/окружения. Нечитаемый артефакт помечается как `inconclusive`,
-скан продолжается. Целевой Baseline контура — см. `{{NEUTRAL_ROOT}}/playbooks/web.md`.
+ошибка аргументов/окружения. Нечитаемый артефакт помечается как `inconclusive`
+(путь + причина) и не попадает в `scanned`, скан продолжается. Целевой Baseline контура —
+см. `{{NEUTRAL_ROOT}}/playbooks/web.md`.
 
 ## Из кита
 

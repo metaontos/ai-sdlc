@@ -3,7 +3,7 @@
 Пошаговое внедрение AI-SDLC в целевой репозиторий. Это **главный** документ: если
 пользователь дал ссылку на kit `ai-sdlc` + промпт — следуй этому runbook.
 
-`<kit>` — абсолютный путь к kit (по умолчанию `/Users/aleksandrelizarov/Documents/ai-sdlc`).
+`<kit>` — абсолютный путь к kit (`<PATH_TO_AI_SDLC>`, напр. клон `ai-sdlc`).
 `<repo>` — абсолютный путь к целевому git-репозиторию.
 
 Порядок шагов: **preflight → recon → params → dry-run → apply → archcore init → verify**.
@@ -34,20 +34,22 @@ Bootstrap также проверяет обязательный комплек�
 - **Стек(и):** наличие `package.json`, `pyproject.toml`/`setup.py`/`requirements.txt`,
   `*.xcodeproj`/`Package.swift`, `build.gradle*`/`settings.gradle*`, `Podfile`.
   Полиглот-монорепо — норма: может быть несколько стеков одновременно.
-- **DOC_ROOT:** первый существующий из `docs/spec` → `.trae/specs` → `docs`.
+- **DOC_ROOT:** первый существующий из списка кандидатов адаптера хоста
+  (`HOST_DOC_ROOT_CANDIDATES`, по умолчанию `docs/spec` → `docs`).
   Если ни одного нет — параметр останется пустым (нейтральная формулировка в правилах).
-- **Существующие `.trae/*`:** есть ли `.trae/skills/`, `.trae/specs/`, `.trae/documents/`,
-  `.trae/mcp.json`, `.trae/rules/`. На recon ничего не меняем. При apply управляемые
-  правила, MCP-конфиг и `<SKILLS_DIR>/egm-review/SKILL.md` обновляются из kit;
-  остальные пользовательские skills/specs/documents не затрагиваются.
+- **Существующий контур хоста:** каталоги `.trae/*` (для TRAE), `.ai-sdlc/*`, `.codex/*`,
+  `.claude/*`, `.gemini/*` и MCP-конфиг выбранного хоста. На recon ничего не меняем.
+  При apply управляемые правила, MCP-конфиг и `<SKILLS_DIR>/egm-review/SKILL.md`
+  обновляются из kit; остальные пользовательские skills/specs/documents не затрагиваются.
 - **Симлинки:** управляемые файлы, их родители и бэкап не должны быть симлинками;
   при наличии bootstrap отказывается до записи.
 - **Hardlink:** управляемые файлы с `st_nlink > 1` также дают отказ до записи.
 - **Типы файлов:** файловые назначения должны быть обычными файлами; FIFO и другие
   специальные типы дают отказ до открытия, в том числе в dry-run.
-- **AGENTS.md:** либо маркеров нет, либо есть ровно одна пара
-  `ai-sdlc-toolkit:start/end` в правильном порядке. Иначе bootstrap отказывается,
-  файл требуется исправить отдельно; повреждённые блоки не восстанавливаются молча.
+- **Корневой файл инструкций (`<AGENTS_FILE>`):** либо маркеров нет, либо есть ровно
+  одна пара `ai-sdlc-toolkit:start/end` в правильном порядке. Иначе bootstrap
+  отказывается, файл требуется исправить отдельно; повреждённые блоки не
+  восстанавливаются молча.
 - **CI:** есть ли `.github/workflows/`.
 - **Archcore:** есть ли уже `.archcore/`.
 
@@ -55,10 +57,15 @@ Bootstrap также проверяет обязательный комплек�
 
 ```bash
 ls -A <repo>
-ls -A <repo>/.trae 2>/dev/null
+ls -A <repo>/<NEUTRAL_ROOT> 2>/dev/null
+ls -A <repo>/<RULES_DIR> 2>/dev/null
 ls -A <repo>/.github/workflows 2>/dev/null
-grep -l "ai-sdlc-toolkit:start" <repo>/AGENTS.md 2>/dev/null
+grep -l "ai-sdlc-toolkit:start" <repo>/<AGENTS_FILE> 2>/dev/null
 ```
+
+`<NEUTRAL_ROOT>`, `<RULES_DIR>`, `<AGENTS_FILE>` и `<SKILLS_DIR>` — раскладка выбранного
+хоста (см. `template/hosts/README.md`); для `trae` это `.trae/ai-sdlc`, `.trae/rules`,
+`AGENTS.md`, `.trae/skills`.
 
 ## Шаг 2. Params (подтверждение с пользователем)
 
@@ -67,9 +74,10 @@ grep -l "ai-sdlc-toolkit:start" <repo>/AGENTS.md 2>/dev/null
 ```text
 PROJECT_NAME  = basename репо          (или имя от пользователя)
 REPO_PATH     = <repo>
-DOC_ROOT      = docs/spec | .trae/specs | docs | <пусто>
+DOC_ROOT      = docs/spec | docs | <пусто>   (кандидаты адаптера хоста)
 ARCHCORE_BIN  = <вывод command -v archcore>
-HOST          = trae | codex | opencode | pi   (адаптер раскладки; default trae)
+BASELINE_TARGET = "Widely available" | "Newly available" | …   (целевой Baseline MWG для web-задач; флаг --baseline-target, токен {{BASELINE_TARGET}}; default "Widely available")
+HOST          = trae | codex | opencode | pi | claude | gemini | generic   (адаптер раскладки; default trae)
 PROFILE       = <пусто> | algoinsight | …   (набор правил/дефолтов под семейство)
 CI            = нужен ли --with-ci (по умолчанию нет)
 ```
@@ -78,16 +86,17 @@ CI            = нужен ли --with-ci (по умолчанию нет)
 директория является канонической документацией проекта.
 
 > **Повторная синхронизация внедрённого репо: `--doc-root` задавай явно.**
-> Авто-детект идёт в порядке `docs/spec → .trae/specs → docs`. Если в проекте есть
-> каталог `.trae/specs/`, авто-детект выберет именно его и перепишет locus в
-> `.trae/rules/sdlc-core.md`, `spec-package/SPEC.tmpl.md` и managed-блоке `AGENTS.md`
-> на `.trae/specs` — это ложный дрейф, а не обновление контура. Значение для повторного
-> прогона бери из проекта: `locus:` в `spec-package/SPEC.tmpl.md` или путь из
-> `sdlc-core.md`. Пример: `--doc-root docs`.
+> Авто-детект идёт по списку кандидатов адаптера хоста (`HOST_DOC_ROOT_CANDIDATES`,
+> по умолчанию `docs/spec → docs`). Если в проекте есть каталог из этого списка, не
+> совпадающий с исходным (напр. хостовый каталог спек), авто-детект выберет его и
+> перепишет locus в `<RULES_DIR>/sdlc-core.md`, `spec-package/SPEC.tmpl.md` и
+> managed-блоке `<AGENTS_FILE>` — это ложный дрейф, а не обновление контура. Значение
+> для повторного прогона бери из проекта: `locus:` в `spec-package/SPEC.tmpl.md` или
+> путь из `sdlc-core.md`. Пример: `--doc-root docs`.
 
 `--host NAME` выбирает адаптер раскладки из `template/hosts/<NAME>/` (каноническое
-содержимое, каталоги правил/skill, режим MCP). `trae` — эталон; `codex`/`opencode`/`pi`
-имеют статус `verify` — их раскладка сверяется с документацией хоста перед внедрением
+содержимое, каталоги правил/skill, режим MCP). `trae` — эталон; остальные хосты имеют
+статус `verify` — их раскладка сверяется с документацией хоста перед внедрением
 (см. `template/hosts/README.md`). Неизвестный хост — fail-first, до записи файлов.
 
 `--profile NAME` накладывает `template/profiles/<NAME>/rules/*.md` поверх базовых
@@ -101,7 +110,7 @@ CI            = нужен ли --with-ci (по умолчанию нет)
 Покажи план, ничего не записывая:
 
 ```bash
-<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--host <NAME>] [--profile <NAME>] --dry-run
+<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--profile <NAME>] --dry-run
 ```
 
 Проверь, что печатаемый список файлов соответствует ожиданиям
@@ -117,13 +126,13 @@ CI            = нужен ли --with-ci (по умолчанию нет)
 Примени контур:
 
 ```bash
-<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--host <NAME>] [--profile <NAME>]
+<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--profile <NAME>]
 ```
 
 Что появится/изменится (детали — D-k4, D-k15): правила в каталоге хоста
 (`<RULES_DIR>/sdlc-core.md`, `sdlc-gates.md`), MCP-конфиг хоста (merge сервера
-`archcore`), managed-блок в `AGENTS.md`, каноническое содержимое в нейтральном корне
-хоста — `playbooks/*.md`, `agents/egm-*.md` (4 персоны Goldfish), `spec-package/*.md`,
+`archcore`), managed-блок в `<AGENTS_FILE>`, каноническое содержимое в нейтральном
+корне хоста — `playbooks/*.md`, `agents/egm-*.md` (4 персоны Goldfish), `spec-package/*.md`,
 `contracts/*.md`, `context/*.md`, `metrics/*.md`, `tools/sdd_audit.py`; skill
 `<SKILLS_DIR>/egm-review/SKILL.md`; строка `.sdlc-backup-*/` в `.gitignore`; каталог
 `.sdlc-backup-A/`; в нейтральном корне также `hosts/README.md` и `hosts/hosts.conf`.
@@ -141,7 +150,7 @@ cd <repo> && archcore init
 ```
 
 Это создаёт `.archcore/`. Проверь, что каталог появился и MCP-сервер `archcore` в
-`.trae/mcp.json` указывает на абсолютный `--project <repo>`.
+MCP-конфиге выбранного хоста (`<HOST_MCP_PATH>`) указывает на абсолютный `--project <repo>`.
 
 Если нужен ADR о границе документации (Archcore ↔ существующая документация) — предложи
 пользователю создать его через MCP (`create_document`, статус `draft`).
@@ -154,17 +163,17 @@ cd <repo> && archcore init
 - `make verify` в `<kit>` — проверка идемпотентности на временном репо, Archcore CLI обязателен;
 - повторный прогон `bootstrap.sh` по `<repo>` — дерево не должно измениться
   (`git status --porcelain` пуст, кроме возможных правок пользователя);
-- MCP: в сессии TRAE сервер `archcore` отвечает (`list_documents`).
+- MCP: в сессии выбранного хоста сервер `archcore` отвечает (`list_documents`).
 
 Проверь Goldfish-слой: каноническое содержимое (`agents/egm-*.md`, skill `egm-review/`)
-на месте в нейтральном корне/каталоге skill хоста. В реальной сессии TRAE прогони design
+на месте в нейтральном корне/каталоге skill хоста. В реальной сессии хоста прогони design
 gate на тестовой спеке — рой read-only субагентов формирует findings, отчёт пишется в
 `.archcore/` через MCP [V]. При наличии — прогони read-only аудит
 (`make audit REPO=<repo>`), чтобы снять trace completeness и orphan-детали.
 
 Отчитайся пользователю: что установлено, что осталось (Фаза 2 — Graphify/Archify, CI),
-какие ручные шаги требуются (перезапуск сессии TRAE для перечитывания `.trae/rules`,
-`.trae/skills/` и MCP).
+какие ручные шаги требуются (перезапуск сессии хоста для перечитывания `<RULES_DIR>`,
+`<SKILLS_DIR>` и MCP).
 
 ## Запреты
 

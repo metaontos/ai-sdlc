@@ -62,7 +62,7 @@
    артефакты попали в scope изменения.
 
 9. `python3 template/tools/sdd_audit.py --repo <path> --trace` (и `--metrics`, `--json`,
-   `--docs-root`). Корни по умолчанию: `.archcore`, `docs/spec`, `.trae/specs`, `docs`
+   `--docs-root`). Корни по умолчанию: `.archcore`, `docs/spec`, `docs`
    (берутся существующие). Отчёт **рекомендательный** — сам merge не блокирует, но каждый
    orphan закрывается или объясняется в evidence bundle.
 

@@ -84,9 +84,9 @@ draft → review → approved → implemented → verified → superseded
 3. **Specification** — сборка пакета, `SPEC.md` + `TRACE`, `draft → review`.
 4. **Architecture & design** — ADR/`DESIGN.md`, привязка к требованиям.
 5. **Planning** — `PLAN.md`, `review → approved`.
-6. **Implementation** — код по плану, `approved → implemented`.
-7. **Verification** — review gate + независимые проверки, `implemented → verified`.
-8. **Convergence** — сведение кода и спецификации перед merge.
+6. **Implementation** — код по утверждённому плану.
+7. **Convergence** — сведение кода и спецификации перед review/merge, `approved → implemented`.
+8. **Verification** — review gate + независимые проверки, `implemented → verified`.
 9. **Delivery & observation** — выкат, наблюдение, обратная связь в спеку.
 
 ## Урок 3. Трассируемость
@@ -134,7 +134,7 @@ python3 template/tools/sdd_audit.py --repo <path> --trace --metrics --json
 python3 template/tools/sdd_audit.py --repo <path> --docs-root .archcore --docs-root docs/spec
 ```
 
-Корни документации по умолчанию: `.archcore`, `docs/spec`, `.trae/specs`, `docs`
+Корни документации по умолчанию: `.archcore`, `docs/spec`, `docs`
 (берутся существующие). Из корня kit удобно вызывать:
 
 ```bash

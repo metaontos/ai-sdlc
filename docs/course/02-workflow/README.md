@@ -1,8 +1,9 @@
-# Модуль 02 — Рабочий цикл (Praxis + гейты)
+# Модуль 02 — Рабочий цикл (жизненный цикл SDD + гейты)
 
 Модуль описывает обязательный цикл работы агента над изменением в репозитории с
-применённым контуром: `triage → design → plan → tdd/debug → review → ship` и
-девять gate-точек, на которых агент обязан остановиться.
+применённым контуром: `intake → discovery → spec → design → plan → implementation →
+convergence → verification → delivery` и девять gate-точек, на которых агент обязан
+остановиться.
 
 Теория процесса — [METHODOLOGY.md](../../../METHODOLOGY.md) (§3–§4, §10, §14–§15).
 Правила, которые читает агент в целевом репозитории — sdlc-core и sdlc-gates.
@@ -13,7 +14,7 @@
 
 - объявлять `scope` и `context` одной строкой и классифицировать задачу по таблице triage;
 - объяснять, зачем нужен design gate (Goldfish-ревью) и как устроен рой read-only персон;
-- различать design gate и review gate (`egm-review` против `praxis-review`);
+- различать design gate и review gate (`egm-review` против review-skill хост-агента);
 - понимать, почему код не меняется до утверждения плана;
 - проводить convergence и понимать, чем он отличается от review;
 - собирать evidence bundle как обязательное доказательство на гейт.
@@ -22,21 +23,21 @@
 
 - Пройден Модуль 01 (установка контура; в песочнице есть `.trae/`).
 - Есть песочница — git-репозиторий, где применён контур (`$SANDBOX=/tmp/ai-sdlc-sandbox`).
-- Доступен skill `using-praxis` и, для design gate, инструмент изолированных субагентов.
+- Доступен triage-skill хост-агента и, для design gate, инструмент изолированных субагентов.
 - Ориентируетесь в [канoническом пакете спецификации](../../../template/spec-package/README.md).
 
 ## Урок 1. Triage и scope
 
-Перед любой задачей, меняющей код, агент загружает skill `using-praxis` и объявляет
-строку классификации:
+Перед любой задачей, меняющей код, агент загружает triage-skill хост-агента (имя задаёт
+адаптер) и объявляет строку классификации:
 
 ```text
-praxis: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>
+triage: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>
 ```
 
 Если изменение затрагивает несколько модулей или репозиториев, добавляется
 `topology=multi-module`. Таблица `scope` определяет, какие skills подключаются
-(все — из file `../../template/rules/sdlc-core.md`; ниже — соответствие):
+(все — из файла [sdlc-core.md](../../../template/rules/sdlc-core.md); ниже — соответствие):
 
 | scope | Сигнал | Что подключается |
 |---|---|---|
@@ -123,7 +124,7 @@ review: он сводит код и спеку, а review независимо �
 
 ## Урок 5. Review, evidence и ship
 
-Review gate — skill `praxis-review` (**post-code**), запускается ревьюером **против ветки**
+Review gate — review-skill хост-агента (**post-code**), запускается ревьюером **против ветки**
 (диффа), а не против намерения. Проверки: (1) код и качество — spec match, lint/format/
 typecheck, tests, edges, security, scope; (2) соответствие каноническим документам —
 сравнение ветки против `.archcore/` в обе стороны: `code-wrong` / `spec-wrong`;
@@ -160,13 +161,13 @@ typecheck, tests, edges, security, scope; (2) соответствие кано�
 
 ## Типичные ошибки
 
-- **Пропустить triage** и начать менять код без строки `praxis:` и `context:`.
+- **Пропустить triage** и начать менять код без строки `triage:` и `context:`.
 - **Выбрать больший scope** там, где подходит меньший (правило — меньший).
 - **Подменить Goldfish-ревью рассуждением** в общем контексте, когда нет инструмента
   субагентов (правильно — остановиться).
 - **Менять код до утверждения плана** или писать спеку под код молча.
 - **Смешать design gate и review gate**: `egm-review` — пре-код, ревью спеки;
-  `praxis-review` — пост-код, ревью реализации перед merge.
+  review-skill хост-агента — пост-код, ревью реализации перед merge.
 - **Пропустить convergence** и уйти в review с расхождением код↔спека.
 - **Считать «всё работает» доказательством**: без evidence bundle гейт не пройден.
 - **Сделать commit/push/merge/PR/deploy** без явного разрешения пользователя.

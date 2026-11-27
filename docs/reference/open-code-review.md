@@ -13,13 +13,13 @@
 - Интеграции: плагины Claude Code / Codex / Cursor / Kimi / OpenCode, portable agent skill,
   MCP-сервер, CI (GitHub Actions, GitLab, GitFlic, Gerrit), OpenTelemetry, просмотрщик сессий.
 
-## Слой, а не дубликат `praxis-review`
+## Слой, а не дубликат review-шага
 
 Движок стоит на том же шаге процесса (Gate 5, review перед merge), но закрывает **механику**
 проверки, а не процедуру. Разделение ролей:
 
-- `praxis-review` — процесс, критерии (spec match, docs, tests, edges, security, scope) и
-  формат вердикта `BLOCK / FIX / NIT`. Остаётся основным.
+- **review-skill хост-агента** — процесс, критерии (spec match, docs, tests, edges, security,
+  scope) и формат вердикта `BLOCK / FIX / NIT`. Остаётся основным.
 - `ocr` — исполняющий движок: детерминированная выборка файлов, бандлинг связанных файлов в
   изолированные сабагенты, правила ревью с привязкой к путям, модули позиционирования и
   рефлексии комментариев. Поставляет findings, а не вердикт.
@@ -28,7 +28,7 @@
 
 | Возможность `ocr` | Ближайший эквивалент в kit | Статус |
 |---|---|---|
-| Ревью перед merge | Gate 5 → `praxis-review` | совпадает по назначению, не по механике |
+| Ревью перед merge | Gate 5 → review-skill хост-агента | совпадает по назначению, не по механике |
 | Формат отчёта | `BLOCK / FIX / NIT` (`rules/sdlc-gates.md`) | остаётся за kit |
 | Независимость проверяющего | evidence bundle «проверка проверяющего», `egm-review` (design) | у kit строже для design-фазы |
 | Сверка кода со спекой | Gate 4 convergence (`code-wrong` / `spec-wrong`) | остаётся за kit |

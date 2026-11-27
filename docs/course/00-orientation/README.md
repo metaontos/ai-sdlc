@@ -15,7 +15,7 @@
 
 ## Предпосылки
 
-- Доступ на чтение к репозиторию kit: `/Users/aleksandrelizarov/Documents/ai-sdlc`.
+- Доступ на чтение к репозиторию kit: `<PATH_TO_AI_SDLC>`.
 - Установленный git и базовое владение командной строкой.
 - Понимание, что такое git-репозиторий, README и правила линтера/тестов.
 - Специальных зависимостей (`archcore`, `python3`) для этого модуля не требуется —
@@ -63,7 +63,7 @@
 
 ```text
 Intake → Discovery → Specification → Architecture & design → Planning →
-Implementation → Verification → Convergence → Delivery & observation
+Implementation → Convergence → Verification → Delivery & observation
 ```
 
 Стадия **Convergence** обязательна перед review/merge: код и спецификация приводятся к

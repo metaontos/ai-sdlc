@@ -17,7 +17,7 @@
 
 5. Что такое Goldfish design gate, кто в нём участвует и что видит каждый субагент?
 
-6. Чем `egm-review` отличается от `praxis-review`? Укажите фазу и предмет каждого.
+6. Чем `egm-review` отличается от review-skill хост-агента? Укажите фазу и предмет каждого.
 
 7. Почему код нельзя менять до утверждения плана и что требует plan gate?
 
@@ -29,7 +29,7 @@
 
 ## Ответы
 
-1. Строка `praxis: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>`;
+1. Строка `triage: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>`;
    при нескольких модулях/репозиториях добавляется `topology=multi-module`. Значения
    `scope` перечислены в объявлении строки. Дополнительно фиксируется
    `context: scope=<x>, sources=[...]`.
@@ -52,7 +52,7 @@
    других персон).
 
 6. `egm-review` — **пре-код**, ревью **спецификации** до её утверждения (design gate).
-   `praxis-review` — **пост-код**, ревью **реализации** против ветки перед merge
+   review-skill хост-агента — **пост-код**, ревью **реализации** против ветки перед merge
    (review gate). Код в Goldfish-ревью не читается.
 
 7. Plan gate требует: до изменения более одного файла должен существовать `PLAN.md` в

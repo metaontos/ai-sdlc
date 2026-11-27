@@ -33,7 +33,7 @@
 
 - **Archcore** (канонические документы): `init_project`, `list_documents`, `get_document`,
   `search_documents`, `create_document`, `update_document`, `remove_document`,
-  `add_relation`, `remove_relation`, `list_relations`.
+  `add_relation`, `remove_relation`, `list_relations`, `install_host_config`.
   Все изменения `.archcore/` — только через MCP, не через прямой file-write.
   Новая запись создаётся как `draft`; статус `accepted` — после подтверждения пользователя.
 - **Graphify** (структурная карта; Фаза 2): `query_graph`, `get_node`, `get_neighbors`,
@@ -46,8 +46,8 @@
 До изменения более одного файла:
 
 1. Сформулируй цель и Definition of Done.
-2. Загрузи skill `using-praxis` и следуй его triage.
-3. Объяви одной строкой: `praxis: scope=<x>, loading=<skills>`
+2. Загрузи triage-skill хост-агента (имя задаёт адаптер хоста) и следуй его шагам.
+3. Объяви одной строкой: `scope=<x>, loading=<skills>`
    (добавь `topology=multi-module`, если изменение затрагивает несколько модулей).
 4. Собери контекст под scope: `context: scope=<x>, sources=[...]`
    (правила — `{{NEUTRAL_ROOT}}/context/compilation.md`).
@@ -70,9 +70,9 @@
 - Субагенты читают только заданный файл спеки (ограниченное raw-чтение read-only);
   **пишет** отчёт в `.archcore/` только этот агент через Archcore MCP.
 - `BLOCK` закрываются до перехода к плану; при отсутствии инструмента субагентов — стоп.
-- Разграничение: `egm-review` — пре-код (спека); `praxis-review` — пост-код (перед merge).
+- Разграничение: `egm-review` — пре-код (спека); review-skill хоста — пост-код (перед merge).
 
-### Routing документов (override конвенции Praxis)
+### Routing документов (границы SDLC)
 
 - `design`/`plan` создают спецификацию и план через Archcore MCP (`create_document`)
   в `.archcore/`. **Не** использовать `docs/staging/specs/` и `docs/staging/plans/`.
@@ -98,13 +98,13 @@
 
 ### Синхронизация контура (`bootstrap.sh`)
 
-- Повторный прогон запускай с **явным** `--doc-root {{DOC_ROOT}}` (locus этого проекта).
-  Авто-детект идёт в порядке `docs/spec → .trae/specs → docs`: при наличии каталога
-  `.trae/specs/` он подхватит именно его и перепишет locus в `{{RULES_DIR}}/sdlc-core.md`,
-  `{{NEUTRAL_ROOT}}/spec-package/SPEC.tmpl.md` и этом managed-блоке — это ложный дрейф,
-  а не обновление контура.
+- Повторный прогон запускай с **явным** `--doc-root` (locus этого проекта: {{DOC_ROOT}}):
+  авто-детект выбирает первый существующий каталог из списка адаптера хоста и может
+  переписать locus в `{{RULES_DIR}}/sdlc-core.md`, `{{NEUTRAL_ROOT}}/spec-package/SPEC.tmpl.md`
+  и этом managed-блоке — это ложный дрейф, а не обновление контура.
 - Перед `apply` сверь вывод `--dry-run`: `updated` для `sdlc-core.md`, `SPEC.tmpl.md` или
-  `AGENTS.md` почти всегда означает несовпадение `DOC_ROOT`, а не реальный апдейт.
+  управляемого блока файла инструкций почти всегда означает несовпадение `DOC_ROOT`,
+  а не реальный апдейт.
 - Существующий CI-workflow в `.github/workflows/` bootstrap сохраняет (`preserved`) и не
   перезаписывает шаблоном-заглушкой; расхождение с `template/ci/*.tmpl` — не дрейф.
 

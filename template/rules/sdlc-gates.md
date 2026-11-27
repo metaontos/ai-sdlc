@@ -26,7 +26,7 @@ alwaysApply: false
 4. **Convergence gate:** перед review — явное сведение кода и спецификации: каждая клауза
    реализована или отложена с причиной; orphan-связей нет; расхождения разрешены
    `code-wrong`/`spec-wrong`. Результат — запись в evidence bundle.
-5. **Review gate:** перед merge/PR — review через skill `praxis-review`:
+5. **Review gate:** перед merge/PR — пост-код review через review-skill хост-агента:
    (1) код и качество (spec match, lint/format/typecheck, tests, edges, security, scope);
    (2) соответствие каноническим документам — сравнение branch против `.archcore/`
    в обе стороны: `code-wrong` (код нарушает документ) / `spec-wrong` (документ устарел);
@@ -34,7 +34,7 @@ alwaysApply: false
    Необязательно: внешний ревью-движок (например, `ocr` из Open Code Review) может поставлять
    машинно-читаемые findings с привязкой к строкам (`--format json`), в том числе в режиме
    делегирования, когда ревью исполняет сам хост-агент, а движок даёт только выбор файлов и
-   правила. Процесс, формат и вердикт остаются за `praxis-review`; findings вкладываются в
+   правила. Процесс, формат и вердикт остаются за review-skill; findings вкладываются в
    evidence bundle как `artefact`, непокрытое движком — в `OPEN ITEMS`. Ядро работает и без
    движка: внешняя зависимость и настроенный LLM не требуются.
 6. **Security/privacy/licensing gate:** проверь секреты, PII и лицензии зависимостей
@@ -51,7 +51,7 @@ alwaysApply: false
 формат — `{{NEUTRAL_ROOT}}/spec-package/evidence-bundle.md`, хранение — `.archcore/`
 (`process/evidence`) через MCP.
 
-Разграничение: `egm-review` (design gate) — **пре-код**, ревью спецификации; `praxis-review`
+Разграничение: `egm-review` (design gate) — **пре-код**, ревью спецификации; review-skill
 (review gate) — **пост-код**, ревью реализации перед merge.
 
 ## Report format (review)

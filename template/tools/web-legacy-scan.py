@@ -60,8 +60,8 @@ RULES = (
 
 # Расширение → категории правил, применимые к содержимому файла.
 EXT_CATEGORIES = {
-    ".html": ("html",),
-    ".htm": ("html",),
+    ".html": ("html", "js", "css"),
+    ".htm": ("html", "js", "css"),
     ".js": ("js",),
     ".mjs": ("js",),
     ".cjs": ("js",),
@@ -108,6 +108,9 @@ def resolve_paths(repo: pathlib.Path, explicit):
                    for p in explicit] if explicit else [repo])
     resolved = []
     for candidate in candidates:
+        # Симлинки не разворачиваются и для явного `--path` (единая политика с обходом).
+        if candidate.is_symlink():
+            raise ValueError(f"Путь скана — симлинк (не разворачивается): {candidate}")
         path = candidate.resolve()
         try:
             path.relative_to(repo)
@@ -160,11 +163,12 @@ def main(argv):
         walker = [("file", root, None)] if root.is_file() else iter_candidates(root)
         for kind, path, exc in walker:
             try:
-                relative = str(path.resolve().relative_to(repo))
+                relative = path.resolve().relative_to(repo).as_posix()
             except ValueError:
-                relative = str(path)
+                relative = path.as_posix()
             if kind == "error":
-                inconclusive.append(relative)
+                # Единый формат: путь + причина (иначе причина ошибки обхода теряется).
+                inconclusive.append(f"{relative} ({exc})")
                 continue
             categories = EXT_CATEGORIES.get(path.suffix.lower())
             if categories is None:
@@ -173,14 +177,16 @@ def main(argv):
             if resolved in seen_files:
                 continue
             seen_files.add(resolved)
-            scanned.add(relative)
-            for category in categories:
-                by_category[category] += 1
             try:
                 text = path.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError) as read_exc:
                 inconclusive.append(f"{relative} ({read_exc})")
                 continue
+            # Учёт в scanned/by_category — только после успешного чтения (нечитаемый
+            # артефакт остаётся в inconclusive и не искажает охват).
+            scanned.add(relative)
+            for category in categories:
+                by_category[category] += 1
             for number, rule_id, hint in scan_text(text, categories):
                 findings.append({"path": relative, "line": number,
                                  "rule": rule_id, "hint": hint})

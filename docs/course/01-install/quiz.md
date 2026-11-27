@@ -38,7 +38,8 @@
    Исходный бэкап создаётся один раз и не перезаписывается повторным apply.
    В `.gitignore` добавляется строка **`.sdlc-backup-*/`**.
 
-4. Берётся **первый существующий** из `docs/spec` → `.trae/specs` → `docs`. Если ни одного
+4. Берётся **первый существующий** из кандидатов адаптера хоста
+   (`HOST_DOC_ROOT_CANDIDATES`; по умолчанию `docs/spec` → `docs`). Если ни одного
    нет — используется `DOC_ROOT_DEFAULT` профиля, иначе параметр остаётся пустым.
 
 5. Любые четыре из: не создаёт `.archcore/`; не выполняет `commit`/`push`/`merge`/PR/deploy;
@@ -46,11 +47,12 @@
    не трогает пользовательские skills, specs и documents (исключение —
    toolkit-managed `egm-review/SKILL.md`); не читает и не пишет секреты.
 
-6. Режим MCP — **`HOST_MCP_MODE`** со значениями `merge-json` | `write-file` | `none`.
+6. Режим MCP — **`HOST_MCP_MODE`** со значениями `merge-json` | `write-file` | `merge-toml` | `none`.
    Статус хоста — **`HOST_STATUS`** (`reference` | `verify`). При `merge-json` контейнер
    серверов задаётся `HOST_MCP_JSON_KEY` (`mcpServers` | `mcp`).
 
-7. В `hosts.conf` указан список доступных хостов: **`HOSTS="trae codex opencode pi"`**.
+7. В `hosts.conf` указан список доступных хостов:
+   **`HOSTS="trae codex opencode pi claude gemini generic"`**.
    Эталонный хост — **`trae`** (`reference`), остальные — `verify`.
 
 8. Порядок: **preflight → recon → params → dry-run → apply → archcore init → verify**.

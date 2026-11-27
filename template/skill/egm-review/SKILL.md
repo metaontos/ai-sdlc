@@ -10,12 +10,12 @@ description: Goldfish-ревью спецификации до кода — ро
 без кода, без других персон.
 
 Это порт уникального слоя Elephant-Goldfish Model (Google). Полный EGM **не** портируется:
-`brainstorm`/`draft` пересекаются с Praxis `design`/`plan` и Graphify.
+фазы `brainstorm`/`draft` пересекаются со стадиями design/plan SDLC-процесса и Graphify.
 
 ## Границы
 
 - `egm-review` — **пре-код**: ревью спеки до её утверждения (design gate).
-- `praxis:review` — **пост-код**: ревью реализации перед merge (review gate).
+- review-skill хоста — **пост-код**: ревью реализации перед merge (review gate).
 - Код в Goldfish-ревью не читается и не обсуждается.
 
 ## Предусловия (fail-first)
@@ -54,6 +54,8 @@ description: Goldfish-ревью спецификации до кода — ро
 6. **Единственный писатель — этот агент (Elephant).** Запиши отчёт в `.archcore/`
    через Archcore MCP `create_document`:
    - `type: research`, `directory: process/reviews`, `status: draft`;
+   - `filename`: обязателен для `create_document` — lowercase-kebab (`^[a-z0-9]+(-[a-z0-9]+)*$`),
+     напр. `goldfish-review-<spec-id>`; имя вида `SPEC-1` сервер отклоняет;
    - `title`: `Goldfish review: <название спеки>`;
    - в теле — сводка по персонам и итоговый список findings.
    Прямой file-write в `.archcore/**` запрещён.

@@ -7,7 +7,7 @@
 
 ## Подготовка
 
-- Kit доступен по абсолютному пути: `/Users/aleksandrelizarov/Documents/ai-sdlc`.
+- Kit доступен по абсолютному пути: `<PATH_TO_AI_SDLC>`.
 - Установлен `git`.
 - Прочитан [ONBOARDING.md](../../../ONBOARDING.md), раздел «Шаг 1. Recon (только чтение)».
 
@@ -15,7 +15,7 @@
 
 ```bash
 export SANDBOX=/tmp/ai-sdlc-sandbox
-export KIT=/Users/aleksandrelizarov/Documents/ai-sdlc
+export KIT=<PATH_TO_AI_SDLC>
 ```
 
 ## Шаги
@@ -46,10 +46,11 @@ export KIT=/Users/aleksandrelizarov/Documents/ai-sdlc
    ls "$SANDBOX"/package.json "$SANDBOX"/pyproject.toml "$SANDBOX"/Package.swift 2>/dev/null
    ```
 
-4. Определи `DOC_ROOT` — первый существующий из `docs/spec` → `.trae/specs` → `docs`:
+4. Определи `DOC_ROOT` — первый существующий из кандидатов адаптера хоста
+   (`HOST_DOC_ROOT_CANDIDATES`; по умолчанию `docs/spec` → `docs`):
 
    ```bash
-   for c in docs/spec .trae/specs docs; do
+   for c in docs/spec docs; do
      [ -d "$SANDBOX/$c" ] && { echo "DOC_ROOT=$c"; break; }
    done
    ```

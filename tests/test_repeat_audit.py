@@ -172,9 +172,13 @@ class AuditorInputTests(TemporaryRepoTest):
         self.assertEqual(fm["title"], "it's # valid")
 
     def test_template_frontmatter_has_scalar_status_and_lifecycle(self):
-        fm = AUDIT.parse_frontmatter((KIT / "template/spec-package/SPEC.tmpl.md").read_text())
-        self.assertEqual(fm["status"], "draft")
-        self.assertEqual(fm["lifecycle"], "draft")
+        text = (KIT / "template/spec-package/SPEC.tmpl.md").read_text()
+        self.assertEqual(AUDIT.parse_frontmatter(text)["status"], "draft")
+        # `id`/`lifecycle` живут в секции `# Meta` тела: Archcore MCP не сохраняет
+        # произвольные поля YAML-шапки в create_document/update_document.
+        meta = AUDIT.parse_meta(text)
+        self.assertEqual(meta["lifecycle"], "draft")
+        self.assertEqual(meta["id"], "SPEC-<NNN>")
 
     def test_malformed_frontmatter_returns_input_error(self):
         (self.repo / "bad.md").write_text('---\nid: "unterminated\n---\n## R-001\n')

@@ -2,7 +2,7 @@
 
 Модуль для того, кто меняет **сам kit**, а не целевой репозиторий: правит шаблоны, добавляет
 хост-адаптер или профиль, обновляет ядро процесса. Здесь важно не сломать переносимость и
-идемпотентность. Kit = `/Users/aleksandrelizarov/Documents/ai-sdlc`.
+идемпотентность. Kit = `<PATH_TO_AI_SDLC>`.
 
 ## Цели обучения
 
@@ -116,8 +116,9 @@ Graphify — fail-first. Добавочный раздел одноимённо�
 Неизвестный профиль — **fail-first**, без записи в целевой репозиторий (проверка `--profile`
 идёт до мутаций). Порядок применения в bootstrap: сначала базовые правила, затем `*.md` профиля.
 
-**Плейбуки по стекам** — `template/playbooks/{python,node,ios,android,kotlin-jvm}.md`; это
-шпаргалки команд test/lint/build/typecheck. Правила ([playbooks/README.md](../../../template/playbooks/README.md)):
+**Плейбуки по стекам** — `template/playbooks/{python,node,ios,android,kotlin-jvm,web}.md`; это
+шпаргалки команд test/lint/build/typecheck (для web — целевой Baseline MWG и advisory-скан
+legacy). Правила ([playbooks/README.md](../../../template/playbooks/README.md)):
 сначала определи стек по файлам-маркерам; в монорепо запускай из корня модуля; **не выдумывай
 команды** — если маркер не найден, сообщи, что стек не определён.
 
@@ -128,8 +129,8 @@ Graphify — fail-first. Добавочный раздел одноимённо�
 
 - **Host-нейтральные токены.** В шаблонах используйте `{{NEUTRAL_ROOT}}`, `{{RULES_DIR}}`,
   `{{SKILLS_DIR}}` (а также `{{DOC_ROOT}}`, `{{PROJECT_NAME}}`, `{{REPO_PATH}}`, `{{ARCHCORE_BIN}}`,
-  `{{HOST}}`, `{{HOST_STATUS}}`). Адаптер подставит значения из `host.conf`; host-специфичных
-  путей в правилах быть не должно.
+  `{{BASELINE_TARGET}}`, `{{HOST}}`, `{{HOST_STATUS}}`). Адаптер подставит значения из `host.conf`;
+  host-специфичных путей в правилах быть не должно.
 - **Обновляйте документы решений.** Решение ядра — в [DECISIONS.md](../../../DECISIONS.md)
   (нумерация `D-kN`), изменение состава/поведения — в [CHANGELOG.md](../../../CHANGELOG.md)
   (Keep a Changelog / SemVer).

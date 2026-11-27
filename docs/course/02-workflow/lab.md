@@ -3,8 +3,8 @@
 ## Цель
 
 Провести маленькую `standard`-фичу в песочнице по полному циклу
-`triage → design → design gate → утверждение → plan → tdd → convergence → review`
-и зафиксировать строки `praxis:`/`context:` и evidence bundle.
+`intake → spec → design → design gate → утверждение → plan → implementation → convergence → verification`
+и зафиксировать строки `triage:`/`context:` и evidence bundle.
 
 ## Подготовка
 
@@ -20,7 +20,7 @@ test -d "$SANDBOX/.archcore" && echo ".archcore готов"
 
 - Определите тривиальную фичу с изменением исходного кода, например: «функция
   `normalize_email(x)` приводит адрес к нижнему регистру и обрезает пробелы».
-- Kit: `/Users/aleksandrelizarov/Documents/ai-sdlc`.
+- Kit: `<PATH_TO_AI_SDLC>`.
 
 ## Шаги
 
@@ -28,11 +28,11 @@ test -d "$SANDBOX/.archcore" && echo ".archcore готов"
    в одном модуле → `standard`; объявите skills `design, plan, tdd, review`:
 
    ```text
-   praxis: scope=standard, loading=design,plan,tdd,review
+   triage: scope=standard, loading=design,plan,tdd,review
    ```
 
 2. **Context.** Соберите контекст под scope и объявите строку (по
-   `../../template/context/compilation.md`):
+   `../../../template/context/compilation.md`):
 
    ```text
    context: scope=standard, sources=[.archcore/SPEC-001, docs/spec/...], graph=off
@@ -78,7 +78,7 @@ test -d "$SANDBOX/.archcore" && echo ".archcore готов"
    `normalize.py implements R-001` и `test_normalize.py verifies R-001`); расхождения
    разрешите `code-wrong`/`spec-wrong`. Запишите результат в evidence bundle.
 
-10. **Review gate.** Запустите `praxis-review` против ветки: код и качество, соответствие
+10. **Review gate.** Запустите review-skill хост-агента против ветки: код и качество, соответствие
     `.archcore/` в обе стороны, структурная проверка. Ожидаемый отчёт —
     `BLOCK`/`FIX`/`NIT`; `BLOCK` закройте.
 
@@ -103,7 +103,7 @@ test -d "$SANDBOX/.archcore" && echo ".archcore готов"
 
 ## Ожидаемый результат
 
-- В логе диалога присутствуют строки `praxis: scope=standard, ...` и `context: scope=standard, ...`.
+- В логе диалога присутствуют строки `triage: scope=standard, ...` и `context: scope=standard, ...`.
 - В `.archcore/` созданы: спека (`spec`), отчёт Goldfish (`research`, `process/reviews`),
   план (`plan`), evidence bundle (`research`, `process/evidence`).
 - Спека проходит шкалу `draft → review → approved → implemented`; в `SPEC.md` есть связи
@@ -112,14 +112,14 @@ test -d "$SANDBOX/.archcore" && echo ".archcore готов"
 
 ## Критерии готовности
 
-- [ ] Объявлены строки `praxis:` и `context:` с корректным scope.
+- [ ] Объявлены строки `triage:` и `context:` с корректным scope.
 - [ ] Спека создана через MCP и прямой file-write в `.archcore/**` не выполнялся.
 - [ ] Проведён `egm-review` роем персон с нулевым контекстом; отчёт в `.archcore/`.
 - [ ] `BLOCK` закрыты до утверждения спеки; spec approval зафиксирован.
 - [ ] `PLAN.md` создан и утверждён до первой правки кода.
 - [ ] Реализация покрыта тестом; тест зелёный.
 - [ ] Convergence выполнен; расхождения разрешены `code-wrong`/`spec-wrong`.
-- [ ] `praxis-review` проведён против ветки; findings закрыты или отложены с причиной.
+- [ ] review-skill хост-агента проведён против ветки; findings закрыты или отложены с причиной.
 - [ ] Evidence bundle заполнен и воспроизводим (команды + результат).
 - [ ] `commit`/`push`/`merge` не выполнялись без явного разрешения пользователя.
 
