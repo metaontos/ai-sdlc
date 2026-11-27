@@ -51,7 +51,7 @@
   источник), токен `{{BASELINE_TARGET}}` (флаг `--baseline-target`, дефолт
   `Widely available`), advisory-инструмент `template/tools/web-legacy-scan.py`
   (read-only скан legacy-практик) и привязка Baseline в managed-блоке `AGENTS.md`
-  и `rules/sdlc-core.md`. Покрытие — `tests/test_round8_audit.py` (всего 116 тестов).
+  и `rules/sdlc-core.md`. Покрытие — `tests/test_round8_audit.py` (всего 146 тестов).
 - **Переносимость на не-TRAE хосты** (аудит A08, раздел 4): адаптеры `claude`
   (`CLAUDE.md`), `gemini` (`GEMINI.md`) и `generic`; режим MCP `merge-toml`
   (проектные TOML-конфиги); ключи адаптера `HOST_AGENTS_FILE`, `HOST_RULE_FRONTMATTER`,

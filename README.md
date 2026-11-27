@@ -84,6 +84,7 @@ PROMPT.md            готовый промпт для нового чата
 AUDIT-PROMPT.md      промпт внешнего аудита kit (Claude / ChatGPT / Gemini)
 CHECKLIST.md         критерии приёмки установки на репозиторий
 DECISIONS.md         baseline-решения ядра
+CHANGELOG.md         история изменений kit (Keep a Changelog / SemVer)
 bootstrap.sh         идемпотентное применение контура
 Makefile             обёртки: help / bootstrap / dry-run / verify / audit / lint / test
 tests/               регрессионные тесты на stdlib и временных репозиториях

@@ -20,11 +20,11 @@ ai-sdlc — это НЕ приложение. Это kit (набор) инжен
 контура + governance-слой. Он:
 - рендерит шаблоны с токенами в целевой репозиторий (bootstrap.sh, shell + python);
 - добавляет managed-блок в AGENTS.md целевого репо;
-- содержит адаптеры хост-агентов (template/hosts/: trae, codex, opencode, pi);
+- содержит адаптеры хост-агентов (template/hosts/: trae, codex, opencode, pi, claude, gemini, generic);
 - фиксирует канонические документы (Archcore/.archcore), пакет спецификации,
   процессные гейты (rules/sdlc-gates.md), evidence bundle;
 - поставляет read-only инструменты (template/tools/*.py);
-- покрыт регрессионными тестами (tests/, 116 тестов).
+- покрыт регрессионными тестами (tests/, 146 тестов).
 
 Жёсткие инварианты проекта (нарушение = находка):
 - Ядро host-agnostic и zero-dependency: только python3 stdlib, без внешних
