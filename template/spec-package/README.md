@@ -46,8 +46,8 @@ draft → review → approved → implemented → verified → superseded
 | `implemented` | `verified` | review gate и независимая проверка пройдены | evidence bundle + review-отчёт |
 | `verified` | `superseded` | вышла новая версия пакета или требование отменено | ссылка `supersedes` на новый пакет |
 
-**Кодирование статуса в инструменте.** Archcore CLI оперирует грубой шкалой
-(`draft`/`accepted`) — *сверить с фактической версией*. До `approved` документ хранится
+**Кодирование статуса в инструменте.** Archcore MCP (`create_document.status.enum`) оперирует
+грубой шкалой (`draft`/`accepted`/`rejected`). До `approved` документ хранится
 как `draft`; начиная с `approved` — как `accepted` (поле `status:` в шапке, оно
 сохраняется MCP). Точный шаг жизненного цикла
 (`review`/`implemented`/`verified`/`superseded`) фиксируется полем `lifecycle:` в секции

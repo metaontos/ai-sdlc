@@ -255,9 +255,9 @@ project/
 
 Состояния: `draft → review → approved → implemented → verified → superseded` (+ `rejected`).
 Новая запись создаётся как `draft`; переход к `approved` — только после явного подтверждения
-пользователя. Инструмент может оперировать грубой шкалой (`draft`/`accepted`); точный шаг
-фиксируется полем `lifecycle:` в секции `# Meta` тела документа (см. `template/spec-package/SPEC.tmpl.md`)
-и в графе трассируемости (§6).
+пользователя. Инструмент может оперировать грубой шкалой (`draft`/`accepted`/`rejected`);
+точный шаг фиксируется полем `lifecycle:` в секции `# Meta` тела документа
+(см. `template/spec-package/SPEC.tmpl.md`) и в графе трассируемости (§6).
 
 ### 5.4. Многослойная модель
 

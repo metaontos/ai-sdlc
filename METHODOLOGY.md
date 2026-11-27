@@ -77,7 +77,8 @@ CI и тулинг в это не входят.
 Дальше:
 
 - `standard`/`complex`: design → **Goldfish-ревью спеки** → **утверждение спецификации** →
-  plan → **утверждение плана** → tdd/debug → review → ship. Код не меняется до утверждения плана.
+  plan → **утверждение плана** → tdd/debug → **convergence** → review → ship.
+  Код не меняется до утверждения плана.
 - Goldfish-ревью — обязательный design gate (skill `egm-review`): рой read-only
   субагентов-персон с нулевым контекстом даёт findings `BLOCK`/`FIX`/`NIT`; `BLOCK`
   закрываются до утверждения спеки. Порт уникального слоя Elephant-Goldfish Model (см. §10).
@@ -208,9 +209,9 @@ CI и тулинг в это не входят.
 
 **Адаптер** — каталог `template/hosts/<NAME>/` c `host.conf` (`KEY=VALUE`): имя, статус
 (`reference`/`verify`), нейтральный корень, каталоги правил и skill, путь и режим MCP
-(`merge-json`/`write-file`/`none`), поддержка субагентов/хуков. `bootstrap.sh --host NAME`
-выбирает адаптер (`trae` по умолчанию); неизвестный хост — **fail-first**, до записи в
-целевой репозиторий.
+(`merge-json`/`merge-toml`/`write-file`/`none`), поддержка субагентов/хуков.
+`bootstrap.sh --host NAME` выбирает адаптер (`trae` по умолчанию); неизвестный хост —
+**fail-first**, до записи в целевой репозиторий.
 
 Правила вынесены в общий источник и не зависят от хоста: адаптер задаёт только *каталог*.
 Каноническое содержимое (`playbooks/`, `spec-package/`, `contracts/`, `context/`,
@@ -234,7 +235,7 @@ draft → review → approved → implemented → verified → superseded
 ```
 
 Правила перехода и обязательные доказательства — в `spec-package/README.md`. Инструмент
-Archcore оперирует грубой шкалой (`draft`/`accepted`); точный шаг (`review`/`implemented`/
+Archcore оперирует грубой шкалой (`draft`/`accepted`/`rejected`); точный шаг (`review`/`implemented`/
 `verified`/`superseded`) фиксируется полем `lifecycle:` в секции `# Meta` тела документа
 и в `TRACE` — так шкала не зависит от возможностей конкретного хоста.
 

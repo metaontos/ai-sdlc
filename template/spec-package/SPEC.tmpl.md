@@ -1,6 +1,6 @@
 ---
 title: <название спецификации>
-status: draft            # draft | accepted — грубая шкала Archcore (сохраняется MCP)
+status: draft            # draft | accepted | rejected — грубая шкала Archcore (сохраняется MCP)
 ---
 
 # Meta

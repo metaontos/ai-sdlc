@@ -8,8 +8,6 @@ import sys
 from test_regressions import AUDIT, KIT, TemporaryRepoTest
 from test_round4_audit import BoundedRepoTest
 
-SCAN = KIT / "template/tools/web-legacy-scan.py"
-
 
 class TokenMarkerInjectionTests(BoundedRepoTest):
     def assert_refused_without_writes(self, *args):

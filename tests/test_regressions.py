@@ -15,6 +15,31 @@ AUDIT = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(AUDIT)
 
 
+def all_hosts():
+    """Хосты из реестра template/hosts/hosts.conf.
+
+    Список читается динамически: новый адаптер автоматически попадает во все
+    регрессии раскладок и не выпадает из покрытия.
+    """
+    for line in (KIT / "template/hosts/hosts.conf").read_text(encoding="utf-8").splitlines():
+        if line.startswith("HOSTS="):
+            return line.split("=", 1)[1].strip().strip('"').split()
+    raise AssertionError("В template/hosts/hosts.conf нет строки HOSTS=")
+
+
+def host_conf(host):
+    """Разбирает template/hosts/<host>/host.conf так же, как bootstrap.sh (KEY=VALUE)."""
+    conf = {}
+    path = KIT / f"template/hosts/{host}/host.conf"
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        conf[key.strip()] = val.strip()
+    return conf
+
+
 class TemporaryRepoTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="sdlc-test-")
@@ -90,18 +115,20 @@ class BootstrapTests(TemporaryRepoTest):
         quoted = self.base / 'quote"and\\slash'
         self.repo.rename(quoted)
         self.repo = quoted
-        for host, name, key in (("trae", ".trae/mcp.json", "mcpServers"),
-                                ("opencode", "opencode.json", "mcp")):
+        for host in all_hosts():
+            conf = host_conf(host)
+            if conf.get("HOST_MCP_MODE") != "merge-json":
+                continue
             with self.subTest(host=host):
                 result = self.bootstrap("--host", host)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                config = json.loads((self.repo / name).read_text())
-                server = config[key]["archcore"]
+                config = json.loads((self.repo / conf["HOST_MCP_PATH"]).read_text())
+                server = config[conf.get("HOST_MCP_JSON_KEY", "mcpServers")]["archcore"]
                 args = server.get("args", server.get("command"))
                 self.assertEqual(args[-1], str(self.repo.resolve()))
 
     def test_all_hosts_are_idempotent(self):
-        for host in ("trae", "codex", "opencode", "pi"):
+        for host in all_hosts():
             with self.subTest(host=host):
                 self.assertEqual(self.bootstrap("--host", host).returncode, 0)
                 before = self.snapshot()

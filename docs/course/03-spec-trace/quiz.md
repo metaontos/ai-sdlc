@@ -30,11 +30,11 @@
 ## Ответы
 
 1. Пакет: `SPEC.md` (`spec`), `PLAN.md` (`plan`), `DESIGN.md` / ADR (`adr`),
-   `RESEARCH.md` (`research`), `EVIDENCE.md` (`research`), `TRACE` (`relations`).
+   `RESEARCH.md` (`research`), `EVIDENCE.md` (`evidence`), `TRACE` (`relations`).
    Пакет — единица управления: один владелец, один жизненный цикл, один набор доказательств.
 
-2. Шапка (frontmatter) содержит: `id`, `title`, `status`, `lifecycle`, `owner`, `created`,
-   `locus`.
+2. Шапка (frontmatter) содержит только `title` и `status` (Archcore MCP сохраняет именно
+   их); `id`, `lifecycle`, `owner`, `created`, `locus` ведутся в секции `# Meta` тела.
 
 3. Клауза нормативна, если содержит модальный глагол **MUST/SHOULD/MAY**, проверяема и имеет
    ID. Пример: `## R-001` → «Система MUST приводить email к нижнему регистру и обрезать
@@ -44,9 +44,9 @@
    `rejected` — отклонение, в него можно попасть **из любого состояния** (в том числе из
    `approved`/`implemented`/`verified`).
 
-5. `status` — грубая шкала инструмента Archcore: `draft`/`accepted` (до `approved` —
-   `draft`, начиная с `approved` — `accepted`). `lifecycle` — точный шаг
-   (`review`/`implemented`/`verified`/`superseded`) в шапке документа. Оба нужны, чтобы
+5. `status` — грубая шкала инструмента Archcore: `draft`/`accepted`/`rejected` (до `approved` —
+   `draft`, начиная с `approved` — `accepted`, отклонение — `rejected`). `lifecycle` — точный шаг
+   (`review`/`implemented`/`verified`/`superseded`) в секции `# Meta` тела документа. Оба нужны, чтобы
    точная шкала не зависела от возможностей конкретного хоста.
 
 6. Типы: `satisfies`, `refines`, `implements`, `verifies`, `derives-from`, `depends-on`,

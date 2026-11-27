@@ -77,8 +77,8 @@ draft → review → approved → implemented → verified → superseded
                      └────────────┴────────────┴──► rejected
 ```
 
-Инструмент Archcore оперирует грубой шкалой (`draft`/`accepted`); точный шаг фиксируется
-полем `lifecycle:` в шапке документа и в `TRACE`.
+Инструмент Archcore оперирует грубой шкалой (`draft`/`accepted`/`rejected`); точный шаг
+фиксируется полем `lifecycle:` в секции `# Meta` тела документа и в `TRACE`.
 
 **Девять гейтов** — точки, где агент обязан остановиться. Здесь только перечень (подробно —
 в модуле [04-governance](../04-governance/README.md)):

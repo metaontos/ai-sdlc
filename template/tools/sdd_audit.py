@@ -56,6 +56,9 @@ LINK_RE = re.compile(
 )
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 META_HEADINGS = ("meta", "metadata", "мета")
+# Поля `# Meta`, для которых синтаксическая ошибка значения — это ошибка ввода,
+# а не повод молча подставить сырую строку (контракт: битые метаданные → код 2).
+META_STRICT_KEYS = frozenset({"id", "status", "lifecycle", "type"})
 
 DEFAULT_ROOTS = (".archcore", "docs/spec", "docs")
 
@@ -165,14 +168,27 @@ def parse_meta(text: str) -> dict:
     полей (`title`, `status`), поэтому `id:` и `lifecycle:` ведутся в секции тела
     документа и читаются отсюда. Значения из шапки имеют приоритет.
     """
+    # HTML-комментарии вырезаем целиком до разбора строк: content_lines() отбрасывает
+    # строки с отступом, поэтому закрывающий `-->` многострочного комментария может
+    # потеряться и «съесть» всю секцию Meta (флаг in_comment не сбросится).
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     meta = {}
     active = False
+    in_comment = False
     for line in content_lines(text):
+        if in_comment:
+            # Незакрытый `<!--` без `-->`: внутренние строки — не поля метаданных.
+            if "-->" in line:
+                in_comment = False
+            continue
+        if line.startswith("<!--"):
+            in_comment = True
+            continue
         heading = HEADING_RE.match(line)
         if heading:
             active = heading.group(2).strip().lower() in META_HEADINGS
             continue
-        if not active or line.startswith("<!--") or line.endswith("-->"):
+        if not active:
             continue
         entry = re.sub(r"^[-*]\s+", "", line)
         key, sep, val = entry.partition(":")
@@ -182,6 +198,8 @@ def parse_meta(text: str) -> dict:
         try:
             meta[key] = frontmatter_value(val)
         except ValueError:
+            if key in META_STRICT_KEYS:
+                raise ValueError(f"Некорректное значение поля {key!r}: {val.strip()!r}")
             meta[key] = val.strip()
     return meta
 
@@ -226,7 +244,10 @@ def collect(repo: pathlib.Path, roots: list[pathlib.Path]):
             "lifecycle": fm.get("lifecycle") or meta.get("lifecycle", ""),
         })
 
-        trace_document = path.stem.lower() == "trace" or fm.get("type") in ("trace", "relations")
+        # Тип документа может лежать и в шапке, и в секции `# Meta` (Archcore
+        # сохраняет только title/status из YAML), поэтому учитываем оба источника.
+        doc_type = fm.get("type") or meta.get("type")
+        trace_document = path.stem.lower() == "trace" or doc_type in ("trace", "relations")
         trace_level = None
         for line in content_lines(text):
             heading = HEADING_RE.match(line)

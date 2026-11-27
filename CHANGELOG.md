@@ -97,6 +97,23 @@
 
 ### Fixed
 
+- Закрыты B01–B08 второго внешнего аудита (2026-11-27): режим `HOST_MCP_MODE=merge-toml`
+  (`--host codex`) экранирует TOML-строки общим хелпером, валидирует входной и итоговый
+  TOML через stdlib `tomllib` (с деградацией на Python < 3.11), матчит managed-маркеры
+  только целыми строками и отвергает конфликтующую таблицу `[mcp_servers.archcore]` и
+  поглощение верхнеуровневых ключей — fail-first (B01); `apply_rule_frontmatter` для
+  `claude` опускает пустой `paths:` и применяется к профильным правилам (B02); парсер
+  `# Meta` вырезает HTML-комментарии целиком, не глотает битые значения и учитывает
+  `type:` из `# Meta` (B04); `web-legacy-scan.py` проверяет симлинки на каждом префиксе
+  `--path`, сканирует JS/CSS в `.html`/`.htm` только внутри `<script>`/`<style>` и
+  единообразно фиксирует FIFO (B05); синхронизированы каноническая спека `.archcore/web/`
+  (status `accepted`, `# Meta`, `# Trace links`), `METHODOLOGY.md` (convergence,
+  `merge-toml`, статусы), `CHECKLIST.md`, `ONBOARDING.md`, skill `ai-sdlc-bootstrap`,
+  `DECISIONS.md` (обновлены D-k15/D-k16, добавлена D-k35) и курс (B06); устранён дрейф
+  `.gemini/settings.json.graphify-bak`, литерал `AGENTS.md` в managed-блоке и
+  `HOST_DOC_ROOT_CANDIDATES` для `trae` (B07); уточнены статусы Archcore
+  `draft`/`accepted`/`rejected` (B08). Добавлены регрессии `tests/test_round10_audit.py` и
+  динамическое чтение `template/hosts/hosts.conf` в тестах раскладок (B03).
 - Закрыты A01–A13 внешнего аудита (2026-11-27) и раздел 4 «универсальность для разных
   агентов»: отказ на HTML-маркеры `<!-- -->` в значениях токенов (A01, BLOCK); единое
   разбиение строк и отказ на C1/Unicode-разделителях (A02); валидация `--baseline-target`

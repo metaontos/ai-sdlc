@@ -55,7 +55,7 @@
 
 7. `draft → review → approved → implemented → verified → superseded`. Ветка отклонения
    ведёт в `rejected` (из `approved`/`implemented`/`verified`). Инструмент Archcore знает
-   грубую шкалу `draft`/`accepted`; точный шаг фиксируется полем `lifecycle:`.
+   грубую шкалу `draft`/`accepted`/`rejected`; точный шаг фиксируется полем `lifecycle:`.
 
 8. **Промпт** ([PROMPT.md](../../../PROMPT.md)), **bootstrap.sh**, **TRAE-skill**
    `ai-sdlc-bootstrap`. Общее: все ведут к одному runbook — [ONBOARDING.md](../../../ONBOARDING.md).

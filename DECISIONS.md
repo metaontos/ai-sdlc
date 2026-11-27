@@ -177,8 +177,12 @@ read-only (archived); действующий дом кита — приватн�
 - `bootstrap.sh --host NAME` (default `trae`) выбирает адаптер; реестр `hosts.conf`;
   неизвестный хост — **fail-first** до записи.
 
-Адаптеры: `trae` (`HOST_STATUS=reference`, `.trae/*`), `codex`, `opencode`, `pi`
-(статус `verify` — раскладка сверяется с докой хоста). Правила вынесены в общий источник и
+Адаптеры: `trae` (`HOST_STATUS=reference`, `.trae/*`), `codex`, `opencode`, `pi`, `claude`,
+`gemini`, `generic` (статус `verify` — раскладка сверяется с докой хоста). Режимы MCP-конфига:
+`merge-json`, `merge-toml`, `write-file`, `none`. Ключи адаптера `HOST_AGENTS_FILE`
+(имя файла инструкций), `HOST_RULE_FRONTMATTER` (формат frontmatter правил) и
+`HOST_DOC_ROOT_CANDIDATES` (кандидаты `DOC_ROOT`) задают host-специфику раскладки.
+Правила вынесены в общий источник и
 адресуются через токен `{{NEUTRAL_ROOT}}`/`{{RULES_DIR}}`/`{{SKILLS_DIR}}`, поэтому
 `sdlc-core.md`/`sdlc-gates.md` не содержат host-специфичных путей.
 
@@ -191,8 +195,9 @@ read-only (archived); действующий дом кита — приватн�
 `EVIDENCE`/`TRACE`), а не одиночный документ. Шкала статусов расширена с `draft/accepted`
 до `draft → review → approved → implemented → verified → superseded` (+ `rejected`).
 
-**Кодирование:** Archcore CLI оперирует грубой шкалой `draft`/`accepted` (сверить с версией);
-точный шаг фиксируется полем `lifecycle:` в шапке документа и в `TRACE`. Так шкала не зависит
+**Кодирование:** Archcore MCP (`create_document.status.enum`) оперирует грубой шкалой
+`draft`/`accepted`/`rejected`; точный шаг фиксируется полем `lifecycle:` в секции `# Meta`
+тела документа и в `TRACE`. Так шкала не зависит
 от возможностей хоста. Артефакты — `template/spec-package/`, шаблон — `SPEC.tmpl.md`.
 
 ## D-k17. Стадия Convergence — явный шаг перед review/merge
@@ -461,6 +466,35 @@ Chrome для браузерной платформы, **не дублируя**
   и как образец не берётся.
 
 Референс — `docs/reference/locus-pi.md`. Прецеденты класса — D-k32, D-k33.
+
+## D-k35. Расширение host-слоя и `merge-toml` (закрытие B01–B08 раунда 2)
+
+Второй внешний аудит (2026-11-27, коммит `7845d70`) подтвердил host-агностичность ядра, но
+выявил критическую регрессию в новом режиме `HOST_MCP_MODE=merge-toml` и остаточные
+расхождения. Решения:
+
+- **`merge-toml` = полноценный режим `codex`-адаптера.** Строки TOML экранируются общим
+  хелпером рендера (как в `write-file`), существующий и итоговый TOML валидируются через
+  stdlib `tomllib` (опционально с деградацией, если модуль недоступен на Python < 3.11),
+  managed-маркеры матчатся только целыми строками, конфликтующая таблица
+  `[mcp_servers.archcore]` вне managed-блока и поглощение верхнеуровневых ключей —
+  **fail-first** до записи. Это устраняет класс регрессии `A01` в TOML.
+- **Frontmatter правил host-специфичен.** `HOST_RULE_FRONTMATTER=claude` опускает пустой
+  `paths:` (unconditional rule в Claude Code не имеет ключа `paths`); преобразование
+  применяется и к новым профильным правилам, а не только к базовым.
+- **Реестр хостов — источник истины для тестов.** Регрессии перебирают
+  `template/hosts/hosts.conf` динамически, поэтому новый адаптер не выпадает из покрытия;
+  добавлены тесты на `claude`/`gemini`/`generic`, `merge-toml`, `HOST_MCP_MODE=none` без
+  `archcore` и правки `web-legacy-scan.py` (A12/B05).
+- **Границы читателей.** `parse_meta` (`sdd_audit.py`) вырезает HTML-комментарии целиком
+  (многострочные `<!-- ... -->` в `# Meta` больше не перезаписывают `id`/`lifecycle`),
+  поднимает `ValueError` на битых значениях известных ключей и учитывает `type:` из
+  `# Meta`; `web-legacy-scan.py` проверяет симлинки на каждом префиксе `--path`, сканирует
+  JS/CSS в `.html` только внутри `<script>`/`<style>` и единообразно фиксирует FIFO.
+
+Итоги раунда 9 (набор хостов `claude`/`gemini`/`generic`, режим `merge-toml`, ключи
+`HOST_AGENTS_FILE`/`HOST_RULE_FRONTMATTER`/`HOST_DOC_ROOT_CANDIDATES`) закреплены здесь и
+отражены правками D-k15/D-k16.
 
 ## Инвариант ядра
 

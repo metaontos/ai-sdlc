@@ -105,7 +105,7 @@ test -d "$SANDBOX/.archcore" && echo ".archcore готов"
 
 - В логе диалога присутствуют строки `triage: scope=standard, ...` и `context: scope=standard, ...`.
 - В `.archcore/` созданы: спека (`spec`), отчёт Goldfish (`research`, `process/reviews`),
-  план (`plan`), evidence bundle (`research`, `process/evidence`).
+  план (`plan`), evidence bundle (`evidence`, `process/evidence`).
 - Спека проходит шкалу `draft → review → approved → implemented`; в `SPEC.md` есть связи
   `implements`/`verifies` для `R-001`; шаг виден в `lifecycle:`.
 - Код и тест написаны только после утверждения плана; evidence bundle заполнен.

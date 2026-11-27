@@ -47,7 +47,8 @@
 - [ ] `archcore list_documents` отвечает в сессии хост-агента [V]
 - [ ] triage-skill хост-агента загружается; triage объявляет `scope=<x>, loading=<skills>` [V]
 - [ ] trivial-задача не создаёт лишних спецификаций
-- [ ] standard-задача: design → approval spec → plan → approval plan → tdd → review → ship [V]
+- [ ] standard-задача: design → Goldfish-ревью spec → approval spec → plan → approval plan →
+      tdd → convergence → review → ship [V]
 - [ ] design/plan пишут в `.archcore/`, НЕ в `docs/staging/` [V]
 - [ ] перед утверждением spec запускается Goldfish-ревью (skill `egm-review`),
       findings формат `[BLOCK|FIX|NIT]`; при отсутствии subagent-инструмента работа

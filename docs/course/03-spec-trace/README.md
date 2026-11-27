@@ -36,11 +36,12 @@
 | `PLAN.md` | декомпозиция на задачи с приёмкой | `plan` | `.archcore/` (`process/plans`) |
 | `DESIGN.md` / ADR | архитектурные решения и их последствия | `adr` | `.archcore/` |
 | `RESEARCH.md` | пре-код ревью (Goldfish) и исследования | `research` | `.archcore/` (`process/reviews`) |
-| `EVIDENCE.md` | пакет доказательств на гейт | `research` | `.archcore/` (`process/evidence`) |
+| `EVIDENCE.md` | пакет доказательств на гейт | `evidence` | `.archcore/` (`process/evidence`) |
 | `TRACE` | типизированные связи с требованиями/кодом/тестами | relations | граф Archcore |
 
 Структура `SPEC.md` задаётся шаблоном [SPEC.tmpl.md](../../../template/spec-package/SPEC.tmpl.md).
-Frontmatter (шапка): `id`, `title`, `status`, `lifecycle`, `owner`, `created`, `locus`.
+Frontmatter (шапка): `title`, `status`. Archcore MCP сохраняет из шапки только эти поля,
+поэтому `id`, `lifecycle`, `owner`, `created`, `locus` ведутся в секции `# Meta` тела документа.
 Ключевые секции:
 
 - **Problem** и **Intended outcomes** — проблема и наблюдаемый результат (без решения);
@@ -72,10 +73,11 @@ draft → review → approved → implemented → verified → superseded
 | `implemented` | `verified` | review gate и независимая проверка пройдены | evidence bundle + review-отчёт |
 | `verified` | `superseded` | вышла новая версия или требование отменено | ссылка `supersedes` на новый пакет |
 
-**Кодирование статуса в инструменте.** Archcore оперирует грубой шкалой (`draft`/`accepted`):
-до `approved` документ хранится как `draft`, начиная с `approved` — как `accepted`. Точный шаг
-(`review`/`implemented`/`verified`/`superseded`) фиксируется полем `lifecycle:` в шапке
-документа и в `TRACE`. Так шкала не зависит от возможностей конкретного хоста.
+**Кодирование статуса в инструменте.** Archcore оперирует грубой шкалой
+(`draft`/`accepted`/`rejected`): до `approved` документ хранится как `draft`, начиная с
+`approved` — как `accepted`. Точный шаг (`review`/`implemented`/`verified`/`superseded`)
+фиксируется полем `lifecycle:` в секции `# Meta` тела документа и в `TRACE`. Так шкала не
+зависит от возможностей конкретного хоста.
 
 Девять стадий жизненного цикла (нумерация из spec-package):
 
@@ -166,8 +168,8 @@ make audit REPO=/abs/path/to/repo
 
 - **Вести изменение одним файлом** вместо пакета — теряется владелец, lifecycle и evidence.
 - **Писать клаузы без модальности** (MUST/SHOULD/MAY) — клауза не нормативна и не проверяема.
-- **Путать `status` и `lifecycle`**: `status` — грубая шкала инструмента (`draft`/`accepted`),
-  точный шаг хранится в поле `lifecycle:`.
+- **Путать `status` и `lifecycle`**: `status` — грубая шкала инструмента
+  (`draft`/`accepted`/`rejected`), точный шаг хранится в поле `lifecycle:`.
 - **Использовать нетипизированную «ссылку»** вместо связи с типом.
 - **Игнорировать orphan**: отчёт рекомендательный, но orphan нужно закрыть или объяснить.
 - **Менять требование без blast radius** — затронутые артефакты вне scope.

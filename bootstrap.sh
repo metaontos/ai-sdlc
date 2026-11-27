@@ -9,7 +9,8 @@
 # Каноническое содержимое кладётся в <HOST_NEUTRAL_ROOT>:
 #   playbooks/ spec-package/ contracts/ context/ metrics/ tools/ agents/ hosts/
 # Правила — в <HOST_RULES_DIR>; skill egm-review — в <HOST_SKILLS_DIR>/egm-review.
-# AGENTS.md — managed-блок ai-sdlc-toolkit (универсален для всех хостов).
+# Корневой файл инструкций хоста (HOST_AGENTS_FILE: AGENTS.md | CLAUDE.md | GEMINI.md)
+# получает managed-блок ai-sdlc-toolkit.
 #
 # НЕ создаёт .archcore/ — это отдельный шаг `archcore init` (см. ONBOARDING.md).
 #
@@ -187,12 +188,24 @@ python3 - "$REPO" "$TEMPLATE_DIR" "$ARCHCORE_BIN" "$PROJECT_NAME" "$DOC_ROOT" \
          "$BASELINE_TARGET" "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" "$PROFILE_DIR" "$HOST_DIR" <<'PY'
 """Применяет шаблоны kit ai-sdlc к целевому репозиторию (идемпотентно)."""
 
+import copy
 import json
 import pathlib
 import re
 import shutil
 import stat
 import sys
+
+# Валидация TOML-конфигов хоста (merge-toml). Стандартный `tomllib` доступен с
+# Python 3.11; на более старых версиях пробуем backport `tomli`, а при его
+# отсутствии деградируем — слияние и защитные проверки всё равно работают.
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11
+    try:
+        import tomli as tomllib
+    except ModuleNotFoundError:
+        tomllib = None
 
 (
     repo_raw,
@@ -368,7 +381,10 @@ def apply_rule_frontmatter(text: str, mode: str) -> str:
     for line in lines[1:end]:
         key, sep, val = line.partition(":")
         if key.strip() == "globs":
-            head.append(f"paths:{val}")
+            # Пустой список глобов → unconditional rule: ключ `paths` опускается
+            # (в Claude Code пустой `paths:` невалиден/неоднозначен).
+            if val.strip():
+                head.append(f"paths:{val}")
         elif key.strip() == "alwaysApply":
             continue
         else:
@@ -376,9 +392,70 @@ def apply_rule_frontmatter(text: str, mode: str) -> str:
     return "\n".join(["---", *head, "---", *lines[end + 1:]])
 
 
+def render_toml(text: str) -> str:
+    """Рендер токенов с экранированием под TOML basic string.
+
+    Значения подставляются в строки в двойных кавычках (`command = "..."`,
+    `args = [...]`), поэтому кавычки и обратные слэши (в т.ч. Windows-пути
+    `C:\\Users\\...`) обязаны экранироваться — иначе конфиг становится
+    синтаксически невалидным TOML. Экранирование JSON-строки (`json.dumps`)
+    совместимо с TOML basic string.
+    """
+    return TOKEN_RE.sub(
+        lambda m: json.dumps(TOKENS[m.group(1)], ensure_ascii=False)[1:-1]
+        if m.group(1) in TOKENS else m.group(0), text)
+
+
 def render(text: str) -> str:
     # Одиночный проход: подставленные значения не сканируются повторно (нет каскада).
     return TOKEN_RE.sub(lambda m: TOKENS.get(m.group(1), m.group(0)), text)
+
+
+# Таблица Archcore в TOML-конфиге хоста: дубликат ломает файл.
+TOML_TABLE_RE = re.compile(r"^\[\s*mcp_servers\s*\.\s*archcore\s*\]")
+
+
+def validate_toml(path: pathlib.Path, text: str, when: str) -> None:
+    """Fail-first валидация TOML (при доступном tomllib; иначе пропускается)."""
+    if tomllib is None or not text.strip():
+        return
+    try:
+        tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise SystemExit(f"Ошибка: {path} — невалидный TOML ({when}): {exc}")
+
+
+def reject_conflicting_toml_table(lines, start, end, path: pathlib.Path) -> None:
+    """Отказ, если `[mcp_servers.archcore]` объявлена вне managed-блока.
+
+    `archcore init --agent codex-cli` пишет свою секцию без managed-маркеров;
+    последующее слияние дало бы дубликат таблицы и невалидный TOML.
+    """
+    for index, line in enumerate(lines):
+        if start is not None and start <= index <= end:
+            continue
+        if TOML_TABLE_RE.match(line.strip()):
+            raise SystemExit(
+                f"Ошибка: {path} уже содержит таблицу [mcp_servers.archcore] вне "
+                f"managed-блока ai-sdlc-toolkit (например, после "
+                f"`archcore init --agent codex-cli`). Удали эту секцию (или перенеси её "
+                f"внутрь маркеров ai-sdlc-toolkit) и повтори слияние."
+            )
+
+
+def reject_absorbed_toml_keys(post: str, path: pathlib.Path) -> None:
+    """Отказ, если top-level ключ после `TOML_END` поглощается таблицей блока."""
+    for line in post.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("["):
+            return  # далее идёт новая таблица — ключи принадлежат ей, не блоку
+        raise SystemExit(
+            f"Ошибка: {path} содержит top-level ключ после managed-блока "
+            f"({stripped!r}); в TOML он поглотится таблицей [mcp_servers.archcore]. "
+            f"Перенеси managed-блок ai-sdlc-toolkit в конец файла."
+        )
 
 
 def validate_output(path: pathlib.Path, directory: bool = False) -> None:
@@ -486,6 +563,10 @@ if profile_dir is not None:
             if base.is_file():
                 base_content = rule_contents.get(src.name) or render(base.read_text(encoding="utf-8"))
                 content = base_content.rstrip() + "\n\n" + content.lstrip()
+            else:
+                # Новое профильное правило без базы: его TRAE-шапка обязана пройти
+                # ту же хост-нейтрализацию, что и базовые правила.
+                content = apply_rule_frontmatter(content, rule_frontmatter)
             rule_contents[src.name] = content
 
 for name, content in rule_contents.items():
@@ -517,9 +598,10 @@ if mcp_mode != "none":
             return value
 
         tmp_data = render_json(json.loads(template_text))
+        existing_data = None
         if mcp_path.exists():
             try:
-                data = json.loads(read_text_checked(mcp_path))
+                existing_data = json.loads(read_text_checked(mcp_path))
             except json.JSONDecodeError as exc:
                 # OpenCode допускает JSONC, но kit сливает строгий JSON; отказ явный —
                 # без риска затереть комментарии пользователя молча.
@@ -527,6 +609,7 @@ if mcp_mode != "none":
                     f"Ошибка: {mcp_path} — невалидный JSON ({exc}). "
                     f"Требуется строгий JSON без комментариев (JSONC не поддерживается)."
                 )
+            data = copy.deepcopy(existing_data)
         else:
             # Нет файла — берём шаблон целиком (сохраняет $schema и прочие ключи хоста).
             data = tmp_data
@@ -546,22 +629,48 @@ if mcp_mode != "none":
             base = data.get(union_key, [])
             extra = tmp_data.get(union_key, [])
             data[union_key] = list(extra) + [x for x in base if x not in extra]
-        report(write_text(mcp_path, json.dumps(data, ensure_ascii=False, indent=2) + "\n"), mcp_path)
+        if existing_data is not None and existing_data == data:
+            # Семантика совпала: внешний инструмент (напр. `graphify install`)
+            # мог переформатировать файл/убрать завершающий перевод строки —
+            # не переписываем, чтобы не плодить ложный `updated`.
+            report("unchanged", mcp_path)
+        else:
+            report(write_text(mcp_path, json.dumps(data, ensure_ascii=False, indent=2) + "\n"), mcp_path)
     elif mcp_mode == "merge-toml":
         # Проектный TOML-конфиг хоста (напр. `.codex/config.toml`): фрагмент
         # вкладывается в managed-маркеры, пользовательская часть сохраняется.
-        block = f"{TOML_START}\n{render(template_text).rstrip(chr(10))}\n{TOML_END}"
+        # Значения экранируются под TOML basic string; входной и итоговый текст
+        # валидируются fail-first (при доступном tomllib).
         existing = read_text_checked(mcp_path) if mcp_path.exists() else ""
-        start_count, end_count = existing.count(TOML_START), existing.count(TOML_END)
-        if start_count or end_count:
-            if start_count != 1 or end_count != 1 or existing.index(TOML_START) >= existing.index(TOML_END):
+        validate_toml(mcp_path, existing, "входной")
+        lines = existing.split("\n")
+
+        def marker_lines(edge: str):
+            pattern = re.compile(rf"^\s*#\s*ai-sdlc-toolkit:{edge}\s*$")
+            return [i for i, line in enumerate(lines) if pattern.match(line)]
+
+        start_hits, end_hits = marker_lines("start"), marker_lines("end")
+        if start_hits or end_hits:
+            if len(start_hits) != 1 or len(end_hits) != 1 or start_hits[0] >= end_hits[0]:
                 raise SystemExit(f"Ошибка: неверное число или порядок managed-маркеров в {mcp_path}")
-            pre = existing.split(TOML_START)[0].rstrip("\n")
-            post = existing.split(TOML_END, 1)[1].strip("\n")
+            start_line, end_line = start_hits[0], end_hits[0]
+        else:
+            start_line = end_line = None
+        # Дубликат `[mcp_servers.archcore]` вне managed-блока делает TOML невалидным.
+        reject_conflicting_toml_table(lines, start_line, end_line, mcp_path)
+
+        block = f"{TOML_START}\n{render_toml(template_text).rstrip(chr(10))}\n{TOML_END}"
+        if start_line is not None:
+            pre = "\n".join(lines[:start_line]).rstrip("\n")
+            tail = "\n".join(lines[end_line + 1:])
+            # Top-level ключ после TOML_END поглотился бы таблицей блока — отказ.
+            reject_absorbed_toml_keys(tail, mcp_path)
+            post = tail.strip("\n")
             new_text = "\n\n".join(p for p in (pre, block, post) if p.strip()) + "\n"
         else:
             base = existing.rstrip("\n")
             new_text = (base + "\n\n" if base else "") + block + "\n"
+        validate_toml(mcp_path, new_text, "итоговый")
         report(write_text(mcp_path, new_text), mcp_path)
     else:
         raise SystemExit(f"Ошибка: неизвестный HOST_MCP_MODE '{mcp_mode}'.")
@@ -667,8 +776,30 @@ PY
 # --- Профиль: авто-установка graphify (RUN_GRAPHIFY_INSTALL=1) ---------------
 if [[ "$PROFILE_GRAPHIFY" == "1" ]]; then
   if command -v graphify >/dev/null 2>&1; then
+    # `graphify install` не идемпотентен по git: он переписывает целевой конфиг
+    # хоста и создаёт `<config>.graphify-bak`. Повторный запуск ломает чистоту
+    # дерева, поэтому пропускаем установку, если footprint graphify уже есть.
+    HOST_SKILLS_REL="$(sed -n 's/^HOST_SKILLS_DIR=//p' "$HOST_DIR/host.conf")"
+    HOST_MCP_REL="$(sed -n 's/^HOST_MCP_PATH=//p' "$HOST_DIR/host.conf")"
+    graphify_present=0
+    if [[ -n "$HOST_MCP_REL" && -f "$REPO/$HOST_MCP_REL.graphify-bak" ]]; then
+      graphify_present=1
+    elif [[ -n "$HOST_MCP_REL" && -f "$REPO/$HOST_MCP_REL" ]] \
+         && grep -qi graphify "$REPO/$HOST_MCP_REL"; then
+      graphify_present=1
+    elif [[ -n "$HOST_SKILLS_REL" && -d "$REPO/$HOST_SKILLS_REL" ]]; then
+      for entry in "$REPO/$HOST_SKILLS_REL"/*graphify*; do
+        [[ -e "$entry" ]] && { graphify_present=1; break; }
+      done
+    fi
     if [[ $DRY_RUN -eq 1 ]]; then
-      echo "[dry-run] graphify install --platform $GRAPHIFY_PLATFORM --project (в $REPO)"
+      if [[ "$graphify_present" -eq 1 ]]; then
+        echo "[dry-run] graphify install пропущен (footprint уже присутствует)."
+      else
+        echo "[dry-run] graphify install --platform $GRAPHIFY_PLATFORM --project (в $REPO)"
+      fi
+    elif [[ "$graphify_present" -eq 1 ]]; then
+      echo "graphify install: пропущен (уже установлен для $GRAPHIFY_PLATFORM)."
     else
       ( cd "$REPO" && graphify install --platform "$GRAPHIFY_PLATFORM" --project >/dev/null )
       echo "graphify install: секция ## graphify обновлена."

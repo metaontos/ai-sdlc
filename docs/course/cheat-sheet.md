@@ -126,7 +126,7 @@ context: scope=<x>, sources=[.archcore/SPEC-12, ADR-3, docs/spec/...], graph=on|
 ## Пакет спецификации и статусы
 
 Состав пакета: `SPEC.md` (spec), `PLAN.md` (plan), `DESIGN.md`/ADR, `RESEARCH.md`
-(research), `EVIDENCE.md` (research, `process/evidence`), `TRACE` (relations).
+(research), `EVIDENCE.md` (evidence, `process/evidence`), `TRACE` (relations).
 Единица управления — **пакет** (один владелец, один жизненный цикл, один evidence).
 
 ```text
@@ -135,8 +135,8 @@ draft → review → approved → implemented → verified → superseded
                      └────────────┴────────────┴──► rejected
 ```
 
-Инструмент Archcore знает **грубую** шкалу (`draft`/`accepted`): до `approved` — `draft`,
-с `approved` — `accepted`. Точный шаг хранится в поле `lifecycle:` и в `TRACE`.
+Инструмент Archcore знает **грубую** шкалу (`draft`/`accepted`/`rejected`): до `approved` — `draft`,
+с `approved` — `accepted`, отклонение — `rejected`. Точный шаг хранится в поле `lifecycle:` и в `TRACE`.
 
 ## Типы связей (TRACE)
 

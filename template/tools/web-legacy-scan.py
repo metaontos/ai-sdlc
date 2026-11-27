@@ -58,19 +58,21 @@ RULES = (
      "Vendor-префикс без причины; полагайся на Baseline-поддержку."),
 )
 
-# Расширение → категории правил, применимые к содержимому файла.
-EXT_CATEGORIES = {
-    ".html": ("html", "js", "css"),
-    ".htm": ("html", "js", "css"),
-    ".js": ("js",),
-    ".mjs": ("js",),
-    ".cjs": ("js",),
-    ".jsx": ("js",),
-    ".ts": ("js",),
-    ".tsx": ("js",),
-    ".css": ("css",),
-    ".vue": ("html", "js", "css"),
-    ".svelte": ("html", "js", "css"),
+# Расширение → основная категория файла (для учёта scanned/by_category).
+# HTML/SFC-компоненты доп. прогоняют js/css-правила, но только внутри встроенных
+# `<script>`/`<style>` блоков (см. scan_text); они считаются один раз как html.
+EXT_PRIMARY = {
+    ".html": "html",
+    ".htm": "html",
+    ".vue": "html",
+    ".svelte": "html",
+    ".js": "js",
+    ".mjs": "js",
+    ".cjs": "js",
+    ".jsx": "js",
+    ".ts": "js",
+    ".tsx": "js",
+    ".css": "css",
 }
 
 # Каталоги, которые не сканируются (плюс любые каталоги с ведущей точкой).
@@ -100,6 +102,10 @@ def iter_candidates(root: pathlib.Path):
                 pending.append(path)
             elif entry.is_file(follow_symlinks=False):
                 yield "file", path, None
+            elif EXT_PRIMARY.get(path.suffix.lower()) is not None:
+                # FIFO/socket/устройство с релевантным расширением: не читаем
+                # (чтение может заблокироваться), но сообщаем как inconclusive.
+                yield "special", path, "не обычный файл"
 
 
 def resolve_paths(repo: pathlib.Path, explicit):
@@ -108,9 +114,18 @@ def resolve_paths(repo: pathlib.Path, explicit):
                    for p in explicit] if explicit else [repo])
     resolved = []
     for candidate in candidates:
-        # Симлинки не разворачиваются и для явного `--path` (единая политика с обходом).
-        if candidate.is_symlink():
-            raise ValueError(f"Путь скана — симлинк (не разворачивается): {candidate}")
+        # Симлинк на любом компоненте пути (в том числе родителе) не разворачивается —
+        # единая политика с обходом дерева, иначе `--path in_link/in.js` обходит запрет.
+        try:
+            relative = candidate.relative_to(repo)
+        except ValueError:
+            relative = None
+        if relative is not None:
+            current = repo
+            for part in relative.parts:
+                current = current / part
+                if current.is_symlink():
+                    raise ValueError(f"Путь скана — симлинк (не разворачивается): {current}")
         path = candidate.resolve()
         try:
             path.relative_to(repo)
@@ -123,11 +138,46 @@ def resolve_paths(repo: pathlib.Path, explicit):
     return resolved
 
 
-def scan_text(text: str, categories):
-    """Находит legacy-признаки построчно; границы строк — CR, LF, CRLF."""
-    applicable = [rule for rule in RULES if rule[1] in categories]
+def _rules(category):
+    return [rule for rule in RULES if rule[1] == category]
+
+
+def scan_text(text: str, category: str):
+    """Находит legacy-признаки построчно; границы строк — CR, LF, CRLF.
+
+    Для HTML/SFC-файлов html-правила применяются ко всему тексту, а js/css-правила —
+    только внутри встроенных `<script>`/`<style>` блоков (иначе проза, документация и
+    UI-текст дают ложные срабатывания `legacy-var`/`legacy-vendor-prefix`).
+    """
     findings = []
-    for number, line in enumerate(re.split(r"\r\n?|\n", text), start=1):
+    lines = re.split(r"\r\n?|\n", text)
+    if category == "html":
+        html_rules, js_rules, css_rules = _rules("html"), _rules("js"), _rules("css")
+        in_script = in_style = False
+        for number, line in enumerate(lines, start=1):
+            for rule_id, _c, pattern, hint in html_rules:
+                if pattern.search(line):
+                    findings.append((number, rule_id, hint))
+            lowered = line.lower()
+            if in_script or "<script" in lowered:
+                for rule_id, _c, pattern, hint in js_rules:
+                    if pattern.search(line):
+                        findings.append((number, rule_id, hint))
+            if in_style or "<style" in lowered:
+                for rule_id, _c, pattern, hint in css_rules:
+                    if pattern.search(line):
+                        findings.append((number, rule_id, hint))
+            if "</script" in lowered:
+                in_script = False
+            elif "<script" in lowered:
+                in_script = True
+            if "</style" in lowered:
+                in_style = False
+            elif "<style" in lowered:
+                in_style = True
+        return findings
+    applicable = _rules(category)
+    for number, line in enumerate(lines, start=1):
         for rule_id, _category, pattern, hint in applicable:
             if pattern.search(line):
                 findings.append((number, rule_id, hint))
@@ -166,12 +216,13 @@ def main(argv):
                 relative = path.resolve().relative_to(repo).as_posix()
             except ValueError:
                 relative = path.as_posix()
-            if kind == "error":
-                # Единый формат: путь + причина (иначе причина ошибки обхода теряется).
+            if kind != "file":
+                # "error" — сбой обхода; "special" — FIFO/socket/устройство.
+                # Единый формат: путь + причина (иначе причина теряется).
                 inconclusive.append(f"{relative} ({exc})")
                 continue
-            categories = EXT_CATEGORIES.get(path.suffix.lower())
-            if categories is None:
+            category = EXT_PRIMARY.get(path.suffix.lower())
+            if category is None:
                 continue
             resolved = path.resolve()
             if resolved in seen_files:
@@ -183,11 +234,11 @@ def main(argv):
                 inconclusive.append(f"{relative} ({read_exc})")
                 continue
             # Учёт в scanned/by_category — только после успешного чтения (нечитаемый
-            # артефакт остаётся в inconclusive и не искажает охват).
+            # артефакт остаётся в inconclusive и не искажает охват). Файл считается
+            # один раз по своей основной категории (не тройной счёт для HTML/SFC).
             scanned.add(relative)
-            for category in categories:
-                by_category[category] += 1
-            for number, rule_id, hint in scan_text(text, categories):
+            by_category[category] += 1
+            for number, rule_id, hint in scan_text(text, category):
                 findings.append({"path": relative, "line": number,
                                  "rule": rule_id, "hint": hint})
 

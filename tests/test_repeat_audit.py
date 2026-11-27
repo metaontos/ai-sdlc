@@ -7,7 +7,7 @@ import sys
 import textwrap
 from unittest import mock
 
-from test_regressions import AUDIT, KIT, TemporaryRepoTest
+from test_regressions import AUDIT, KIT, TemporaryRepoTest, all_hosts, host_conf
 
 
 class InstallationAuditTests(TemporaryRepoTest):
@@ -49,10 +49,10 @@ class InstallationAuditTests(TemporaryRepoTest):
         self.assertEqual(list(outside.iterdir()), [])
 
     def test_installed_host_registry_exists_for_every_host(self):
-        for host, neutral in (("trae", ".trae/ai-sdlc"), ("codex", ".ai-sdlc"),
-                              ("opencode", ".ai-sdlc"), ("pi", ".ai-sdlc")):
+        for host in all_hosts():
             with self.subTest(host=host):
                 self.assertEqual(self.bootstrap("--host", host).returncode, 0)
+                neutral = host_conf(host)["HOST_NEUTRAL_ROOT"]
                 registry = self.repo / neutral / "hosts/hosts.conf"
                 self.assertTrue(registry.is_file())
                 self.assertEqual(registry.read_text(), (KIT / "template/hosts/hosts.conf").read_text())
@@ -80,7 +80,9 @@ class InstallationAuditTests(TemporaryRepoTest):
 
     def test_graphify_uses_the_selected_host(self):
         log = self.graphify_recorder()
-        for host in ("trae", "codex", "opencode", "pi"):
+        graphify_hosts = [h for h in all_hosts() if host_conf(h).get("HOST_GRAPHIFY_PLATFORM")]
+        self.assertEqual(sorted(graphify_hosts), ["claude", "codex", "gemini", "opencode", "pi", "trae"])
+        for host in graphify_hosts:
             with self.subTest(host=host):
                 result = self.bootstrap("--host", host, "--profile", "algoinsight")
                 self.assertEqual(result.returncode, 0, result.stderr)

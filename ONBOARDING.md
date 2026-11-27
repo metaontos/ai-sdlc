@@ -14,7 +14,7 @@
 и сообщи, чего не хватает:
 
 ```bash
-archcore --version                       # обязателен, должен быть в PATH
+archcore --version                       # нужен при HOST_MCP_MODE != none (для pi/generic — нет)
 python3 --version                        # обязателен
 git -C <repo> rev-parse --is-inside-work-tree   # <repo> должен быть git-репозиторием
 test -f <kit>/bootstrap.sh               # kit на месте
@@ -133,7 +133,8 @@ CI            = нужен ли --with-ci (по умолчанию нет)
 (`<RULES_DIR>/sdlc-core.md`, `sdlc-gates.md`), MCP-конфиг хоста (merge сервера
 `archcore`), managed-блок в `<AGENTS_FILE>`, каноническое содержимое в нейтральном
 корне хоста — `playbooks/*.md`, `agents/egm-*.md` (4 персоны Goldfish), `spec-package/*.md`,
-`contracts/*.md`, `context/*.md`, `metrics/*.md`, `tools/sdd_audit.py`; skill
+`contracts/*.md`, `context/*.md`, `metrics/*.md`, `tools/sdd_audit.py`,
+`tools/web-legacy-scan.py`; skill
 `<SKILLS_DIR>/egm-review/SKILL.md`; строка `.sdlc-backup-*/` в `.gitignore`; каталог
 `.sdlc-backup-A/`; в нейтральном корне также `hosts/README.md` и `hosts/hosts.conf`.
 С `--profile` к базовым правилам добавляется контекст профиля. Исходный бэкап
