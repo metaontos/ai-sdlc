@@ -782,15 +782,14 @@ if [[ "$PROFILE_GRAPHIFY" == "1" ]]; then
     HOST_SKILLS_REL="$(sed -n 's/^HOST_SKILLS_DIR=//p' "$HOST_DIR/host.conf")"
     HOST_MCP_REL="$(sed -n 's/^HOST_MCP_PATH=//p' "$HOST_DIR/host.conf")"
     graphify_present=0
-    if [[ -n "$HOST_MCP_REL" && -f "$REPO/$HOST_MCP_REL.graphify-bak" ]]; then
+    # Проверяем целевые артефакты установки, а не текст MCP-конфига: `grep graphify`
+    # по конфигу ложно срабатывает, если сам путь репозитория содержит «graphify»,
+    # и не видит `.codex/skills/graphify` (там HOST_SKILLS_DIR=.agents/skills).
+    if [[ -n "$HOST_SKILLS_REL" && -e "$REPO/$HOST_SKILLS_REL/graphify" ]] \
+       || [[ -e "$REPO/.codex/skills/graphify" ]] \
+       || [[ -e "$REPO/.opencode/plugins/graphify.js" ]] \
+       || [[ -n "$HOST_MCP_REL" && -f "$REPO/$HOST_MCP_REL.graphify-bak" ]]; then
       graphify_present=1
-    elif [[ -n "$HOST_MCP_REL" && -f "$REPO/$HOST_MCP_REL" ]] \
-         && grep -qi graphify "$REPO/$HOST_MCP_REL"; then
-      graphify_present=1
-    elif [[ -n "$HOST_SKILLS_REL" && -d "$REPO/$HOST_SKILLS_REL" ]]; then
-      for entry in "$REPO/$HOST_SKILLS_REL"/*graphify*; do
-        [[ -e "$entry" ]] && { graphify_present=1; break; }
-      done
     fi
     if [[ $DRY_RUN -eq 1 ]]; then
       if [[ "$graphify_present" -eq 1 ]]; then

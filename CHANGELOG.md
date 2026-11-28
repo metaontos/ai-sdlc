@@ -51,7 +51,7 @@
   источник), токен `{{BASELINE_TARGET}}` (флаг `--baseline-target`, дефолт
   `Widely available`), advisory-инструмент `template/tools/web-legacy-scan.py`
   (read-only скан legacy-практик) и привязка Baseline в managed-блоке `AGENTS.md`
-  и `rules/sdlc-core.md`. Покрытие — `tests/test_round8_audit.py` (всего 146 тестов).
+  и `rules/sdlc-core.md`. Покрытие — `tests/test_round8_audit.py`.
 - **Переносимость на не-TRAE хосты** (аудит A08, раздел 4): адаптеры `claude`
   (`CLAUDE.md`), `gemini` (`GEMINI.md`) и `generic`; режим MCP `merge-toml`
   (проектные TOML-конфиги); ключи адаптера `HOST_AGENTS_FILE`, `HOST_RULE_FRONTMATTER`,
@@ -97,6 +97,14 @@
 
 ### Fixed
 
+- Закрыты C01–C05 третьего внешнего аудита (2026-11-27): `NoMcpHostTests.env_without_archcore`
+  больше не зависит от раскладки `PATH` — при общем каталоге `python3`/`git` и `archcore`
+  нужные бинарники возвращаются шим-каталогом (C01); `web-legacy-scan.py` отклоняет
+  симлинк-путь и при абсолютном `--path`/алиасе `--repo`, и находит однострочный
+  `<script>var …;</script>` (C02); `graphify`-guard проверяет целевые артефакты установки
+  вместо `grep` по MCP-конфигу (C03); `parse_meta` печатает путь файла в ошибке и вырезает
+  HTML-комментарии только вне fenced-примеров (C04); устранена хронологическая неточность
+  счётчика тестов (C05). Покрытие — 153 теста.
 - Закрыты B01–B08 второго внешнего аудита (2026-11-27): режим `HOST_MCP_MODE=merge-toml`
   (`--host codex`) экранирует TOML-строки общим хелпером, валидирует входной и итоговый
   TOML через stdlib `tomllib` (с деградацией на Python < 3.11), матчит managed-маркеры
@@ -113,7 +121,7 @@
   `.gemini/settings.json.graphify-bak`, литерал `AGENTS.md` в managed-блоке и
   `HOST_DOC_ROOT_CANDIDATES` для `trae` (B07); уточнены статусы Archcore
   `draft`/`accepted`/`rejected` (B08). Добавлены регрессии `tests/test_round10_audit.py` и
-  динамическое чтение `template/hosts/hosts.conf` в тестах раскладок (B03).
+  динамическое чтение `template/hosts/hosts.conf` в тестах раскладок (B03). Покрытие — 146 тестов.
 - Закрыты A01–A13 внешнего аудита (2026-11-27) и раздел 4 «универсальность для разных
   агентов»: отказ на HTML-маркеры `<!-- -->` в значениях токенов (A01, BLOCK); единое
   разбиение строк и отказ на C1/Unicode-разделителях (A02); валидация `--baseline-target`

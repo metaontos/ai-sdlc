@@ -108,24 +108,34 @@ def iter_candidates(root: pathlib.Path):
                 yield "special", path, "не обычный файл"
 
 
-def resolve_paths(repo: pathlib.Path, explicit):
-    """Корни скана: по умолчанию — весь репозиторий; явные — внутри и существуют."""
+def resolve_paths(repo: pathlib.Path, repo_arg: pathlib.Path, explicit):
+    """Корни скана: по умолчанию — весь репозиторий; явные — внутри и существуют.
+
+    `repo` — реальный путь (`resolve`), `repo_arg` — как передан `--repo`: равнозначный
+    симлинк-алиас корня допустим, но ни один компонент пути скана после корня не должен
+    быть симлинком (единая политика с обходом дерева).
+    """
     candidates = ([pathlib.Path(p) if pathlib.Path(p).is_absolute() else repo / p
                    for p in explicit] if explicit else [repo])
     resolved = []
     for candidate in candidates:
-        # Симлинк на любом компоненте пути (в том числе родителе) не разворачивается —
-        # единая политика с обходом дерева, иначе `--path in_link/in.js` обходит запрет.
-        try:
-            relative = candidate.relative_to(repo)
-        except ValueError:
-            relative = None
-        if relative is not None:
-            current = repo
+        # Симлинк на любом компоненте после корня не разворачивается — единая политика
+        # с обходом дерева. Сверяем и с реальным корнем, и с алиасом `--repo`: иначе
+        # абсолютный `--path` мимо лексического дерева пропускал проверку.
+        for base in (repo_arg, repo):
+            try:
+                relative = candidate.relative_to(base)
+            except ValueError:
+                continue
+            current = base
             for part in relative.parts:
                 current = current / part
                 if current.is_symlink():
                     raise ValueError(f"Путь скана — симлинк (не разворачивается): {current}")
+            break
+        # Сам путь (внешний или абсолютный) тоже может быть симлинком в репозиторий.
+        if candidate.is_symlink():
+            raise ValueError(f"Путь скана — симлинк (не разворачивается): {candidate}")
         path = candidate.resolve()
         try:
             path.relative_to(repo)
@@ -159,9 +169,18 @@ def scan_text(text: str, category: str):
                 if pattern.search(line):
                     findings.append((number, rule_id, hint))
             lowered = line.lower()
-            if in_script or "<script" in lowered:
+            # JS-правила применяем к тексту после открывающего `<script ...>`: иначе
+            # однострочный `<script>var x;</script>` пропускается — перед `var` стоит
+            # `>`, которого нет в префиксе правила legacy-var.
+            if in_script:
+                script_text = line
+            else:
+                start = lowered.find("<script")
+                tag_end = line.find(">", start) if start != -1 else -1
+                script_text = line[tag_end + 1:] if tag_end != -1 else None
+            if script_text is not None:
                 for rule_id, _c, pattern, hint in js_rules:
-                    if pattern.search(line):
+                    if pattern.search(script_text):
                         findings.append((number, rule_id, hint))
             if in_style or "<style" in lowered:
                 for rule_id, _c, pattern, hint in css_rules:
@@ -198,7 +217,7 @@ def main(argv):
         repo = pathlib.Path(args.repo).resolve()
         if not repo.is_dir():
             raise ValueError(f"Каталог {repo} не существует.")
-        roots = resolve_paths(repo, args.path)
+        roots = resolve_paths(repo, pathlib.Path(args.repo), args.path)
     except (OSError, ValueError) as exc:
         print(f"Ошибка: {exc}", file=sys.stderr)
         return 2

@@ -60,6 +60,10 @@ META_HEADINGS = ("meta", "metadata", "мета")
 # а не повод молча подставить сырую строку (контракт: битые метаданные → код 2).
 META_STRICT_KEYS = frozenset({"id", "status", "lifecycle", "type"})
 
+# Открытие fenced code block: не менее трёх backticks или тильд при отступе до трёх
+# пробелов. Используется и `content_lines`, и вырезанием HTML-комментариев.
+FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+
 DEFAULT_ROOTS = (".archcore", "docs/spec", "docs")
 
 
@@ -144,7 +148,7 @@ def content_lines(text: str):
             lines = lines[end + 1:]
     fence = None
     for line in lines:
-        marker = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        marker = FENCE_RE.match(line)
         if fence is not None:
             if marker:
                 delimiter, suffix = marker.groups()
@@ -161,6 +165,46 @@ def content_lines(text: str):
             yield line.strip()
 
 
+def strip_html_comments(text: str) -> str:
+    """Удаляет HTML-комментарии `<!-- ... -->` вне fenced code blocks.
+
+    Глобальный `re.sub` по сырому тексту опасен: незакрытый `<!--` внутри примера
+    до секции `# Meta` съедал бы всю секцию. Границы примеров определяются так же,
+    как в `content_lines()`, поэтому fenced-регионы не трогаются, а многострочные
+    комментарии в теле (в том числе с `-->` на строке с отступом) вырезаются целиком.
+    """
+    lines = re.split(r"\r\n?|\n", text)
+    out: list[str] = []
+    buffer: list[str] = []
+    fence = None
+
+    def flush():
+        if buffer:
+            out.append(re.sub(r"<!--.*?-->", "", "\n".join(buffer), flags=re.S))
+            buffer.clear()
+
+    for line in lines:
+        marker = FENCE_RE.match(line)
+        if fence is not None:
+            out.append(line)
+            if marker:
+                delimiter, suffix = marker.groups()
+                if (delimiter[0] == fence[0] and len(delimiter) >= len(fence)
+                        and not suffix.strip(" \t")):
+                    fence = None
+            continue
+        if marker:
+            delimiter, suffix = marker.groups()
+            if delimiter[0] == "~" or "`" not in suffix:
+                flush()
+                out.append(line)
+                fence = delimiter
+                continue
+        buffer.append(line)
+    flush()
+    return "\n".join(out)
+
+
 def parse_meta(text: str) -> dict:
     """Поля `key: value` из секции `# Meta` тела документа.
 
@@ -168,10 +212,9 @@ def parse_meta(text: str) -> dict:
     полей (`title`, `status`), поэтому `id:` и `lifecycle:` ведутся в секции тела
     документа и читаются отсюда. Значения из шапки имеют приоритет.
     """
-    # HTML-комментарии вырезаем целиком до разбора строк: content_lines() отбрасывает
-    # строки с отступом, поэтому закрывающий `-->` многострочного комментария может
-    # потеряться и «съесть» всю секцию Meta (флаг in_comment не сбросится).
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    # HTML-комментарии вырезаем до разбора строк, но только вне examples: fenced-код
+    # в документе может содержать незакрытый `<!--`, который не должен влиять на `# Meta`.
+    text = strip_html_comments(text)
     meta = {}
     active = False
     in_comment = False
@@ -228,7 +271,10 @@ def collect(repo: pathlib.Path, roots: list[pathlib.Path]):
             fm = parse_frontmatter(text)
         except ValueError as exc:
             raise ValueError(f"Невалидная шапка документа {path}: {exc}") from exc
-        meta = parse_meta(text)
+        try:
+            meta = parse_meta(text)
+        except ValueError as exc:
+            raise ValueError(f"Невалидная секция # Meta документа {path}: {exc}") from exc
         doc_id = fm.get("id") or meta.get("id", "")
         scope = doc_id or relative
         if scope in scope_owners:

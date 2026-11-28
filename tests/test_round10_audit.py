@@ -17,7 +17,7 @@ except ModuleNotFoundError:  # Python < 3.11
     except ModuleNotFoundError:
         tomllib = None
 
-from test_regressions import KIT, TemporaryRepoTest, all_hosts, host_conf
+from test_regressions import AUDIT, KIT, TemporaryRepoTest, all_hosts, host_conf
 from test_round4_audit import BoundedRepoTest
 
 SCAN = KIT / "template/tools/web-legacy-scan.py"
@@ -169,9 +169,19 @@ class NoMcpHostTests(TemporaryRepoTest):
     """HOST_MCP_MODE=none раскладывается без archcore в PATH; MCP-хосты требуют его."""
 
     def env_without_archcore(self):
-        parts = [p for p in os.environ["PATH"].split(os.pathsep)
-                 if p and not (Path(p) / "archcore").exists()]
-        return dict(os.environ, PATH=os.pathsep.join(parts))
+        path = os.environ["PATH"]
+        parts = [p for p in path.split(os.pathsep) if p]
+        kept = [p for p in parts if not (Path(p) / "archcore").exists()]
+        # Каталог с python3/git может совпадать с каталогом archcore (Homebrew,
+        # /usr/local/bin, CI): возвращаем нужные бинарники шим-каталогом, иначе
+        # bootstrap.sh не найдёт python3 и тест зависит от раскладки PATH.
+        shim = self.base / "no-archcore-bin"
+        shim.mkdir(exist_ok=True)
+        for name in ("python3", "git"):
+            found = shutil.which(name, path=path)
+            if found and str(Path(found).parent) not in kept and not (shim / name).exists():
+                (shim / name).symlink_to(found)
+        return dict(os.environ, PATH=os.pathsep.join([str(shim)] + kept))
 
     def bootstrap_with(self, env, *args):
         return self.run_command([str(KIT / "bootstrap.sh"), "--repo", str(self.repo), *args], env=env)
@@ -251,6 +261,82 @@ class WebLegacyScanTests(BoundedRepoTest):
         data = self.scan_json("--path", ".")
         self.assertTrue(any("pipe.js" in item for item in data["inconclusive"]))
         self.assertEqual(data["scanned"]["files"], 0)
+
+    def test_external_symlink_into_repo_is_refused(self):
+        real = self.repo / "real_sub"
+        real.mkdir()
+        (real / "in.js").write_text("var b = 2;\n", encoding="utf-8")
+        link = self.base / "ext-link"
+        link.symlink_to(real / "in.js")
+        result = self.scan("--path", str(link))
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("симлинк", result.stderr)
+
+    def test_repo_alias_with_symlink_path_component_is_refused(self):
+        real = self.repo / "real_sub"
+        real.mkdir()
+        (real / "in.js").write_text("var b = 2;\n", encoding="utf-8")
+        (self.repo / "in_link").symlink_to(real, target_is_directory=True)
+        alias = self.base / "alias"
+        alias.symlink_to(self.repo, target_is_directory=True)
+        result = self.bounded([sys.executable, str(SCAN), "--repo", str(alias),
+                               "--path", str(alias / "in_link/in.js"), "--json"])
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("симлинк", result.stderr)
+
+    def test_inline_script_var_on_same_line_is_detected(self):
+        (self.repo / "page.html").write_text(
+            "<script>var realJs = 1;</script>\n", encoding="utf-8")
+        data = self.scan_json("--path", "page.html")
+        self.assertEqual([(f["line"], f["rule"]) for f in data["findings"]],
+                         [(1, "legacy-var")])
+
+
+class MetaParsingTests(TemporaryRepoTest):
+    """C04: секция `# Meta` — комментарии, путь в ошибке и `type: trace` (B04)."""
+
+    def cli(self, *args):
+        return self.run_command([sys.executable, str(KIT / "template/tools/sdd_audit.py"),
+                                 "--repo", str(self.repo), "--docs-root", ".", *args])
+
+    def collect_meta(self, name, body):
+        (self.repo / name).write_text(body, encoding="utf-8")
+        documents, _edges, _reqs = AUDIT.collect(self.repo, [self.repo])
+        return documents[0]
+
+    def test_multiline_html_comment_in_meta_preserves_fields(self):
+        doc = self.collect_meta(
+            "SPEC.md",
+            "# Meta\nid: SPEC-1\n<!-- start\ncomment\nend -->\n"
+            "lifecycle: approved\n## R-001\nMUST work.\n")
+        self.assertEqual(doc["id"], "SPEC-1")
+        self.assertEqual(doc["lifecycle"], "approved")
+
+    def test_unclosed_comment_in_fenced_example_does_not_eat_meta(self):
+        doc = self.collect_meta(
+            "code-comment.md",
+            "```html\n<!-- unclosed example tag\n```\n# Meta\nid: SPEC-SURVIVE\n"
+            "lifecycle: approved\n<!-- real comment -->\n## R-001\nMUST work.\n")
+        self.assertEqual(doc["id"], "SPEC-SURVIVE")
+        self.assertEqual(doc["lifecycle"], "approved")
+
+    def test_broken_strict_meta_value_reports_file_path(self):
+        (self.repo / "bad-meta.md").write_text(
+            '# Meta\nid: "unterminated\n## R-001\n', encoding="utf-8")
+        result = self.cli("--trace", "--metrics", "--json")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("bad-meta.md", result.stderr)
+
+    def test_trace_type_in_meta_is_recognized(self):
+        (self.repo / "REL.md").write_text(
+            "# Meta\ntype: trace\nid: SPEC-9\n## R-001\n"
+            "# Trace links\nmodule.x implements R-001\n", encoding="utf-8")
+        documents, edges, _reqs = AUDIT.collect(self.repo, [self.repo])
+        self.assertEqual(documents[0]["id"], "SPEC-9")
+        self.assertEqual([edge[1] for edge in edges], ["implements"])
 
 
 if __name__ == "__main__":
