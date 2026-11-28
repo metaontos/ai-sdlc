@@ -49,9 +49,9 @@ C02 не является доказательством обхода автом
 
 | ID | Уровень | Проблема | Рекомендация | Источник |
 |---|---|---|---|---|
-| C01 | FIX | FIFO блокирует установщик и аудитор | До открытия проверять, что вход — обычный файл | [bootstrap.sh:254–266](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L254-L266), [sdd_audit.py:115–121](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L115-L121) |
-| C02 | FIX | Неверное закрытие Markdown fence превращает пример в TRACE | Закрывающая строка должна содержать только нужный delimiter и пробелы | [sdd_audit.py:133–139](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L133-L139) |
-| C03 | FIX | Обязательные ресурсы kit пропускаются как опциональные | Проверять целостность обязательного комплекта до планирования записей | [bootstrap.sh:278–290](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L278-L290), [bootstrap.sh:377–380](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L377-L380) |
+| C01 | FIX | FIFO блокирует установщик и аудитор | До открытия проверять, что вход — обычный файл | [bootstrap.sh:254–266](bootstrap.sh#L254-L266), [sdd_audit.py:115–121](template/tools/sdd_audit.py#L115-L121) |
+| C02 | FIX | Неверное закрытие Markdown fence превращает пример в TRACE | Закрывающая строка должна содержать только нужный delimiter и пробелы | [sdd_audit.py:133–139](template/tools/sdd_audit.py#L133-L139) |
+| C03 | FIX | Обязательные ресурсы kit пропускаются как опциональные | Проверять целостность обязательного комплекта до планирования записей | [bootstrap.sh:278–290](bootstrap.sh#L278-L290), [bootstrap.sh:377–380](bootstrap.sh#L377-L380) |
 
 ### C01. Установщик и аудитор блокируются на именованном канале
 
@@ -61,12 +61,12 @@ C02 не является доказательством обхода автом
 но не проверяет, что существующий путь является обычным файлом. Для FIFO
 `exists=True`, `is_dir=False`, `is_file=False`: он проходит проверку.
 `AGENTS.md` затем открывается через
-[read_text:386](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L386).
+[read_text:386](bootstrap.sh#L386).
 Открытие FIFO для чтения без писателя блокируется.
 
 Аналогично `iter_markdown` допускает любой недиректорийный путь с суффиксом `.md`.
 FIFO `docs/SPEC.md` передаётся в
-[read_text:162](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L162).
+[read_text:162](template/tools/sdd_audit.py#L162).
 
 Воспроизведение:
 
@@ -150,7 +150,7 @@ Skill `egm-review` тоже копируется только при `is_file()`
 но `.trae/ai-sdlc/spec-package/` и `.trae/skills/egm-review/SKILL.md` отсутствуют.
 
 Тем временем managed AGENTS требует пакет и Goldfish skill:
-[строки 60–69](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/agents-sdlc-block.md#L60-L69).
+[строки 60–69](template/agents-sdlc-block.md#L60-L69).
 Они не являются опциональной Graphify-интеграцией. Простого успешного выхода
 недостаточно для доказательства полноценной установки.
 

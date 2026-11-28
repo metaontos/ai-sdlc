@@ -66,7 +66,7 @@ branch rules не проверены. Статусы хостов `verify` не 
 
 ### A01. BLOCK: запись через симлинк выходит за границы репозитория
 
-Источник: [bootstrap.sh:404–409](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L404-L409).
+Источник: [bootstrap.sh:404–409](bootstrap.sh#L404-L409).
 
 В песочнице `repo/AGENTS.md` был симлинком на файл вне `repo`. После обычного apply:
 `exit=0`, внешний файл изменён. `Path.write_text` следует симлинку; реальные пути
@@ -79,7 +79,7 @@ branch rules не проверены. Статусы хостов `verify` не 
 
 ### A02. FIX: одинаковые ID документов дают ложные 100% покрытия
 
-Источник: [sdd_audit.py:119–139](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L119-L139).
+Источник: [sdd_audit.py:119–139](template/tools/sdd_audit.py#L119-L139).
 
 Два разных документа с `id: SPEC-1`, каждый с `R-001`, сливаются в одно требование.
 При покрытии только первого получено: `documents=2`, `requirements=1`,
@@ -91,7 +91,7 @@ branch rules не проверены. Статусы хостов `verify` не 
 
 ### A03. FIX: повреждённые документы пропускаются без предупреждения
 
-Источник: [sdd_audit.py:114–118](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L114-L118).
+Источник: [sdd_audit.py:114–118](template/tools/sdd_audit.py#L114-L118).
 
 Рядом с покрытой спецификацией размещён второй `.md` с невалидным UTF-8.
 CLI вернул `0`, stderr пуст, отчёт показал один документ и покрытие `1.0`.
@@ -103,8 +103,8 @@ CLI вернул `0`, stderr пуст, отчёт показал один док
 
 ### A04. FIX: `--docs-root` не нормализуется и не валидируется
 
-Источники: [resolve_roots](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L233-L238),
-[collect](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L120).
+Источники: [resolve_roots](template/tools/sdd_audit.py#L233-L238),
+[collect](template/tools/sdd_audit.py#L120).
 
 Подтверждены три случая:
 
@@ -119,8 +119,8 @@ CLI вернул `0`, stderr пуст, отчёт показал один док
 
 ### A05. FIX: frontmatter самого шаблона неверно разбирается
 
-Источники: [parse_frontmatter](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L56-L67),
-[SPEC.tmpl.md:4–5](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/spec-package/SPEC.tmpl.md#L4-L5).
+Источники: [parse_frontmatter](template/tools/sdd_audit.py#L56-L67),
+[SPEC.tmpl.md:4–5](template/spec-package/SPEC.tmpl.md#L4-L5).
 
 Комментарий после YAML-значения сохраняется в значении. Например:
 `lifecycle: review # точный шаг` становится строкой `review # точный шаг`, а не `review`.
@@ -132,7 +132,7 @@ CLI вернул `0`, stderr пуст, отчёт показал один док
 
 ### A06. FIX: лабораторная работа 03 не достигает обещанного результата
 
-Источник: [lab.md:74–119](file:///Users/aleksandrelizarov/Documents/ai-sdlc/docs/course/03-spec-trace/lab.md#L74-L119).
+Источник: [lab.md:74–119](docs/course/03-spec-trace/lab.md#L74-L119).
 
 Штатное содержимое SPEC из лабораторной работы воспроизведено без изменений:
 
@@ -149,7 +149,7 @@ CLI вернул `0`, stderr пуст, отчёт показал один док
 
 ### A07. FIX: пример branch protection формирует неправильный запрос
 
-Источник: [branch-protection.md:22–27](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/ci/branch-protection.md#L22-L27).
+Источник: [branch-protection.md:22–27](template/ci/branch-protection.md#L22-L27).
 
 Согласно установленному `gh api --help`, `-f` создаёт строковые значения, а вложенные
 поля задаются через `key[subkey]`. В примере используются dotted keys и строки вместо
@@ -163,8 +163,8 @@ required check к фактическому имени job, сверить все
 
 ### A08. FIX: настройка CI по инструкции оставляет постоянный красный job
 
-Источник: [sdlc-gates.yml.tmpl:3–6](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/ci/sdlc-gates.yml.tmpl#L3-L6),
-[49–54](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/ci/sdlc-gates.yml.tmpl#L49-L54).
+Источник: [sdlc-gates.yml.tmpl:3–6](template/ci/sdlc-gates.yml.tmpl#L3-L6),
+[49–54](template/ci/sdlc-gates.yml.tmpl#L49-L54).
 
 Инструкция предлагает раскомментировать шаги стека, но не удалить/отключить конечный
 шаг `Требуется настройка под стек` с `exit 1`. Даже успешные тесты оставят job красным.
@@ -176,8 +176,8 @@ required check к фактическому имени job, сверить все
 
 ### A09. FIX: установленная документация хостов содержит отсутствующий реестр
 
-Источники: [bootstrap.sh:338](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L338),
-[hosts/README.md:48](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/hosts/README.md#L48).
+Источники: [bootstrap.sh:338](bootstrap.sh#L338),
+[hosts/README.md:48](template/hosts/README.md#L48).
 
 После apply есть `.trae/ai-sdlc/hosts/README.md`, но нет соседнего `hosts.conf`,
 на который он ссылается. `copy_markdown` копирует только `.md`.
@@ -189,8 +189,8 @@ required check к фактическому имени job, сверить все
 
 ### A10. FIX: профиль algoinsight заменяет актуальные правила старой версией
 
-Источники: [наложение профиля](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L274-L280),
-[профиль](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/profiles/algoinsight/rules/sdlc-core.md).
+Источники: [наложение профиля](bootstrap.sh#L274-L280),
+[профиль](template/profiles/algoinsight/rules/sdlc-core.md).
 
 В установленном core профиля отсутствуют секции канонического пакета,
 компиляции контекста, evidence и шаг convergence; в базовом core они есть.
@@ -203,7 +203,7 @@ AGENTS и общий gates-файл продолжают содержать ча
 
 ### A11. FIX: Graphify устанавливается для TRAE независимо от `--host`
 
-Источник: [bootstrap.sh:412–418](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L412-L418).
+Источник: [bootstrap.sh:412–418](bootstrap.sh#L412-L418).
 
 При `--host codex --profile algoinsight` применяется конфигурация Codex, но следующий
 шаг запускает `graphify install --platform trae --project`.
@@ -217,23 +217,23 @@ AGENTS и общий gates-файл продолжают содержать ча
 
 Подтверждены следующие несоответствия:
 
-- [Курс 05:52–53](file:///Users/aleksandrelizarov/Documents/ai-sdlc/docs/course/05-contribute/README.md#L52-L53)
+- [Курс 05:52–53](docs/course/05-contribute/README.md#L52-L53)
   утверждает, что `make verify` не требует Archcore. Bootstrap вызывает обязательный
   `command -v archcore`, поэтому требует; после предыдущего исправления ошибка
   теперь правильно останавливает verify.
-- [README:138](file:///Users/aleksandrelizarov/Documents/ai-sdlc/README.md#L138) и
-  [ONBOARDING:143](file:///Users/aleksandrelizarov/Documents/ai-sdlc/ONBOARDING.md#L143)
+- [README:138](README.md#L138) и
+  [ONBOARDING:143](ONBOARDING.md#L143)
   обещают не менять существующие skills. Предсуществующий
   `.trae/skills/egm-review/SKILL.md` в песочнице заменён. Нужна явная граница
   toolkit-managed skill; остальные пользовательские skills в проверке не затрагивались.
-- [Курс 01:147–148](file:///Users/aleksandrelizarov/Documents/ai-sdlc/docs/course/01-install/README.md#L147-L148)
+- [Курс 01:147–148](docs/course/01-install/README.md#L147-L148)
   обещает сохранение пользовательских правок при повторном прогоне. Это неверно
   для managed-блока и управляемых файлов, как верно описано в самом AGENTS-блоке.
-- [Core:12](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/rules/sdlc-core.md#L12)
-  и [METHODOLOGY:36](file:///Users/aleksandrelizarov/Documents/ai-sdlc/METHODOLOGY.md#L36)
+- [Core:12](template/rules/sdlc-core.md#L12)
+  и [METHODOLOGY:36](METHODOLOGY.md#L36)
   разрешают чтение `.archcore` только через MCP, но рекомендуемый файловый аудитор
   сам читает `.archcore/*.md`. Исключение описано только для Goldfish, не для аудитора.
-- [D-k22](file:///Users/aleksandrelizarov/Documents/ai-sdlc/DECISIONS.md#L231-L237)
+- [D-k22](DECISIONS.md#L231-L237)
   всё ещё представляет инструмент как способ снятия всего перечисленного набора
   SDD-метрик; фактически часть метрик требует ручной/проектной сводки.
 
@@ -242,8 +242,8 @@ AGENTS и общий gates-файл продолжают содержать ча
 
 ### A13. NIT: Lead time определён с разными точками отсчёта
 
-Источники: [METHODOLOGY:301](file:///Users/aleksandrelizarov/Documents/ai-sdlc/METHODOLOGY.md#L301),
-[sdd-metrics:18](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/metrics/sdd-metrics.md#L18).
+Источники: [METHODOLOGY:301](METHODOLOGY.md#L301),
+[sdd-metrics:18](template/metrics/sdd-metrics.md#L18).
 
 Методичка определяет `draft → verified`, таблица метрик и курс — `approved → verified`.
 Автоматического вычисления нет, но ручные измерения будут несопоставимыми.

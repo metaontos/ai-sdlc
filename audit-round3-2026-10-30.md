@@ -51,15 +51,15 @@ CHANGELOG и D-k26.
 
 | ID | Уровень | Проблема | Исправление | Источник |
 |---|---|---|---|---|
-| B01 | BLOCK | Hardlink позволяет изменить внешний файл | Отказывать при нескольких жёстких ссылках либо заменять файл без изменения общего inode | [bootstrap.sh:443–449](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L443-L449) |
-| B02 | FIX | Обход документации молча пропускает подкаталоги | Явный обход с диагностикой ошибок и политикой symlink-каталогов | [sdd_audit.py:92–104](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L92-L104) |
-| B03 | FIX | Повреждённые маркеры AGENTS ломают идемпотентность | Проверять число и порядок маркеров до любых записей | [bootstrap.sh:385–391](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L385-L391) |
-| B04 | FIX | Без корней документации считаются все коммиты | Обрабатывать пустой список roots отдельно | [sdd_audit.py:251–258](file:///Users/aleksandrelizarov/Documents/ai-sdlc/template/tools/sdd_audit.py#L251-L258) |
-| B05 | FIX | Лаба 01 всё ещё обещает сохранность всех skills | Указать исключение toolkit-managed `egm-review/SKILL.md` | [lab.md:90](file:///Users/aleksandrelizarov/Documents/ai-sdlc/docs/course/01-install/lab.md#L90) |
+| B01 | BLOCK | Hardlink позволяет изменить внешний файл | Отказывать при нескольких жёстких ссылках либо заменять файл без изменения общего inode | [bootstrap.sh:443–449](bootstrap.sh#L443-L449) |
+| B02 | FIX | Обход документации молча пропускает подкаталоги | Явный обход с диагностикой ошибок и политикой symlink-каталогов | [sdd_audit.py:92–104](template/tools/sdd_audit.py#L92-L104) |
+| B03 | FIX | Повреждённые маркеры AGENTS ломают идемпотентность | Проверять число и порядок маркеров до любых записей | [bootstrap.sh:385–391](bootstrap.sh#L385-L391) |
+| B04 | FIX | Без корней документации считаются все коммиты | Обрабатывать пустой список roots отдельно | [sdd_audit.py:251–258](template/tools/sdd_audit.py#L251-L258) |
+| B05 | FIX | Лаба 01 всё ещё обещает сохранность всех skills | Указать исключение toolkit-managed `egm-review/SKILL.md` | [lab.md:90](docs/course/01-install/lab.md#L90) |
 
 ### B01. BLOCK: запрет симлинков не предотвращает запись через hardlink
 
-Проверка [validate_output:240–255](file:///Users/aleksandrelizarov/Documents/ai-sdlc/bootstrap.sh#L240-L255)
+Проверка [validate_output:240–255](bootstrap.sh#L240-L255)
 проверяет пути и симлинки. Жёсткая ссылка — обычный файл с общим inode, поэтому
 она проходит эту проверку. Последующая `Path.write_text` изменяет общий inode.
 
@@ -146,8 +146,8 @@ Git возвращает всю историю репозитория.
 ### B05. FIX: остаточное противоречие A12 в лабораторной 01
 
 Лаба обещает, что существующие `.trae/skills/` не изменены:
-[ожидаемый результат:90](file:///Users/aleksandrelizarov/Documents/ai-sdlc/docs/course/01-install/lab.md#L90)
-и [критерий готовности:102](file:///Users/aleksandrelizarov/Documents/ai-sdlc/docs/course/01-install/lab.md#L102).
+[ожидаемый результат:90](docs/course/01-install/lab.md#L90)
+и [критерий готовности:102](docs/course/01-install/lab.md#L102).
 Bootstrap обновляет предсуществующий `.trae/skills/egm-review/SKILL.md` из шаблона.
 README и другие входные документы уже корректно обозначают это исключение.
 
