@@ -189,6 +189,7 @@ python3 - "$REPO" "$TEMPLATE_DIR" "$ARCHCORE_BIN" "$PROJECT_NAME" "$DOC_ROOT" \
 """Применяет шаблоны kit ai-sdlc к целевому репозиторию (идемпотентно)."""
 
 import copy
+import hashlib
 import json
 import pathlib
 import re
@@ -277,7 +278,9 @@ required_groups = {
     "context": ("compilation.md",),
     "metrics": ("sdd-metrics.md",),
     "hosts": ("README.md", "hosts.conf"),
-    "tools": ("README.md", "sdd_audit.py", "web-legacy-scan.py"),
+    "tools": ("README.md", "sdd_audit.py", "web-legacy-scan.py", "toolkit-drift.py",
+              "debt-ratchet.py", "docs-lint.py", "review-risk.py", "skill-index.py",
+              "context-pack.py"),
     "skill/egm-review": ("SKILL.md",),
 }
 for directory, names in required_groups.items():
@@ -356,6 +359,20 @@ TOML_START = "# ai-sdlc-toolkit:start"
 TOML_END = "# ai-sdlc-toolkit:end"
 TOKEN_RE = re.compile(r"\{\{([A-Z_]+)\}\}")
 pending_writes = {}
+# Реестр управляемых артефактов для manifest.json: заполняется на каждой
+# управляемой записи независимо от того, изменился ли файл, — поэтому манифест
+# детерминирован при повторном прогоне (нужно для идемпотентности `make verify`).
+managed_artifacts = []
+
+
+def record_managed(path: pathlib.Path, content: str, kind: str, **extra) -> None:
+    """Фиксирует управляемый артефакт (путь, вид, SHA-256 содержимого)."""
+    managed_artifacts.append({
+        "path": path.relative_to(repo).as_posix(),
+        "kind": kind,
+        "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        **extra,
+    })
 
 
 def apply_rule_frontmatter(text: str, mode: str) -> str:
@@ -534,7 +551,9 @@ def copy_markdown(src_dir: pathlib.Path, dst_dir: pathlib.Path) -> None:
         raise SystemExit(f"Ошибка: отсутствует обязательный каталог: {src_dir}")
     for src in sorted(src_dir.glob("*.md")):
         dst = dst_dir / src.name
-        report(write_text(dst, render(src.read_text(encoding="utf-8"))), dst)
+        content = render(src.read_text(encoding="utf-8"))
+        record_managed(dst, content, "copy")
+        report(write_text(dst, content), dst)
 
 
 def copy_raw(src_dir: pathlib.Path, dst_dir: pathlib.Path, suffix: str) -> None:
@@ -543,7 +562,9 @@ def copy_raw(src_dir: pathlib.Path, dst_dir: pathlib.Path, suffix: str) -> None:
         raise SystemExit(f"Ошибка: отсутствует обязательный каталог: {src_dir}")
     for src in sorted(src_dir.glob(f"*{suffix}")):
         dst = dst_dir / src.name
-        report(write_text(dst, src.read_text(encoding="utf-8")), dst)
+        content = src.read_text(encoding="utf-8")
+        record_managed(dst, content, "copy")
+        report(write_text(dst, content), dst)
 
 
 # 2. Правила (база + дополнение профиля): один рендер и одна запись на файл —
@@ -571,6 +592,7 @@ if profile_dir is not None:
 
 for name, content in rule_contents.items():
     dst = repo / rules_rel / name
+    record_managed(dst, content, "copy")
     report(write_text(dst, content), dst)
 
 # 3. MCP-конфигурация хоста --------------------------------------------------
@@ -691,7 +713,9 @@ copy_markdown(template / "tools", neutral / "tools")
 # 5. Skill egm-review --------------------------------------------------------
 skill_src = template / "skill" / "egm-review" / "SKILL.md"
 skill_dst = repo / skills_rel / "egm-review" / "SKILL.md"
-report(write_text(skill_dst, render(skill_src.read_text(encoding="utf-8"))), skill_dst)
+skill_content = render(skill_src.read_text(encoding="utf-8"))
+record_managed(skill_dst, skill_content, "copy")
+report(write_text(skill_dst, skill_content), skill_dst)
 
 # 6. Корневой файл инструкций хоста (AGENTS.md | CLAUDE.md | GEMINI.md) ---------
 agents = repo / agents_rel
@@ -709,6 +733,9 @@ else:
     base = text.rstrip("\n")
     new_text = (base + "\n\n" if base else "") + block + "\n"
 report(write_text(agents, new_text), agents)
+# Хэш — по управляемому сегменту (block целиком, вместе с маркерами): правка
+# пользовательской части файла вне блока не даёт ложного дрейфа.
+record_managed(agents, block, "managed-block", start=START, end=END)
 
 # 7. .gitignore --------------------------------------------------------------
 gitignore = repo / ".gitignore"
@@ -735,6 +762,26 @@ if with_ci:
         report("preserved", ci_dst)
     else:
         report(write_text(ci_dst, ci_src.read_text(encoding="utf-8")), ci_dst)
+
+# 9. Манифест управляемых артефактов (детерминированный реестр с SHA-256) -----
+# База для read-only drift-проверки (`tools/toolkit-drift.py`): сравнение с
+# фактически установленным содержимым, а не повторный рендер шаблонов, поэтому
+# смена DOC_ROOT/окружения не вызывает ложного дрейфа. Ключи сортируются для
+# детерминизма; сам манифест в свой список артефактов не входит.
+manifest_path = neutral / "manifest.json"
+validate_output(manifest_path)
+manifest = {
+    "schema": 1,
+    "kit": "ai-sdlc",
+    "host": host_name,
+    "host_status": host_status,
+    "profile": profile_dir.name if profile_dir else None,
+    "doc_root": doc_root or None,
+    "neutral_root": neutral_root,
+    "artifacts": sorted(managed_artifacts, key=lambda item: item["path"]),
+}
+manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+report(write_text(manifest_path, manifest_text), manifest_path)
 
 # Only commit the plan after every template and existing config has been read.
 backup_dir = repo / ".sdlc-backup-A"

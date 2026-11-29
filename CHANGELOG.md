@@ -61,6 +61,61 @@
   инварианты ядра, требование оценить универсальность kit для разных агентов
   разработки (TRAE, Codex, Claude Code, opencode, Gemini, PI) и единый формат
   отчёта (`BLOCK`/`FIX`/`NIT`, серьёзность, воспроизведение, рекомендация).
+- **Drift-проверка управляемого контента** (D-k36): `bootstrap.sh` пишет
+  детерминированный реестр `{{NEUTRAL_ROOT}}/manifest.json` (SHA-256 на момент установки;
+  виды `copy` и `managed-block`), а read-only инструмент `template/tools/toolkit-drift.py`
+  сравнивает с ним фактическое содержимое (`ok`/`drift`/`missing`/`missing-block` + advisory
+  `untracked`). Сравнение идёт с установленным содержимым, а не с повторным рендером,
+  поэтому смена `DOC_ROOT` не даёт ложного дрейфа. Код `0` — advisory, `1` — при `--strict`
+  и дрейфе, `2` — ошибка аргументов/окружения; цель `make drift REPO=...`. Покрытие —
+  `tests/test_round11_drift.py`.
+- **Ratchet структурного долга** (D-k37): read-only инструмент
+  `template/tools/debt-ratchet.py` считает два агрегата (`oversized-file` — число
+  исходников длиннее порога строк; `debt-marker` — число меток `TODO`/`FIXME`/`HACK`/`XXX`)
+  и сравнивает с хранимым бюджетом `{{NEUTRAL_ROOT}}/debt-budget.json`. Рост сверх бюджета
+  блокирует гейт при `--strict` (код `1`); явный `--write-budget` атомарно записывает бюджет
+  и берёт `min` с текущим, поэтому уровень может **только снижаться**. Код `0` — advisory,
+  `2` — ошибка аргументов/окружения; цель `make debt REPO=...`. Покрытие —
+  `tests/test_round12_debt.py`.
+- **Линт канонической документации** (D-k38): read-only инструмент
+  `template/tools/docs-lint.py` линтует Markdown нейтрального корня по четырём правилам —
+  `broken-link` (локальная ссылка не разрешается), `unrendered-token` (имя из контракта
+  `TOKENS` осталось не отрендеренным), `unknown-token` и `malformed-token` (одиночный `{{`).
+  Ссылки резолвятся от каталога файла; строки в fence-блоках не сканируются на ссылки, токены
+  — сканируются везде. Код `0` — advisory, `1` — при `--strict` и находках, `2` — ошибка
+  аргументов/окружения; цель `make docs-lint REPO=...`. Покрытие —
+  `tests/test_round13_docs_lint.py`.
+- **Классификация риска ревью** (D-k39): read-only инструмент
+  `template/tools/review-risk.py` раскладывает изменённые файлы по уровням
+  `low`/`medium`/`high`/`critical` (таксономия «последствия · охват · восстановление ·
+  неопределённость · полномочия») по 13 path-правилам и 3 content-правилам (по добавленным
+  строкам диффа). Уровень файла — максимум по сработавшим сигналам, размер диффа риск не
+  определяет. Набор изменений берётся из `git diff --name-status -M BASE` (или явных
+  `--path`). Код `0` — advisory, `1` — при `--strict` и достижении порога `--fail-on`,
+  `2` — ошибка аргументов/окружения; цель `make risk REPO=...`. Покрытие —
+  `tests/test_round14_risk.py`.
+- **Golden/differential-фикстуры портируемости хостов** (D-k40): эталонная раскладка
+  каждого хоста реестра (`tests/fixtures/host-layout.json`, схема `ai-sdlc.host-layout.v1`)
+  и матрица эквивалентности (`tests/fixtures/host-equivalence.json`, схема
+  `ai-sdlc.host-equivalence.v1`). Differential-инварианты: канонический набор управляемых
+  артефактов одинаков по составу у всех хостов, а `rules/` лежит в нейтральном корне тогда
+  и только тогда, когда `HOST_RULES_DIR` — подкаталог `HOST_NEUTRAL_ROOT`. Обновление —
+  `AI_SDLC_UPDATE_FIXTURES=1 … -p 'test_round15_*.py'`. Покрытие —
+  `tests/test_round15_hosts_golden.py`.
+- **Индекс скиллов** (D-k41): read-only инструмент `template/tools/skill-index.py` выводит
+  каталог скиллов из файловой системы (скилл — каталог с `SKILL.md`) и выдаёт
+  advisory-рекомендации `KEEP`/`REVIEW`/`MERGE_CANDIDATE`/`REMOVE_CANDIDATE` по фиксированному
+  списку правил (frontmatter/описание, oversized, внешний без лицензии, дубликаты, заглушка).
+  Код `0` — advisory, `1` — при `--strict` и не-`KEEP` рекомендации, `2` — ошибка аргументов/
+  окружения; цель `make skills REPO=...`. Покрытие — `tests/test_round16_skills.py`.
+- **Single-call сборка контекста** (D-k42): read-only инструмент
+  `template/tools/context-pack.py` собирает явно заданные источники в один блок по scope
+  (`trivial`/`small`/`standard`/`complex`/`debug`/`onboard`) с фиксированным порядком
+  плоскостей `knowledge`/`execution`/`verification`, маркерами `ai-sdlc-context` и строкой
+  фиксации `context: scope=…, sources=[…], graph=on|off`. Плоскость вне scope и неполный
+  scope отклоняются, превышение лимита (262 144 байт) — `CONTEXT_TOO_LARGE` (текст не
+  усекается). Коды `0`/`1`/`2`/`3`/`4` (по образцу локус-ADR-012); цель
+  `make context REPO=... SCOPE=...`. Покрытие — `tests/test_round17_context.py`.
 
 ### Changed
 

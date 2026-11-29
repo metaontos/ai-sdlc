@@ -86,8 +86,8 @@ CHECKLIST.md         критерии приёмки установки на р�
 DECISIONS.md         baseline-решения ядра
 CHANGELOG.md         история изменений kit (Keep a Changelog / SemVer)
 bootstrap.sh         идемпотентное применение контура
-Makefile             обёртки: help / bootstrap / dry-run / verify / audit / lint / test
-tests/               регрессионные тесты на stdlib и временных репозиториях
+Makefile             обёртки: help / bootstrap / dry-run / verify / audit / drift / debt / docs-lint / risk / skills / context / lint / test
+tests/               регрессионные тесты на stdlib и временных репозиториях (+ golden-фикстуры раскладок хостов в tests/fixtures/)
 template/
   agents-sdlc-block.md   managed-блок для AGENTS.md
   rules/sdlc-core.md     alwaysApply-правило
@@ -99,6 +99,12 @@ template/
   metrics/               метрики SDD (trace completeness, gate pass rate, churn)
   tools/sdd_audit.py     read-only аудит трассируемости и метрик
   tools/web-legacy-scan.py  read-only скан legacy-практик веб-стека
+  tools/toolkit-drift.py read-only проверка дрейфа управляемого контента
+  tools/debt-ratchet.py  read-only ratchet структурного долга (бюджет oversized/меток)
+  tools/docs-lint.py     read-only линт документации (битые ссылки и токены)
+  tools/review-risk.py   read-only классификация риска изменений (маршрут ревью)
+  tools/skill-index.py   read-only индекс скиллов (advisory-рекомендации KEEP/REVIEW/…)
+  tools/context-pack.py  read-only single-call сборка контекста под scope
   playbooks/*.md         команды test/lint/build по стекам (в т.ч. web.md)
   agents/egm-*.md        персоны Goldfish-ревью (read-only)
   skill/egm-review/SKILL.md    skill Goldfish-ревью (design gate)
@@ -128,8 +134,15 @@ docs/reference/        внешние референс-материалы (оц�
 <repo>/.trae/ai-sdlc/context/*.md     компиляция контекста роли
 <repo>/.trae/ai-sdlc/metrics/*.md     метрики SDD
 <repo>/.trae/ai-sdlc/hosts/           README и снимок реестра hosts.conf
+<repo>/.trae/ai-sdlc/manifest.json  реестр управляемых артефактов (SHA-256) для drift-проверки
 <repo>/.trae/ai-sdlc/tools/sdd_audit.py  read-only аудит трассируемости/метрик
 <repo>/.trae/ai-sdlc/tools/web-legacy-scan.py  read-only скан legacy-практик веб-стека
+<repo>/.trae/ai-sdlc/tools/toolkit-drift.py  read-only проверка дрейфа управляемого контента
+<repo>/.trae/ai-sdlc/tools/debt-ratchet.py  read-only ratchet структурного долга
+<repo>/.trae/ai-sdlc/tools/docs-lint.py  read-only линт канонической документации
+<repo>/.trae/ai-sdlc/tools/review-risk.py  read-only классификация риска изменений
+<repo>/.trae/ai-sdlc/tools/skill-index.py  read-only индекс скиллов (advisory)
+<repo>/.trae/ai-sdlc/tools/context-pack.py  read-only single-call сборка контекста
 <repo>/.trae/skills/egm-review/SKILL.md  skill Goldfish-ревью
 <repo>/.gitignore                     строка .sdlc-backup-*/
 <repo>/.sdlc-backup-A/                бэкап затронутых файлов (состояние A)

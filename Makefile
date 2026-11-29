@@ -39,6 +39,31 @@ audit: ## Аудит трассируемости/метрик SDD: make audit R
 	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
 	python3 template/tools/sdd_audit.py --repo "$(REPO)" --trace --metrics
 
+drift: ## Дрейф управляемого контента против манифеста: make drift REPO=/abs/path
+	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
+	python3 template/tools/toolkit-drift.py --repo "$(REPO)" --strict
+
+debt: ## Ratchet структурного долга (oversized-файлы + метки): make debt REPO=/abs/path
+	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
+	python3 template/tools/debt-ratchet.py --repo "$(REPO)" --strict
+
+docs-lint: ## Линт канонической документации (ссылки и токены): make docs-lint REPO=/abs/path
+	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
+	python3 template/tools/docs-lint.py --repo "$(REPO)" --strict
+
+risk: ## Классификация риска изменений (маршрут ревью): make risk REPO=/abs/path
+	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
+	python3 template/tools/review-risk.py --repo "$(REPO)" --strict
+
+skills: ## Индекс скиллов и рекомендации (advisory): make skills REPO=/abs/path
+	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
+	python3 template/tools/skill-index.py --repo "$(REPO)" --strict
+
+context: ## Сборка контекста под scope: make context REPO=/abs/path SCOPE=standard ARGS="--execution src/x.py …"
+	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
+	@test -n "$(SCOPE)" || { echo "Укажи SCOPE=trivial|small|standard|complex|debug|onboard"; exit 1; }
+	python3 template/tools/context-pack.py --repo "$(REPO)" --scope "$(SCOPE)" $(ARGS)
+
 lint: ## Проверить bootstrap.sh через shellcheck (если установлен)
 	@if command -v shellcheck >/dev/null 2>&1; then \
 		shellcheck bootstrap.sh && echo "OK: shellcheck"; \
@@ -49,4 +74,4 @@ lint: ## Проверить bootstrap.sh через shellcheck (если уст�
 test: ## Регрессионные тесты установщика и аудитора (stdlib, временные репозитории)
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
 
-.PHONY: help bootstrap dry-run verify audit lint test
+.PHONY: help bootstrap dry-run verify audit drift debt docs-lint risk skills context lint test
