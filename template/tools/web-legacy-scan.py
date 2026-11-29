@@ -122,17 +122,23 @@ def resolve_paths(repo: pathlib.Path, repo_arg: pathlib.Path, explicit):
         # Симлинк на любом компоненте после корня не разворачивается — единая политика
         # с обходом дерева. Сверяем и с реальным корнем, и с алиасом `--repo`: иначе
         # абсолютный `--path` мимо лексического дерева пропускал проверку.
+        matched = False
         for base in (repo_arg, repo):
             try:
                 relative = candidate.relative_to(base)
             except ValueError:
                 continue
+            matched = True
             current = base
             for part in relative.parts:
                 current = current / part
                 if current.is_symlink():
                     raise ValueError(f"Путь скана — симлинк (не разворачивается): {current}")
             break
+        # Путь не под объявленным корнем (напр. `--path <внешний-симлинк-каталог>/f.js`)
+        # мог бы попасть в репозиторий только через симлинк-компонент — не разворачиваем.
+        if not matched:
+            raise ValueError(f"Путь скана — симлинк или вне репозитория: {candidate}")
         # Сам путь (внешний или абсолютный) тоже может быть симлинком в репозиторий.
         if candidate.is_symlink():
             raise ValueError(f"Путь скана — симлинк (не разворачивается): {candidate}")

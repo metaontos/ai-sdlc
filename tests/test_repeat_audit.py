@@ -89,6 +89,32 @@ class InstallationAuditTests(TemporaryRepoTest):
                 self.assertEqual(log.read_text().splitlines(),
                                  ["install", "--platform", host, "--project"])
 
+    def test_graphify_installs_for_second_host_in_shared_repo(self):
+        # D02: footprint одного хоста не должен глушить установку для другого хоста.
+        log = self.base / "graphify-args"
+        self.env["GRAPHIFY_TEST_LOG"] = str(log)
+        self.executable(self.bin / "graphify", textwrap.dedent("""\
+            #!/bin/sh
+            printf "%s\\n" "$@" > "$GRAPHIFY_TEST_LOG"
+            platform=""
+            prev=""
+            for arg in "$@"; do
+                [ "$prev" = "--platform" ] && platform="$arg"
+                prev="$arg"
+            done
+            case "$platform" in
+                codex) mkdir -p .codex/skills/graphify ;;
+                trae) mkdir -p .trae/skills/graphify ;;
+            esac
+            """))
+        self.assertEqual(self.bootstrap("--host", "codex", "--profile", "algoinsight").returncode, 0)
+        self.assertTrue((self.repo / ".codex/skills/graphify").is_dir())
+        # Второй хост в тот же репозиторий: guard не должен видеть чужой `.codex`-footprint.
+        result = self.bootstrap("--host", "trae", "--profile", "algoinsight")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(log.read_text().splitlines(), ["install", "--platform", "trae", "--project"])
+        self.assertTrue((self.repo / ".trae/skills/graphify").is_dir())
+
 
 class AuditorInputTests(TemporaryRepoTest):
     def cli(self, *args):

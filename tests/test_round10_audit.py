@@ -333,7 +333,7 @@ class MetaParsingTests(TemporaryRepoTest):
     def test_trace_type_in_meta_is_recognized(self):
         (self.repo / "REL.md").write_text(
             "# Meta\ntype: trace\nid: SPEC-9\n## R-001\n"
-            "# Trace links\nmodule.x implements R-001\n", encoding="utf-8")
+            "module.x implements R-001\n", encoding="utf-8")
         documents, edges, _reqs = AUDIT.collect(self.repo, [self.repo])
         self.assertEqual(documents[0]["id"], "SPEC-9")
         self.assertEqual([edge[1] for edge in edges], ["implements"])

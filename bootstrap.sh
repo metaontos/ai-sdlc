@@ -785,9 +785,12 @@ if [[ "$PROFILE_GRAPHIFY" == "1" ]]; then
     # Проверяем целевые артефакты установки, а не текст MCP-конфига: `grep graphify`
     # по конфигу ложно срабатывает, если сам путь репозитория содержит «graphify»,
     # и не видит `.codex/skills/graphify` (там HOST_SKILLS_DIR=.agents/skills).
+    # Хост-специфичные ветки ограничены текущей платформой: иначе установка второго
+    # хоста в тот же репозиторий (codex → trae) ложно «пропускается» из-за чужого
+    # footprint и graphify не ставится для нового хоста.
     if [[ -n "$HOST_SKILLS_REL" && -e "$REPO/$HOST_SKILLS_REL/graphify" ]] \
-       || [[ -e "$REPO/.codex/skills/graphify" ]] \
-       || [[ -e "$REPO/.opencode/plugins/graphify.js" ]] \
+       || [[ "$GRAPHIFY_PLATFORM" == "codex" && -e "$REPO/.codex/skills/graphify" ]] \
+       || [[ "$GRAPHIFY_PLATFORM" == "opencode" && -e "$REPO/.opencode/plugins/graphify.js" ]] \
        || [[ -n "$HOST_MCP_REL" && -f "$REPO/$HOST_MCP_REL.graphify-bak" ]]; then
       graphify_present=1
     fi
