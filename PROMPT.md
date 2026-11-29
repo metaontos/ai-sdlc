@@ -23,6 +23,8 @@ Kit процесса лежит здесь:
 4. Примени контур через bootstrap.sh (сначала --dry-run, покажи план), затем
    инициализируй Archcore (`archcore init`) и верифицируй по CHECKLIST.md.
    Хост по умолчанию — trae; при необходимости укажи `--host <NAME>` (см. template/hosts/).
+   Прочие опциональные флаги: `--profile NAME`, `--doc-root PATH`, `--baseline-target BL`,
+   `--project-name NAME`, `--no-backup` (не сохранять бэкап состояния A).
 
 Ограничения:
 - Не выполняй commit / push / merge / PR / deploy без моего явного разрешения.

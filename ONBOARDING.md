@@ -72,7 +72,7 @@ grep -l "ai-sdlc-toolkit:start" <repo>/<AGENTS_FILE> 2>/dev/null
 Покажи пользователю результат recon и предложи значения параметров:
 
 ```text
-PROJECT_NAME  = basename репо          (или имя от пользователя)
+PROJECT_NAME  = basename репо          (или имя от пользователя; флаг --project-name)
 REPO_PATH     = <repo>
 DOC_ROOT      = docs/spec | docs | <пусто>   (кандидаты адаптера хоста)
 ARCHCORE_BIN  = <вывод command -v archcore>
@@ -80,6 +80,7 @@ BASELINE_TARGET = "Widely available" | "Newly available" | …   (целевой
 HOST          = trae | codex | opencode | pi | claude | gemini | generic   (адаптер раскладки; default trae)
 PROFILE       = <пусто> | algoinsight | …   (набор правил/дефолтов под семейство)
 CI            = нужен ли --with-ci (по умолчанию нет)
+BACKUP        = да | нет   (--no-backup отключает бэкап состояния A в .sdlc-backup-A/; по умолчанию бэкап создаётся)
 ```
 
 **Подожди подтверждения.** Если пользователь не уверен в `DOC_ROOT` — уточни, какая
@@ -110,7 +111,7 @@ CI            = нужен ли --with-ci (по умолчанию нет)
 Покажи план, ничего не записывая:
 
 ```bash
-<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--profile <NAME>] --dry-run
+<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--profile <NAME>] [--project-name NAME] [--no-backup] --dry-run
 ```
 
 Проверь, что печатаемый список файлов соответствует ожиданиям
@@ -126,7 +127,7 @@ CI            = нужен ли --with-ci (по умолчанию нет)
 Примени контур:
 
 ```bash
-<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--profile <NAME>]
+<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--profile <NAME>] [--project-name NAME] [--no-backup]
 ```
 
 Что появится/изменится (детали — D-k4, D-k15): правила в каталоге хоста
@@ -138,7 +139,8 @@ CI            = нужен ли --with-ci (по умолчанию нет)
 `<SKILLS_DIR>/egm-review/SKILL.md`; строка `.sdlc-backup-*/` в `.gitignore`; каталог
 `.sdlc-backup-A/`; в нейтральном корне также `hosts/README.md` и `hosts/hosts.conf`.
 С `--profile` к базовым правилам добавляется контекст профиля. Исходный бэкап
-не перезаписывается; существующий CI-workflow при `--with-ci` сохраняется.
+не перезаписывается (флаг `--no-backup` отключает бэкап состояния A); существующий
+CI-workflow при `--with-ci` сохраняется.
 
 Если нужен workflow-gate в CI — добавь `--with-ci`. Покажи `git status` и объясни, что изменилось.
 
