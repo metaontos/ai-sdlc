@@ -30,6 +30,8 @@ ai-sdlc — это НЕ приложение. Это kit (набор) инжен
 - Ядро host-agnostic и zero-dependency: только python3 stdlib, без внешних
   пакетов, без ключей и без сетевых вызовов в рабочем пути.
 - Инструменты read-only: ничего не пишут и не меняют в целевом репозитории.
+  Единственное исключение (не находка) — явный флаг `debt-ratchet.py --write-budget`,
+  который атомарно создаёт `NEUTRAL_ROOT/debt-budget.json`.
 - Контракт токенов: любой {{TOKEN}} в template/ должен быть объявлен в
   tests/test_round6_audit.py::test_templates_use_only_declared_tokens
   (declared frozenset) — иначе тест падает. Новый токен требует регистрации
@@ -56,7 +58,8 @@ ai-sdlc — это НЕ приложение. Это kit (набор) инжен
    - template/rules/sdlc-core.md, template/rules/sdlc-gates.md;
    - template/spec-package/* (SPEC.tmpl.md, evidence-bundle.md,
      traceability.md, security-checklist.md, observation-loop.md, README.md);
-   - template/tools/sdd_audit.py, template/tools/web-legacy-scan.py;
+   - template/tools/*.py (все восемь read-only: sdd_audit, web-legacy-scan,
+     toolkit-drift, debt-ratchet, docs-lint, review-risk, skill-index, context-pack);
    - template/agents-sdlc-block.md, template/skill/*/SKILL.md;
    - template/hosts/ (README.md, hosts.conf, каждый <host>/host.conf);
    - template/playbooks/*; template/context/compilation.md;

@@ -29,6 +29,13 @@ make -C "$KIT" test                                        # регрессио�
 make -C "$KIT" verify                                      # dry-run → apply → повторный apply → дерево
 make -C "$KIT" lint                                        # shellcheck (иначе пропуск)
 make -C "$KIT" audit REPO="$SANDBOX"                       # read-only трассируемость/метрики
+# Процессные read-only проверки контура (по установленному NEUTRAL_ROOT)
+make -C "$KIT" drift REPO="$SANDBOX"                       # drift против manifest.json
+make -C "$KIT" docs-lint REPO="$SANDBOX"                   # ссылки и токены документации
+make -C "$KIT" debt REPO="$SANDBOX"                        # ratchet структурного долга
+make -C "$KIT" risk REPO="$SANDBOX"                        # маршрут риска изменений (Gate 5)
+make -C "$KIT" skills REPO="$SANDBOX"                      # индекс скиллов (advisory)
+make -C "$KIT" context REPO="$SANDBOX" SCOPE=standard ARGS="--execution src/x.py"
 ```
 
 Флаги `bootstrap.sh`: `--repo PATH` (**обязателен**), `--host NAME`, `--project-name NAME`,
@@ -76,6 +83,8 @@ HOST_MCP_TEMPLATE    шаблон MCP-конфига (путь относите�
 HOST_MCP_MODE        merge-json | write-file | merge-toml | none
 HOST_MCP_JSON_KEY    (merge-json) ключ-контейнер: mcpServers | mcp
 HOST_MCP_JSON_UNION  (merge-json, опц.) ключи-списки для объединения
+HOST_TRIAGE_SKILL    имя процедуры triage (первый шаг); none = встроенная
+HOST_REVIEW_SKILL    имя post-code review (Gate 5); none = встроенная
 HOST_SUBAGENTS       yes | no | verify
 HOST_HOOKS           <фаза/механизм>
 HOST_GRAPHIFY_PLATFORM платформа Graphify (обязательна, если профиль включает установку)
@@ -90,6 +99,7 @@ HOST_GRAPHIFY_PLATFORM платформа Graphify (обязательна, ес
 ```text
 {{PROJECT_NAME}} {{REPO_PATH}} {{ARCHCORE_BIN}} {{DOC_ROOT}} {{BASELINE_TARGET}}
 {{HOST}} {{HOST_STATUS}} {{NEUTRAL_ROOT}} {{RULES_DIR}} {{SKILLS_DIR}}
+{{TRIAGE_SKILL}} {{REVIEW_SKILL}}
 ```
 
 Правила не содержат host-специфичных путей — раскладку задаёт адаптер из `host.conf`.
@@ -197,6 +207,12 @@ template/
   profiles/<NAME>/    профиль: добавочные разделы правил + profile.conf
   tools/sdd_audit.py  read-only трассируемость и метрики
   tools/web-legacy-scan.py  read-only скан legacy-практик веб-стека
+  tools/context-pack.py  сборка контекста под scope (Mandatory workflow п.4)
+  tools/review-risk.py  маршрут/скоринг изменений перед review (Gate 5)
+  tools/toolkit-drift.py  drift управляемого контента против manifest.json
+  tools/docs-lint.py  линт ссылок и токенов документации
+  tools/debt-ratchet.py  ratchet структурного долга
+  tools/skill-index.py  индекс/рекомендации скиллов (advisory)
 ```
 
 Правка процесса — только в `template/`, затем раскатка `bootstrap.sh`; решение ядра —

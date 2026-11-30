@@ -10,10 +10,15 @@
 принятия. Ratchet: рост сверх бюджета блокирует гейт (``--strict`` → код 1), а снижение
 можно «защёлкнуть» явным флагом ``--write-budget``.
 
-Инструмент по умолчанию **read-only** и ничего не пишет. ``--write-budget`` атомарно
-записывает бюджет и может **только снижать** уровень:
+Инструмент по умолчанию **read-only** и ничего не пишет. Единственная запись — явный
+``--write-budget``: он атомарно создаёт ``NEUTRAL_ROOT/debt-budget.json`` (права ``0644``,
+либо права уже существующего файла) и может **только снижать** уровень:
 ``{rule: min(сохранённое, текущее)}``. Поэтому бюджет монотонно не возрастает — поднять
 его выше уже принятого уровня невозможно по конструкции.
+
+Порог ``--max-lines`` по умолчанию берётся из самого бюджета (поле ``max_lines``); явное
+расхождение с бюджетом под ``--strict`` блокирует гейт, а ``--write-budget`` с другим
+порогом отклоняется — иначе смена порога обходила бы ratchet.
 
 Использование:
     python3 debt-ratchet.py --repo /abs/path/to/repo
@@ -33,6 +38,7 @@ import json
 import os
 import pathlib
 import re
+import stat
 import sys
 import tempfile
 
@@ -217,7 +223,9 @@ def write_budget(path: pathlib.Path, payload: dict):
     """Атомарно пишет бюджет; отказ при симлинке/hardlink по пути назначения.
 
     Запись через временный файл рядом с целевым + ``os.replace`` — читатель никогда
-    не видит частично записанный бюджет.
+    не видит частично записанный бюджет. Итоговые права — ``0644`` (а не ``0600`` от
+    ``mkstemp``) либо права уже существующего файла: иначе в git попадал бы приватный
+    режим доступа.
     """
     if path.is_symlink():
         raise ValueError(f"бюджет — симлинк, отказ записи: {path}")
@@ -226,6 +234,9 @@ def write_budget(path: pathlib.Path, payload: dict):
             raise ValueError(f"бюджет — не обычный файл, отказ записи: {path}")
         if path.stat().st_nlink > 1:
             raise ValueError(f"бюджет — hardlink, отказ записи: {path}")
+        mode = stat.S_IMODE(path.stat().st_mode)
+    else:
+        mode = 0o644
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=".debt-budget-", suffix=".tmp")
@@ -233,6 +244,7 @@ def write_budget(path: pathlib.Path, payload: dict):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(text)
+        os.chmod(tmp_path, mode)
         os.replace(tmp_path, path)
     except BaseException:
         try:
@@ -248,10 +260,12 @@ def main(argv):
     parser.add_argument("--repo", required=True, help="абсолютный путь к целевому репозиторию")
     parser.add_argument("--budget", default=None,
                         help="явный путь к debt-budget.json (относительно --repo или абсолютный)")
-    parser.add_argument("--max-lines", type=int, default=DEFAULT_MAX_LINES,
-                        help=f"порог «крупного» файла в строках (по умолчанию {DEFAULT_MAX_LINES})")
+    parser.add_argument("--max-lines", type=int, default=None,
+                        help="порог «крупного» файла в строках "
+                             f"(по умолчанию — из бюджета либо {DEFAULT_MAX_LINES})")
     parser.add_argument("--strict", action="store_true",
-                        help="код 1 при росте долга сверх бюджета (для гейта CI)")
+                        help="код 1 при росте долга сверх бюджета или расхождении порога "
+                             "(для гейта CI)")
     parser.add_argument("--write-budget", action="store_true",
                         help="атомарно записать бюджет (min с сохранённым — только вниз) "
                              "вместо отчёта")
@@ -262,11 +276,26 @@ def main(argv):
         repo = pathlib.Path(args.repo).resolve()
         if not repo.is_dir():
             raise ValueError(f"Каталог {repo} не существует.")
-        if args.max_lines < 1:
+        if args.max_lines is not None and args.max_lines < 1:
             raise ValueError(f"--max-lines должен быть положительным: {args.max_lines}")
         budget_path, budget_exists = resolve_budget(repo, args.budget, allow_new=args.write_budget)
-        current, oversized, marker_files, inconclusive, scanned = scan_tree(repo, args.max_lines)
         budget_info = load_budget(budget_path) if budget_exists else None
+        stored_max_lines = budget_info["max_lines"] if budget_info else None
+        # Порог по умолчанию берётся из бюджета, а не из константы CLI: иначе смена
+        # --max-lines обходила бы ratchet (см. A05).
+        if args.max_lines is not None:
+            max_lines = args.max_lines
+        elif stored_max_lines is not None:
+            max_lines = stored_max_lines
+        else:
+            max_lines = DEFAULT_MAX_LINES
+        threshold_mismatch = (args.max_lines is not None and stored_max_lines is not None
+                              and args.max_lines != stored_max_lines)
+        if args.write_budget and threshold_mismatch:
+            raise ValueError(
+                f"--write-budget отклонён: порог {args.max_lines} не совпадает с бюджетом "
+                f"({stored_max_lines}); запись бюджета с другим порогом запрещена")
+        current, oversized, marker_files, inconclusive, scanned = scan_tree(repo, max_lines)
     except (OSError, ValueError) as exc:
         print(f"Ошибка: {exc}", file=sys.stderr)
         return 2
@@ -278,7 +307,7 @@ def main(argv):
         payload = {
             "schema": SCHEMA,
             "metric": METRIC,
-            "max_lines": args.max_lines,
+            "max_lines": max_lines,
             "budget": values,
             "total": sum(values.values()),
         }
@@ -291,7 +320,7 @@ def main(argv):
             print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
             return 0
         print(f"Бюджет записан: {budget_path.relative_to(repo).as_posix()}")
-        print(f"  порог файла: {args.max_lines} строк")
+        print(f"  порог файла: {max_lines} строк")
         for rule in RULES:
             old = stored.get(rule)
             new = values[rule]
@@ -313,17 +342,14 @@ def main(argv):
         total_budget = sum(effective.values())
         delta = {rule: current[rule] - effective[rule] for rule in RULES}
         delta["total"] = current["total"] - total_budget
-        threshold_mismatch = budget_info["max_lines"] is not None \
-            and budget_info["max_lines"] != args.max_lines
     else:
         total_budget = None
         delta = None
-        threshold_mismatch = False
 
     result = {
         "repo": str(repo),
         "budget_file": budget_path.relative_to(repo).as_posix() if budget_path else None,
-        "max_lines": args.max_lines,
+        "max_lines": max_lines,
         "status": "growth" if growth else ("ok" if budget_present else "no-budget"),
         "scanned": scanned,
         "inconclusive": inconclusive,
@@ -335,14 +361,15 @@ def main(argv):
         "oversized_files": oversized,
         "marker_files": marker_files,
     }
+    failing = args.strict and (growth or threshold_mismatch)
 
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 1 if args.strict and growth else 0
+        return 1 if failing else 0
 
     print(f"Репозиторий: {repo}")
     print(f"Бюджет:      {result['budget_file'] or '<нет>'}")
-    print(f"Порог файла: {args.max_lines} строк; просканировано файлов: {scanned}")
+    print(f"Порог файла: {max_lines} строк; просканировано файлов: {scanned}")
     if inconclusive:
         print(f"inconclusive (не прочитаны): {len(inconclusive)} — {', '.join(inconclusive)}")
 
@@ -361,7 +388,7 @@ def main(argv):
         print(f"{'итого':<16} {current['total']:>5}")
 
     if oversized:
-        print(f"\nКрупные файлы (>{args.max_lines} строк, {len(oversized)}):")
+        print(f"\nКрупные файлы (>{max_lines} строк, {len(oversized)}):")
         for item in oversized[:10]:
             print(f"  {item['lines']:>6}  {item['path']}")
         if len(oversized) > 10:
@@ -374,8 +401,8 @@ def main(argv):
             print(f"  … ещё {len(marker_files) - 10}")
 
     if threshold_mismatch:
-        print(f"\nВнимание: бюджет снят при --max-lines {budget_info['max_lines']}, "
-              f"сейчас {args.max_lines} — сравнение по порогу некорректно.")
+        print(f"\nВнимание: бюджет снят при --max-lines {stored_max_lines}, "
+              f"сейчас {max_lines} — сравнение по порогу некорректно.")
 
     print()
     if not budget_present:
@@ -387,11 +414,17 @@ def main(argv):
             print("Рост обнаружен: --strict вернул код 1.")
         else:
             print("Advisory: рост не блокирует — для гейта запусти с --strict.")
+    elif threshold_mismatch:
+        print(f"Порог {max_lines} расходится с бюджетом ({stored_max_lines}).")
+        if args.strict:
+            print("Расхождение порога: --strict вернул код 1.")
+        else:
+            print("Advisory: расхождение не блокирует — для гейта запусти с --strict.")
     else:
         print("Роста нет — долг в пределах бюджета.")
         if delta["total"] < 0:
             print("Можно защёлкнуть бюджет: python3 debt-ratchet.py --repo . --write-budget")
-    return 1 if args.strict and growth else 0
+    return 1 if failing else 0
 
 
 if __name__ == "__main__":

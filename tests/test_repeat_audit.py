@@ -260,6 +260,15 @@ class DocumentationAuditTests(TemporaryRepoTest):
         course = (KIT / "docs/course/01-install/README.md").read_text()
         self.assertNotIn("он не перезаписывает пользовательские правки", " ".join(course.split()))
 
+    def test_mcp_activation_is_host_specific_in_runbook(self):
+        onboarding = (KIT / "ONBOARDING.md").read_text()
+        self.assertIn("enableAllProjectMcpServers", onboarding)
+        self.assertIn("opencode", onboarding)
+        self.assertIn("service stop", onboarding)
+        checklist = (KIT / "CHECKLIST.md").read_text()
+        self.assertIn("enableAllProjectMcpServers", checklist)
+        self.assertIn("фоновый сервис", checklist)
+
     def test_managed_skill_exception_is_explicit_at_every_entrypoint(self):
         for name in ("README.md", "ONBOARDING.md", "CHECKLIST.md", "PROMPT.md",
                      "template/skill/ai-sdlc-bootstrap/SKILL.md",

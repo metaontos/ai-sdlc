@@ -7,6 +7,10 @@
   --trace    : документы, требования, связи, orphan-требования/документы, trace completeness
   --metrics  : сводка по статусам/lifecycle + число коммитов документации
 
+Авто-корни: `.archcore`, `docs/spec`, `docs` (существующие) плюс `doc_root` из
+`NEUTRAL_ROOT/manifest.json` — адаптер хоста может задать нестандартный DOC_ROOT
+(`.trae/specs`, `documentation`). Явный `--docs-root` (можно несколько) отменяет авто-детект.
+
 Инструмент ничего не пишет и не меняет; читает документированные TRACE-секции.
 Граф Archcore напрямую не запрашивается.
 
@@ -65,6 +69,10 @@ META_STRICT_KEYS = frozenset({"id", "status", "lifecycle", "type"})
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 DEFAULT_ROOTS = (".archcore", "docs/spec", "docs")
+# Манифест установки: его `doc_root` добавляется авто-корнем, когда `--docs-root` не задан
+# (адаптер хоста может выбрать нестандартный DOC_ROOT, которого нет в DEFAULT_ROOTS).
+NEUTRAL_MANIFESTS = (".trae/ai-sdlc/manifest.json", ".ai-sdlc/manifest.json")
+MANIFEST_DOC_ROOT_KEY = "doc_root"
 
 
 def frontmatter_value(value: str) -> str:
@@ -399,12 +407,39 @@ def metrics_report(repo: pathlib.Path, documents, roots: list[pathlib.Path]):
     }
 
 
+def manifest_doc_root(repo: pathlib.Path):
+    """DOC_ROOT из ``NEUTRAL_ROOT/manifest.json`` (или ``None``).
+
+    Адаптер хоста может задать нестандартный DOC_ROOT (например, ``.trae/specs``), которого
+    нет в ``DEFAULT_ROOTS``; манифест установки хранит его, чтобы авто-детект не отвечал
+    ложным «требований нет». Битый/отсутствующий манифест молча игнорируется.
+    """
+    for relative in NEUTRAL_MANIFESTS:
+        manifest = repo / relative
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        value = data.get(MANIFEST_DOC_ROOT_KEY)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 def resolve_roots(repo: pathlib.Path, explicit):
     repo = repo.resolve()
-    candidates = ([pathlib.Path(p) if pathlib.Path(p).is_absolute() else repo / p
-                   for p in explicit] if explicit else
-                  [repo / d for d in DEFAULT_ROOTS
-                   if (repo / d).exists() or (repo / d).is_symlink()])
+    if explicit:
+        candidates = [pathlib.Path(p) if pathlib.Path(p).is_absolute() else repo / p
+                      for p in explicit]
+    else:
+        candidates = []
+        detected = manifest_doc_root(repo)
+        if detected and (repo / detected).is_dir():
+            candidates.append(repo / detected)
+        candidates.extend(repo / d for d in DEFAULT_ROOTS
+                          if (repo / d).exists() or (repo / d).is_symlink())
     roots = []
     for candidate in candidates:
         root = candidate.resolve()

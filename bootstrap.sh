@@ -32,10 +32,16 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEMPLATE_DIR="$SCRIPT_DIR/template"
+# Версия и коммит kit фиксируются в <NEUTRAL_ROOT>/manifest.json целевого репозитория,
+# чтобы потребитель мог сопоставить установленный контур с версией kit (drift/аудит).
+KIT_VERSION="$(cat "$SCRIPT_DIR/VERSION" 2>/dev/null || true)"
+KIT_VERSION="${KIT_VERSION:-unknown}"
+KIT_COMMIT="$(git -C "$SCRIPT_DIR" rev-parse --short HEAD 2>/dev/null || true)"
 
 REPO=""
 HOST="trae"
 PROJECT_NAME=""
+PROJECT_NAME_EXPLICIT=0
 DOC_ROOT=""
 BASELINE_TARGET=""
 PROFILE=""
@@ -71,7 +77,7 @@ while [[ $# -gt 0 ]]; do
       case "$1" in
         --repo)            REPO="$2" ;;
         --host)            HOST="$2" ;;
-        --project-name)    PROJECT_NAME="$2" ;;
+        --project-name)    PROJECT_NAME="$2"; PROJECT_NAME_EXPLICIT=1 ;;
         --doc-root)        DOC_ROOT="$2" ;;
         --baseline-target) BASELINE_TARGET="$2" ;;
         --profile)         PROFILE="$2" ;;
@@ -147,11 +153,12 @@ if [[ -n "$PROFILE" ]]; then
   done < "$PROFILE_DIR/profile.conf"
 fi
 
+# Платформа Graphify нужна только при RUN_GRAPHIFY_INSTALL=1. Пустой HOST_GRAPHIFY_PLATFORM
+# (например, у generic) не блокирует установку: git-независимый процесс не отменяется
+# отсутствием graphify — ниже печатается предупреждение и шаг пропускается.
 GRAPHIFY_PLATFORM=""
 if [[ "$PROFILE_GRAPHIFY" == "1" ]]; then
   GRAPHIFY_PLATFORM="$(sed -n 's/^HOST_GRAPHIFY_PLATFORM=//p' "$HOST_DIR/host.conf")"
-  [[ -n "$GRAPHIFY_PLATFORM" ]] \
-    || { echo "Ошибка: хост $HOST не задаёт HOST_GRAPHIFY_PLATFORM для профиля $PROFILE." >&2; exit 1; }
 fi
 
 [[ -d "$REPO" ]] || { echo "Ошибка: каталог $REPO не существует." >&2; exit 1; }
@@ -185,7 +192,8 @@ echo ""
 
 # --- Мутации: python3 (кроссплатформенно, идемпотентно) ---
 python3 - "$REPO" "$TEMPLATE_DIR" "$ARCHCORE_BIN" "$PROJECT_NAME" "$DOC_ROOT" \
-         "$BASELINE_TARGET" "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" "$PROFILE_DIR" "$HOST_DIR" <<'PY'
+         "$BASELINE_TARGET" "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" "$PROFILE_DIR" "$HOST_DIR" \
+         "$PROJECT_NAME_EXPLICIT" "$KIT_VERSION" "$KIT_COMMIT" <<'PY'
 """Применяет шаблоны kit ai-sdlc к целевому репозиторию (идемпотентно)."""
 
 import copy
@@ -198,8 +206,9 @@ import stat
 import sys
 
 # Валидация TOML-конфигов хоста (merge-toml). Стандартный `tomllib` доступен с
-# Python 3.11; на более старых версиях пробуем backport `tomli`, а при его
-# отсутствии деградируем — слияние и защитные проверки всё равно работают.
+# Python 3.11; на более старых версиях пробуем опциональный backport `tomli`, а при
+# его отсутствии деградируем — слияние и защитные проверки всё равно работают,
+# но об отключённой TOML-валидации печатается предупреждение (нужен merge-toml).
 try:
     import tomllib
 except ModuleNotFoundError:  # Python < 3.11
@@ -220,7 +229,12 @@ except ModuleNotFoundError:  # Python < 3.11
     no_backup_raw,
     profile_dir_raw,
     host_dir_raw,
-) = sys.argv[1:12]
+    project_name_explicit_raw,
+    kit_version,
+    kit_commit,
+) = sys.argv[1:15]
+
+project_name_explicit = project_name_explicit_raw == "1"
 
 repo = pathlib.Path(repo_raw).resolve()
 template = pathlib.Path(template_raw).resolve()
@@ -260,6 +274,12 @@ mcp_tmpl_rel = host.get("HOST_MCP_TEMPLATE", "").strip()
 mcp_key = host.get("HOST_MCP_JSON_KEY", "mcpServers")
 mcp_union = [x.strip() for x in host.get("HOST_MCP_JSON_UNION", "").split(",") if x.strip()]
 
+# Fail-first не сработал, но валидация TOML недоступна: предупреждаем, что защита
+# от битого TOML-конфига хоста (merge-toml) отключена. Не отказ — слияние работает.
+if mcp_mode == "merge-toml" and tomllib is None:
+    print("Внимание: tomllib недоступен (Python < 3.11 без `tomli`) — "
+          "валидация TOML-конфига хоста (merge-toml) пропущена.")
+
 # Fail-first: шаблон MCP-конфига обязателен при mcp_mode != none и проверяется
 # до любых записей в целевой репозиторий. Путь задаётся в host.conf относительно template/.
 mcp_tmpl_path = (template / mcp_tmpl_rel) if mcp_tmpl_rel else None
@@ -295,16 +315,25 @@ if with_ci and not ci_tmpl.is_file():
     raise SystemExit(f"Ошибка: нет шаблона CI-workflow {ci_tmpl} (--with-ci)")
 
 
-def validate_token_value(flag: str, value: str) -> None:
+def validate_token_value(flag: str, value: str, auto: bool = False) -> None:
     """Отклоняет значения, ломающие генерируемый Markdown, до любых записей.
 
     Помимо C0/DEL отвергаются C1 и Unicode-разделители строк (`\\u2028`/`\\u2029`),
     которыми YAML/Markdown могут разбить или подделать шапку, а также HTML-комментарии
     (`<!--`/`-->`) — иначе значение подделывает managed-маркеры `AGENTS.md`.
+
+    `auto=True` — значение получено не от пользователя, а авто-детектом (basename
+    репозитория): сообщение об ошибке не должно винить флаг, который не передавали.
     """
     if any(ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F or ch in "\u2028\u2029"
            for ch in value) or "`" in value or "{{" in value or "}}" in value \
             or "<!--" in value or "-->" in value:
+        if auto:
+            raise SystemExit(
+                f"Ошибка: имя каталога репозитория недопустимо как PROJECT_NAME "
+                f"(control-символы, backtick, HTML-комментарий или шаблонные скобки): "
+                f"{value!r}; задай --project-name явно."
+            )
         raise SystemExit(
             f"Ошибка: недопустимое значение {flag} (control-символы, backtick, "
             f"HTML-комментарий или шаблонные скобки): {value!r}"
@@ -312,15 +341,27 @@ def validate_token_value(flag: str, value: str) -> None:
 
 
 def validate_doc_root(value: str) -> None:
-    """DOC_ROOT попадает в генерируемые правила: путь должен быть относительным."""
+    """DOC_ROOT попадает в генерируемые правила: путь должен быть относительным.
+
+    Обратные слэши (Windows-разделитель) отклоняются — в токенах и `--doc-root`
+    это не путь внутри POSIX-репозитория. Несуществующий каталог не блокирует
+    установку (правила рендерятся), но даёт предупреждение.
+    """
     pure = pathlib.PurePath(value)
     if pure.is_absolute() or ".." in pure.parts:
         raise SystemExit(
             f"Ошибка: --doc-root должен быть относительным путём внутри репозитория: {value!r}"
         )
+    if "\\" in value:
+        raise SystemExit(
+            f"Ошибка: --doc-root не должен содержать обратные слэши (Windows-разделитель): {value!r}"
+        )
+    if not (repo / value).is_dir():
+        print(f"Внимание: каталог --doc-root {value!r} не существует в репозитории — "
+              f"правила всё равно рендерятся, но locus может быть некорректен.")
 
 
-validate_token_value("--project-name", project_name)
+validate_token_value("--project-name", project_name, auto=not project_name_explicit)
 if doc_root:
     validate_token_value("--doc-root", doc_root)
     validate_doc_root(doc_root)
@@ -340,8 +381,10 @@ TOKENS = {
     "REPO_PATH": str(repo),
     "ARCHCORE_BIN": archcore_bin,
     # Значение — чистый путь: markdown-обрамление добавляют шаблоны-проза (rules/agents),
-    # а YAML-front-matter (`locus`) получает путь без backticks.
-    "DOC_ROOT": doc_root if doc_root else "Документация проекта",
+    # а YAML-front-matter (`locus`) получает путь без backticks. При пустом DOC_ROOT
+    # подставляется `<не задан>` — это не путь, а явный маркер «укажи --doc-root»
+    # (иначе в `locus:` попадала прозаическая строка, непригодная для --doc-root).
+    "DOC_ROOT": doc_root if doc_root else "<не задан>",
     # Целевой Baseline MWG: значение подставляет потребитель; иначе — дефолт набора MWG.
     "BASELINE_TARGET": baseline_target if baseline_target else "Widely available",
     "HOST": host_name,
@@ -349,6 +392,10 @@ TOKENS = {
     "NEUTRAL_ROOT": neutral_root,
     "RULES_DIR": rules_rel,
     "SKILLS_DIR": skills_rel,
+    # Процессные точки привязки адаптера: имя процедуры triage (первый шаг Mandatory
+    # workflow) и post-code review (Gate 5); `none` — встроенная процедура правил.
+    "TRIAGE_SKILL": host.get("HOST_TRIAGE_SKILL", "none"),
+    "REVIEW_SKILL": host.get("HOST_REVIEW_SKILL", "none"),
 }
 
 START = "<!-- ai-sdlc-toolkit:start -->"
@@ -768,17 +815,55 @@ if with_ci:
 # фактически установленным содержимым, а не повторный рендер шаблонов, поэтому
 # смена DOC_ROOT/окружения не вызывает ложного дрейфа. Ключи сортируются для
 # детерминизма; сам манифест в свой список артефактов не входит.
+#
+# Несколько хостов с общим нейтральным корнем (codex/opencode/pi/gemini/generic →
+# `.ai-sdlc`) СЛИВАЮТСЯ по ключу host: артефакты других хостов сохраняются (иначе
+# apply второго хоста терял бы их из реестра и drift не видел подмену AGENTS.md
+# или `.agents/skills/…`). Артефакты помечаются полем `host`; при совпадении пути
+# приоритет за текущим хостом.
 manifest_path = neutral / "manifest.json"
 validate_output(manifest_path)
+existing_manifest = None
+if manifest_path.is_file():
+    try:
+        loaded = json.loads(read_text_checked(manifest_path))
+        if isinstance(loaded, dict):
+            existing_manifest = loaded
+    except (OSError, ValueError):
+        existing_manifest = None
+
+prior_artifacts = []
+extra_hosts = []
+if existing_manifest:
+    old_host = existing_manifest.get("host")
+    for entry in existing_manifest.get("artifacts", []):
+        if isinstance(entry, dict):
+            entry_host = entry.get("host", old_host)
+            if entry_host != host_name:
+                prior_artifacts.append(entry)
+    extra_hosts = [h for h in existing_manifest.get("hosts", []) if isinstance(h, str)]
+    if isinstance(old_host, str) and old_host != host_name:
+        extra_hosts.append(old_host)
+
+# Дедупликация по пути: артефакты текущего хоста приоритетнее (общий контент
+# разных хостов совпадает, а AGENTS.md/GEMINI.md и каталоги skills — уникальны).
+merged = {entry["path"]: entry for entry in prior_artifacts
+          if isinstance(entry.get("path"), str)}
+for entry in managed_artifacts:
+    merged[entry["path"]] = {**entry, "host": host_name}
+
 manifest = {
-    "schema": 1,
+    "schema": 2,
     "kit": "ai-sdlc",
+    "kit_version": kit_version,
+    "kit_commit": kit_commit or None,
     "host": host_name,
     "host_status": host_status,
+    "hosts": sorted(set(extra_hosts) | {host_name}),
     "profile": profile_dir.name if profile_dir else None,
     "doc_root": doc_root or None,
     "neutral_root": neutral_root,
-    "artifacts": sorted(managed_artifacts, key=lambda item: item["path"]),
+    "artifacts": sorted(merged.values(), key=lambda item: item["path"]),
 }
 manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 report(write_text(manifest_path, manifest_text), manifest_path)
@@ -822,7 +907,9 @@ PY
 
 # --- Профиль: авто-установка graphify (RUN_GRAPHIFY_INSTALL=1) ---------------
 if [[ "$PROFILE_GRAPHIFY" == "1" ]]; then
-  if command -v graphify >/dev/null 2>&1; then
+  if [[ -z "$GRAPHIFY_PLATFORM" ]]; then
+    echo "Внимание: хост $HOST не задаёт HOST_GRAPHIFY_PLATFORM — шаг graphify пропущен (профиль $PROFILE)."
+  elif command -v graphify >/dev/null 2>&1; then
     # `graphify install` не идемпотентен по git: он переписывает целевой конфиг
     # хоста и создаёт `<config>.graphify-bak`. Повторный запуск ломает чистоту
     # дерева, поэтому пропускаем установку, если footprint graphify уже есть.

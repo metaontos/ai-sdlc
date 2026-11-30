@@ -44,9 +44,17 @@ HOST_MCP_TEMPLATE    шаблон MCP-конфига (путь относите�
 HOST_MCP_MODE        merge-json | write-file | merge-toml | none
 HOST_MCP_JSON_KEY    (merge-json) ключ-контейнер серверов: mcpServers | mcp
 HOST_MCP_JSON_UNION  (merge-json, опц.) ключи-списки для объединения: instructions
+HOST_TRIAGE_SKILL    имя процедуры triage (первый шаг Mandatory workflow); none = встроенная
+HOST_REVIEW_SKILL    имя post-code review процедуры (Gate 5); none = встроенная
 HOST_SUBAGENTS       yes | no | verify
 HOST_HOOKS           <фаза/механизм>
 ```
+
+`HOST_TRIAGE_SKILL`/`HOST_REVIEW_SKILL` — это **процессные точки привязки**: имя процедуры,
+которую агент загружает на соответствующем шаге. Значение подставляется в правила токенами
+`{{TRIAGE_SKILL}}`/`{{REVIEW_SKILL}}`; при `none` действует встроенная процедура правил
+(Mandatory workflow в `sdlc-core.md` / review gate в `sdlc-gates.md`). Ядро не содержит
+host-специфичных имён процедур.
 
 `HOST_RULE_FRONTMATTER` задаёт, как слой адаптера нормализует YAML-шапку файлов правил:
 `trae` — оставить как есть (`alwaysApply`/`globs`); `claude` — `globs` → `paths`,
@@ -94,3 +102,8 @@ TRAE-совместимую шапку, а хост-нейтральные хо�
 5. Пометь `HOST_STATUS=verify`, пока раскладка не проверена на живом хосте.
 6. Если профиль запрашивает Graphify, укажи поддерживаемую `HOST_GRAPHIFY_PLATFORM`
    и проверь, что `--project` устанавливает конфигурацию именно выбранного хоста.
+7. Регенерируй golden-фикстуры и проверь дифф:
+   `AI_SDLC_UPDATE_FIXTURES=1 python3 -m unittest discover -s tests -p 'test_round15_*.py'`,
+   затем `git diff tests/fixtures/` — должны измениться только ожидаемые раскладки.
+   Без регенерации `make test` падает: `test_fixture_contains_every_registry_host` требует
+   совпадения состава хостов в фикстуре и реестре.

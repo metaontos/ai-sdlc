@@ -100,7 +100,7 @@ template/
   tools/sdd_audit.py     read-only аудит трассируемости и метрик
   tools/web-legacy-scan.py  read-only скан legacy-практик веб-стека
   tools/toolkit-drift.py read-only проверка дрейфа управляемого контента
-  tools/debt-ratchet.py  read-only ratchet структурного долга (бюджет oversized/меток)
+  tools/debt-ratchet.py  ratchet долга (read-only; бюджет — только по --write-budget)
   tools/docs-lint.py     read-only линт документации (битые ссылки и токены)
   tools/review-risk.py   read-only классификация риска изменений (маршрут ревью)
   tools/skill-index.py   read-only индекс скиллов (advisory-рекомендации KEEP/REVIEW/…)
@@ -138,7 +138,7 @@ docs/reference/        внешние референс-материалы (оц�
 <repo>/.trae/ai-sdlc/tools/sdd_audit.py  read-only аудит трассируемости/метрик
 <repo>/.trae/ai-sdlc/tools/web-legacy-scan.py  read-only скан legacy-практик веб-стека
 <repo>/.trae/ai-sdlc/tools/toolkit-drift.py  read-only проверка дрейфа управляемого контента
-<repo>/.trae/ai-sdlc/tools/debt-ratchet.py  read-only ratchet структурного долга
+<repo>/.trae/ai-sdlc/tools/debt-ratchet.py  ratchet долга (read-only, бюджет — только по --write-budget)
 <repo>/.trae/ai-sdlc/tools/docs-lint.py  read-only линт канонической документации
 <repo>/.trae/ai-sdlc/tools/review-risk.py  read-only классификация риска изменений
 <repo>/.trae/ai-sdlc/tools/skill-index.py  read-only индекс скиллов (advisory)

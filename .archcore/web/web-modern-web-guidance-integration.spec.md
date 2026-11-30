@@ -37,26 +37,54 @@ Out of scope: реализация и каталог самих MWG-рекоме
 
 # Normative Behavior
 
-1. Kit MUST направлять web-задачи через playbook `web.md`.
-2. WHEN web-задача запрашивает guidance, kit MUST передавать запрос каноническому источнику MWG.
-3. Kit MUST резолвить токен `{{BASELINE_TARGET}}` в целевой Baseline проекта.
-4. WHEN `{{BASELINE_TARGET}}` не задан, kit MUST применять Baseline по умолчанию текущего набора MWG.
-5. Kit MUST поставлять advisory-инструмент `web-legacy-scan` со списком legacy-признаков.
-6. Kit SHOULD привязывать целевой Baseline к корневому файлу инструкций для контекста агентов.
-7. Kit MAY добавлять опциональное правило web-платформы поверх playbook.
+## R-001
+
+Kit MUST направлять web-задачи через playbook `web.md`.
+
+## R-002
+
+WHEN web-задача запрашивает guidance, kit MUST передавать запрос каноническому источнику MWG.
+
+## R-003
+
+Kit MUST резолвить токен `{{BASELINE_TARGET}}` в целевой Baseline проекта.
+
+## R-004
+
+WHEN `{{BASELINE_TARGET}}` не задан, kit MUST применять Baseline по умолчанию текущего набора MWG.
+
+## R-005
+
+Kit MUST поставлять advisory-инструмент `web-legacy-scan` со списком legacy-признаков.
+
+## R-006
+
+Kit SHOULD привязывать целевой Baseline к корневому файлу инструкций для контекста агентов.
+
+## R-007
+
+Kit MAY добавлять опциональное правило web-платформы поверх playbook.
 
 # Constraints & Invariants
 
-- Constraint: kit MUST NOT дублировать каталог MWG — знание остаётся в каноническом источнике.
-- Constraint: `web-legacy-scan` является advisory — он сообщает о legacy-практиках и MUST NOT блокировать сборку.
-- Constraint: подстановка `{{BASELINE_TARGET}}` MUST принимать только значения из конфигурации проекта.
-- Invariant: каждый guidance-ответ kit MUST указывать Baseline, к которому он относится.
+- Q-001: kit MUST NOT дублировать каталог MWG — знание остаётся в каноническом источнике.
+- Q-002: `web-legacy-scan` является advisory — он сообщает о legacy-практиках и MUST NOT блокировать сборку.
+- Q-003: подстановка `{{BASELINE_TARGET}}` MUST принимать только значения из конфигурации проекта.
+- Q-004: Invariant — каждый guidance-ответ kit MUST указывать Baseline, к которому он относится.
 
 # Failure Behavior
 
-1. IF канонический источник MWG недоступен, THEN kit MUST вернуть ошибку с указанием источника.
-2. IF `{{BASELINE_TARGET}}` содержит неизвестное значение, THEN kit MUST отклонить подстановку и перечислить допустимые значения.
-3. WHEN advisory `web-legacy-scan` не может прочитать артефакт, kit MUST помечать результат как inconclusive и продолжать.
+## R-008
+
+IF канонический источник MWG недоступен, THEN kit MUST вернуть ошибку с указанием источника.
+
+## R-009
+
+IF `{{BASELINE_TARGET}}` содержит неизвестное значение, THEN kit MUST отклонить подстановку и перечислить допустимые значения.
+
+## R-010
+
+WHEN advisory `web-legacy-scan` не может прочитать артефакт, kit MUST помечать результат как inconclusive и продолжать.
 
 # Conformance
 
@@ -70,7 +98,38 @@ Then guidance соответствует целевому Baseline, а legacy-sc
 
 # Trace links
 
+Решения kit (в том числе D-k31) ведутся в `DECISIONS.md` вне `.archcore/`, поэтому
+они не являются узлами этого файлового графа и указываются как текст (`@DECISIONS.md`),
+а не ребром TRACE.
+
 - `template/playbooks/web.md` implements SPEC-MWG-001
 - `template/tools/web-legacy-scan.py` implements SPEC-MWG-001
 - `tests/test_round8_audit.py` verifies SPEC-MWG-001
-- ADR-D-k31 refines SPEC-MWG-001
+- `template/playbooks/web.md` implements R-001
+- `tests/test_round8_audit.py` verifies R-001
+- `template/playbooks/web.md` implements R-002
+- `tests/test_round18_audit.py` verifies R-002
+- `template/playbooks/web.md` implements R-003
+- `tests/test_round8_audit.py` verifies R-003
+- `template/playbooks/web.md` implements R-004
+- `tests/test_round8_audit.py` verifies R-004
+- `template/tools/web-legacy-scan.py` implements R-005
+- `tests/test_round8_audit.py` verifies R-005
+- `template/agents-sdlc-block.md` implements R-006
+- `tests/test_round8_audit.py` verifies R-006
+- `template/playbooks/web.md` implements R-007
+- `tests/test_round18_audit.py` verifies R-007
+- `template/playbooks/web.md` implements R-008
+- `tests/test_round18_audit.py` verifies R-008
+- `template/playbooks/web.md` implements R-009
+- `tests/test_round8_audit.py` verifies R-009
+- `template/tools/web-legacy-scan.py` implements R-010
+- `tests/test_round8_audit.py` verifies R-010
+- `template/playbooks/web.md` implements Q-001
+- `tests/test_round18_audit.py` verifies Q-001
+- `template/tools/web-legacy-scan.py` implements Q-002
+- `tests/test_round8_audit.py` verifies Q-002
+- `template/playbooks/web.md` implements Q-003
+- `tests/test_round8_audit.py` verifies Q-003
+- `template/playbooks/web.md` implements Q-004
+- `tests/test_round18_audit.py` verifies Q-004

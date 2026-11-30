@@ -134,6 +134,70 @@ class DocsLintLinkTests(DocsLintTestBase):
         self.assertEqual(self.rules(data), [])
 
 
+class DocsLintReferenceTests(DocsLintTestBase):
+    """A14: reference-style ссылки, цели в ``<…>`` с пробелами, строгие ограждения."""
+
+    def test_angle_bracket_target_with_space_is_checked(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.write_doc("angle.md", "см. [док](<my file.md>)\n")
+        result, data = self.report()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.rules(data), ["broken-link"])
+        self.assertEqual(data["findings"][0]["detail"], "my file.md")
+
+    def test_angle_bracket_target_with_space_resolves(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.write_doc("my file.md", "цель\n")
+        self.write_doc("angle.md", "см. [док](<my file.md>)\n")
+        result, data = self.report("--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("broken-link", self.rules(data))
+
+    def test_reference_definition_target_is_checked(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.write_doc("ref.md", "[b][ref]\n\n[ref]: missing.md\n")
+        result, data = self.report()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("broken-link", self.rules(data))
+        self.assertEqual(data["findings"][0]["detail"], "missing.md")
+
+    def test_reference_definition_resolves(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.write_doc("target.md", "цель\n")
+        self.write_doc("ref.md", "[b][ref]\n\n[ref]: target.md\n")
+        result, data = self.report("--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("broken-link", self.rules(data))
+
+    def test_reference_definition_with_title_is_checked(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.write_doc("ref.md", "[ref]: <missing file.md> \"подпись\"\n")
+        _, data = self.report()
+        self.assertIn("broken-link", self.rules(data))
+        self.assertEqual(data["findings"][0]["detail"], "missing file.md")
+
+    def test_external_reference_definition_is_skipped(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.write_doc("ref.md", "[ref]: https://example.com/x \"сайт\"\n")
+        result, data = self.report("--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.rules(data), [])
+
+    def test_longer_fence_is_not_closed_by_shorter_one(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.write_doc("nested.md", "````\n```\n[нет](missing.md)\n```\n````\n")
+        result, data = self.report("--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("broken-link", self.rules(data))
+
+    def test_fence_is_not_closed_by_other_character(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.write_doc("mixed.md", "```\n~~~\n[нет](missing.md)\n```\n[тут](missing.md)\n")
+        _, data = self.report()
+        self.assertEqual(len(data["findings"]), 1)
+        self.assertEqual(data["findings"][0]["line"], 5)
+
+
 class DocsLintTokenTests(DocsLintTestBase):
     def test_unrendered_token_is_reported(self):
         self.assertEqual(self.bootstrap().returncode, 0)

@@ -211,6 +211,73 @@ class ContextRefusalTests(ContextTestBase):
         self.assertIn("INVALID_ARGUMENT", result.stderr)
 
 
+class ContextSecurityTests(ContextTestBase):
+    """A08: секреты, симлинки и собственные маркеры kit не попадают в контекст."""
+
+    def _standard_args(self, knowledge):
+        self.write("execution/src/api.py", "pass\n")
+        self.write("verification/tests/test_api.py", "pass\n")
+        return ("--knowledge", knowledge,
+                "--execution", "execution/src/api.py",
+                "--verification", "verification/tests/test_api.py")
+
+    def test_secret_env_source_is_refused(self):
+        self.write(".env", 'API_KEY="sk-live-abcdef"\n')
+        result = self.context("--scope", "standard", *self._standard_args(".env"))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("SECRET_SOURCE", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_secret_key_suffix_is_refused(self):
+        self.write("keys/server.pem", "PRIVATE\n")
+        result = self.context("--scope", "standard", *self._standard_args("keys/server.pem"))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("SECRET_SOURCE", result.stderr)
+
+    def test_symlink_source_is_refused(self):
+        self.write("real/spec.md", "# SPEC\n")
+        link = self.repo / "knowledge/link.md"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(self.repo / "real/spec.md")
+        result = self.context("--scope", "standard", *self._standard_args("knowledge/link.md"))
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("SOURCE_SYMLINK", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_source_with_kit_markers_is_refused(self):
+        self.write("knowledge/pack.md", "текст\n<!-- ai-sdlc-context:end -->\n")
+        result = self.context("--scope", "standard", *self._standard_args("knowledge/pack.md"))
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("SOURCE_HAS_MARKERS", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+
+class ContextVagueScopeTests(ContextTestBase):
+    """A09: scope vague разрешён triage и поддержан сборкой контекста."""
+
+    def test_vague_scope_accepts_knowledge_only(self):
+        self.write("problem.md", "# Проблема\nНужно уточнить требования.\n")
+        result = self.context("--scope", "vague", "--knowledge", "problem.md")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("context: scope=vague, sources=[problem.md], graph=off", result.stdout)
+        self.assertNotIn("## execution", result.stdout)
+        self.assertNotIn("## verification", result.stdout)
+
+    def test_vague_scope_rejects_execution(self):
+        self.write("problem.md", "x\n")
+        self.write("execution/src/api.py", "pass\n")
+        result = self.context("--scope", "vague",
+                              "--knowledge", "problem.md",
+                              "--execution", "execution/src/api.py")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("PLANE_NOT_IN_SCOPE", result.stderr)
+
+    def test_vague_scope_requires_knowledge(self):
+        result = self.context("--scope", "vague")
+        self.assertEqual(result.returncode, 4)
+        self.assertIn("CONTEXT_INCOMPLETE", result.stderr)
+
+
 class ContextInstallTests(ContextTestBase):
     def test_installed_by_bootstrap(self):
         self.assertEqual(self.bootstrap().returncode, 0)

@@ -6,7 +6,8 @@
 
   * ``broken-link``      — локальная ссылка, которая не разрешается в существующий
     файл внутри репозитория (внешние URL, `mailto:`/`tel:`/`data:` и чистые якоря
-    ``#…`` пропускаются);
+    ``#…`` пропускаются). Разбираются инлайновые ссылки ``[т](цель)`` (цель может быть
+    в ``<…>`` и содержать пробелы) и определения reference-style ``[метка]: цель``;
   * ``token-*``          — токен шаблона ``{{ИМЯ}}``: ``unrendered-token`` (известное
     имя, но осталось не отрендеренным), ``unknown-token`` (имени нет в контракте
     токенов) и ``malformed-token`` (одиночный ``{{`` без закрытия).
@@ -45,10 +46,18 @@ SKIP_DIRS = frozenset({
 KNOWN_TOKENS = frozenset({
     "PROJECT_NAME", "REPO_PATH", "ARCHCORE_BIN", "DOC_ROOT", "BASELINE_TARGET",
     "HOST", "HOST_STATUS", "NEUTRAL_ROOT", "RULES_DIR", "SKILLS_DIR",
+    "TRIAGE_SKILL", "REVIEW_SKILL",
 })
 RULES = ("broken-link", "unrendered-token", "unknown-token", "malformed-token")
 TOKEN_RE = re.compile(r"\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}")
-LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^\"']*[\"'])?\s*\)")
+# Инлайновая ссылка: цель — в ``<…>`` (может содержать пробелы) или без угловых скобок.
+LINK_RE = re.compile(
+    r"!?\[[^\]]*\]\("
+    r"\s*(?:<([^<>\n]*)>|([^)\s]*))"
+    r"(?:\s+[\"'][^\"']*[\"'])?\s*\)")
+# Определение reference-style ссылки: ``[метка]: цель`` (отступ до 3 пробелов).
+DEF_RE = re.compile(r"^ {0,3}\[([^\]]+)\]:[ \t]*(\S.*?)[ \t]*$")
+FENCE_OPEN_RE = re.compile(r"(`{3,}|~{3,})")
 EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "tel:", "data:")
 
 
@@ -179,18 +188,27 @@ def _link_target(raw: str):
     return urllib.parse.unquote(clean)
 
 
+def _definition_target(raw: str):
+    """Цель из определения ``[метка]: цель`` (учитывает ``<…>`` и хвостовой заголовок)."""
+    text = raw.strip()
+    if text.startswith("<"):
+        end = text.find(">")
+        return text[1:end] if end != -1 else None
+    parts = text.split()
+    return parts[0] if parts else None
+
+
 def lint_markdown(path: pathlib.Path, text: str, repo: pathlib.Path):
     """Возвращает находки `(line, rule, detail)` для одного Markdown-файла."""
     findings = []
-    fence = None
+    fence = None  # (символ ограждения, длина), пока открыт блок кода
     for number, line in enumerate(re.split(r"\r\n?|\n", text), start=1):
         stripped = line.lstrip()
         if fence is None:
-            if stripped.startswith("```"):
-                fence = "```"
-            elif stripped.startswith("~~~"):
-                fence = "~~~"
-        elif stripped.startswith(fence):
+            opener = FENCE_OPEN_RE.match(stripped)
+            if opener:
+                fence = (opener.group(1)[0], len(opener.group(1)))
+        elif re.match(r"%s{%d,}\s*$" % (re.escape(fence[0]), fence[1]), stripped):
             fence = None
             continue
         scanned = _mask_inline_code(line)
@@ -204,8 +222,16 @@ def lint_markdown(path: pathlib.Path, text: str, repo: pathlib.Path):
                 findings.append((number, "malformed-token", line[match.start():match.start() + 24]))
         if fence is not None:
             continue
+        targets = []
         for match in LINK_RE.finditer(scanned):
-            target = _link_target(match.group(1))
+            targets.append(match.group(1) if match.group(1) is not None else match.group(2))
+        definition = DEF_RE.match(scanned)
+        if definition:
+            definition_target = _definition_target(definition.group(2))
+            if definition_target is not None:
+                targets.append(definition_target)
+        for raw in targets:
+            target = _link_target(raw)
             if target is None:
                 continue
             resolved = (path.parent / target).resolve()
@@ -215,7 +241,7 @@ def lint_markdown(path: pathlib.Path, text: str, repo: pathlib.Path):
             except ValueError:
                 inside = False
             if not inside or not resolved.exists():
-                findings.append((number, "broken-link", line[match.start(1):match.end(1)]))
+                findings.append((number, "broken-link", raw))
     return findings
 
 

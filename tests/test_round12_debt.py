@@ -6,6 +6,7 @@
 
 import json
 import os
+import stat
 import sys
 
 from test_regressions import KIT, TemporaryRepoTest, all_hosts, host_conf
@@ -180,6 +181,53 @@ class DebtReportTests(DebtTestBase):
         check = self.run_command([sys.executable, str(DRIFT),
                                   "--repo", str(self.repo), "--strict"])
         self.assertEqual(check.returncode, 0, check.stdout)
+
+
+class DebtThresholdTests(DebtTestBase):
+    """A04/A05: права записанного бюджета и порог, унаследованный из бюджета."""
+
+    def test_written_budget_is_world_readable(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.source(markers=1)
+        self.assertEqual(self.debt("--write-budget").returncode, 0)
+        mode = stat.S_IMODE(self.budget().stat().st_mode)
+        self.assertEqual(mode, 0o644)
+
+    def test_threshold_defaults_from_budget(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        for name in ("a", "b"):
+            (self.repo / f"{name}.py").write_text("x = 1\n" * 10, encoding="utf-8")
+        self.assertEqual(self.debt("--write-budget", "--max-lines", "5").returncode, 0)
+        self.assertEqual(self.payload()["max_lines"], 5)
+        self.assertEqual(self.payload()["budget"]["oversized-file"], 2)
+        # Без явного --max-lines порог берётся из бюджета (5), а не из константы 400.
+        data = json.loads(self.debt("--json").stdout)
+        self.assertEqual(data["max_lines"], 5)
+        # Две новые крупные (10 строк) файла — рост виден только при пороге из бюджета.
+        for name in ("c", "d"):
+            (self.repo / f"{name}.py").write_text("x = 1\n" * 10, encoding="utf-8")
+        result = self.debt("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("oversized-file", result.stdout)
+
+    def test_explicit_threshold_mismatch_blocks_strict(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.source(markers=1)
+        self.assertEqual(self.debt("--write-budget").returncode, 0)
+        result = self.debt("--strict", "--max-lines", "50")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("расходится", result.stdout)
+
+    def test_write_budget_with_other_threshold_is_refused(self):
+        self.assertEqual(self.bootstrap().returncode, 0)
+        self.source(markers=1)
+        self.assertEqual(self.debt("--write-budget").returncode, 0)
+        before = self.budget().read_bytes()
+        result = self.debt("--write-budget", "--max-lines", "50")
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("порог", result.stderr)
+        self.assertEqual(self.budget().read_bytes(), before)
 
 
 class DebtPortabilityTests(DebtTestBase):

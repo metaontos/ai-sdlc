@@ -14,9 +14,12 @@
   * ``CONTENT_RULES`` — совпадение по **добавленным строкам** диффа (зашитый секрет,
     разрушающий SQL, подавление проверки).
 
-Набор изменений берётся из git: ``git diff --name-status -M <BASE>`` (BASE по умолчанию
-``HEAD`` — незакоммиченные и уже закоммиченные поверх BASE правки). Альтернативно можно
-передать явные пути (``--path``): тогда контент-правила применяются к файлу целиком.
+Набор изменений берётся из git: ``git diff --name-status -M -z <BASE>`` (BASE по умолчанию
+``HEAD`` — незакоммиченные, уже закоммиченные поверх BASE правки, а также **неотслеживаемые**
+файлы). Если у репозитория нет коммитов, базой служит пустое дерево (``4b825dc…``).
+Альтернативно можно передать явные пути (``--path``): тогда контент-правила применяются к
+файлу целиком. Пути читаются без C-экранирования (``core.quotePath=false`` и ``-z``),
+поэтому имена с не-ASCII (кириллица, пробелы, табы) классифицируются наравне с латиницей.
 
 Инструмент **advisory** и ничего не пишет: ``0`` — отчёт (в том числе при риске без
 ``--strict``); ``1`` — только при ``--strict`` и достижении порога ``--fail-on``; ``2`` —
@@ -43,6 +46,8 @@ LEVELS = ("low", "medium", "high", "critical")
 RANK = {level: rank for rank, level in enumerate(LEVELS)}
 DEFAULT_FAIL_ON = "high"
 DEFAULT_BASE = "HEAD"
+# Пустое дерево git: база сравнения в репозитории без коммитов (HEAD отсутствует).
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 # Разпознанные исходники: файл без сигнала, но с этим расширением — обычный код.
 SOURCE_SUFFIXES = frozenset({
     ".py", ".pyi", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".vue", ".svelte",
@@ -57,7 +62,7 @@ PATH_RULES = (
      r"(^|/)(\.env(\..+)?|id_rsa|id_ed25519|credentials?|secrets?)(\.|/|$)|\.(pem|key|p12|pfx|jks)$",
      "материалы секретов (ключи, .env, credentials) — утечка необратима"),
     ("destructive-migration", "critical",
-     r"(^|/)(migrations?|alembic|ddl)(/)|\.sql$|(^|/)schema\.(sql|prisma)$",
+     r"(^|/)(migrations?|alembic|ddl)(/)|(^|/)schema\.(sql|prisma)$",
      "миграции данных/DDL — риск потери данных"),
     ("auth-surface", "high",
      r"(^|/)(auth|oauth|oidc|sso|permissions?|acl|rbac|crypto|cipher|session)s?(/|\.|_|-|$)",
@@ -120,63 +125,154 @@ STATUS_LABELS = {"A": "added", "M": "modified", "D": "deleted", "R": "renamed",
 
 
 def git(repo: pathlib.Path, *args: str):
-    return subprocess.run(["git", "-C", str(repo), *args],
+    """git без C-экранирования путей (кириллица/пробелы читаются как есть)."""
+    return subprocess.run(["git", "-C", str(repo), "-c", "core.quotePath=false", *args],
                           capture_output=True, text=True, check=False)
 
 
-def parse_name_status(text: str):
-    """Разбирает вывод ``git diff --name-status -M`` в список ``(status, path)``.
+_C_ESCAPES = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t",
+              "v": "\v", '"': '"', "\\": "\\"}
 
-    Для переименований/копий (R/C) берётся **новый** путь — именно он существует на
-    момент ревью. Некорректные строки молча пропускаются (защита от неожиданного формата).
+
+def unquote_c_style(text: str) -> str:
+    """Раскрывает C-style-экранирование git (``\\t``, ``\\"``, ``\\320`` …) в путь."""
+    out = []
+    i = 0
+    size = len(text)
+    while i < size:
+        char = text[i]
+        if char != "\\":
+            out.append(char)
+            i += 1
+            continue
+        i += 1
+        if i >= size:
+            out.append("\\")
+            break
+        nxt = text[i]
+        if nxt in _C_ESCAPES:
+            out.append(_C_ESCAPES[nxt])
+            i += 1
+        elif nxt in "01234567":
+            end = i
+            while end < size and end - i < 3 and text[end] in "01234567":
+                end += 1
+            out.append(chr(int(text[i:end], 8)))
+            i = end
+        else:
+            out.append(nxt)
+            i += 1
+    return "".join(out)
+
+
+def decode_patch_path(rest: str):
+    """Путь из строки ``+++ b/<path>``: снимает кавычки git и префикс ``b/``."""
+    if rest == "/dev/null":
+        return None
+    if rest.startswith('"') and rest.endswith('"'):
+        rest = unquote_c_style(rest[1:-1])
+    if rest.startswith("b/"):
+        rest = rest[2:]
+    return rest
+
+
+def parse_name_status_z(text: str):
+    """Разбирает ``git diff --name-status -z`` (поля, разделённые NUL).
+
+    Формат: ``STATUS\\0PATH\\0``; для переименований/копий ``R100\\0OLD\\0NEW\\0`` —
+    берётся **новый** путь (он существует на момент ревью). Пути идут без кавычек.
     """
+    fields = text.split("\0")
     entries = []
-    for line in text.splitlines():
-        if not line.strip():
+    index = 0
+    while index < len(fields):
+        status_field = fields[index]
+        if not status_field:
+            index += 1
             continue
-        parts = line.split("\t")
-        if len(parts) < 2:
-            continue
-        status = parts[0][:1]
-        path = parts[2] if status in ("R", "C") and len(parts) >= 3 else parts[1]
+        status = status_field[:1]
+        if status in ("R", "C"):
+            path = fields[index + 2] if index + 2 < len(fields) else ""
+            consumed = 3
+        else:
+            path = fields[index + 1] if index + 1 < len(fields) else ""
+            consumed = 2
+        if not path:
+            break
         entries.append((status, path))
+        index += consumed
     return entries
 
 
 def parse_added_lines(patch: str):
-    """Собирает добавленные строки диффа по новому пути файла (``+++ b/<path>``)."""
+    """Собирает добавленные строки диффа по новому пути файла.
+
+    Заголовок ``+++ b/<path>`` распознаётся только **до** первого ``@@`` секции
+    (между строками ``diff --git``), поэтому добавленная строка вида ``++ b/x`` внутри
+    ханка не путается с заголовком (см. A20).
+    """
     added: dict[str, list[str]] = {}
     current = None
+    in_hunk = False
     for line in patch.splitlines():
-        if line.startswith("+++ b/"):
-            current = line[6:]
-            added.setdefault(current, [])
-        elif line.startswith("--- ") or line.startswith("+++ "):
-            continue
-        elif line.startswith("+") and current is not None:
+        if line.startswith("diff --git "):
+            current = None
+            in_hunk = False
+        elif not in_hunk and line.startswith("+++ "):
+            path = decode_patch_path(line[4:])
+            if path is not None:
+                current = path
+                added.setdefault(current, [])
+        elif line.startswith("@@"):
+            in_hunk = True
+        elif in_hunk and current is not None and line.startswith("+"):
             added[current].append(line[1:])
     return added
 
 
 def collect_from_git(repo: pathlib.Path, base: str):
-    """Возвращает ``(changes, content_by_path, inconclusive)`` для ``git diff BASE``."""
-    names = git(repo, "diff", "--name-status", "-M", "--no-color", base)
+    """Возвращает ``(changes, inconclusive)`` для ``git diff <base>``.
+
+    В режиме по умолчанию (``base == HEAD``) набор дополняется **неотслеживаемыми**
+    файлами (``git ls-files --others``) со статусом ``added`` и полным содержимым: самые
+    опасные классы (секреты, DROP-миграции) чаще всего бывают новыми файлами. В
+    репозитории без коммитов ``HEAD`` заменяется пустым деревом.
+    """
+    resolved = base
+    if base == DEFAULT_BASE and git(repo, "rev-parse", "--verify", "--quiet", "HEAD").returncode != 0:
+        resolved = EMPTY_TREE
+    names = git(repo, "diff", "--name-status", "-M", "--no-color", "-z", resolved)
     if names.returncode != 0:
         detail = names.stderr.strip() or "не удалось выполнить git diff"
         raise ValueError(f"git diff против {base!r} не удался: {detail}")
-    entries = parse_name_status(names.stdout)
-    patch = git(repo, "diff", "-M", "--no-color", "-U0", base)
+    entries = parse_name_status_z(names.stdout)
+    patch = git(repo, "diff", "-M", "--no-color", "-U0", resolved)
     added = parse_added_lines(patch.stdout) if patch.returncode == 0 else {}
     changes = []
     inconclusive = []
+    seen = set()
     for status, path in entries:
         if status == "D":
             content = None  # файла больше нет: контент-правила неприменимы
         else:
             content = "\n".join(added.get(path, []))
         changes.append((status, path, content))
+        seen.add(path)
         if status != "D" and path not in added:
             inconclusive.append(path)
+    if base == DEFAULT_BASE:
+        untracked = git(repo, "ls-files", "--others", "--exclude-standard", "-z")
+        if untracked.returncode == 0:
+            for path in untracked.stdout.split("\0"):
+                if not path or path in seen:
+                    continue
+                try:
+                    content = (repo / path).read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    content = None
+                    inconclusive.append(path)
+                changes.append(("A", path, content))
+                seen.add(path)
     return changes, inconclusive
 
 
@@ -303,7 +399,7 @@ def main(argv):
 
     print(f"Репозиторий: {repo}")
     if source == "git":
-        print(f"База:        {args.base} (git diff --name-status -M)")
+        print(f"База:        {args.base} (git diff --name-status -M -z; + неотслеживаемые)")
     else:
         print("Источник:    явные --path (контент читается целиком)")
     print(f"Изменений:   {len(results)}; агрегатный уровень: {aggregate}")

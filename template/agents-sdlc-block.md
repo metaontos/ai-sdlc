@@ -47,10 +47,12 @@
 До изменения более одного файла:
 
 1. Сформулируй цель и Definition of Done.
-2. Загрузи triage-skill хост-агента (имя задаёт адаптер хоста) и следуй его шагам.
+2. Загрузи triage-процедуру адаптера хоста (`{{TRIAGE_SKILL}}`) и следуй ей;
+   при `none` — используй шаги ниже.
 3. Объяви одной строкой: `scope=<x>, loading=<skills>`
    (добавь `topology=multi-module`, если изменение затрагивает несколько модулей).
-4. Собери контекст под scope: `context: scope=<x>, sources=[...]`
+4. Собери контекст под scope **одним вызовом** `python3 {{NEUTRAL_ROOT}}/tools/context-pack.py`
+   и объяви `context: scope=<x>, sources=[...], graph=on|off`
    (правила — `{{NEUTRAL_ROOT}}/context/compilation.md`).
 5. Для `standard`/`complex`: design → Goldfish-ревью спеки (skill `egm-review`) →
    утверждение спецификации → plan → утверждение плана → tdd/debug → **convergence** →
@@ -62,7 +64,9 @@
   шаблон `SPEC.tmpl.md`). Статус: `draft → review → approved → implemented → verified → superseded`.
 - Связи типизированы (`satisfies`/`implements`/`verifies`/…): `{{NEUTRAL_ROOT}}/spec-package/traceability.md`.
 - Завершение подтверждается evidence bundle, не утверждением: `{{NEUTRAL_ROOT}}/spec-package/evidence-bundle.md`.
-- Orphan-детект: `python3 {{NEUTRAL_ROOT}}/tools/sdd_audit.py --repo . --trace`.
+- Orphan-детект: `python3 {{NEUTRAL_ROOT}}/tools/sdd_audit.py --repo . --trace`
+  (авто-корни включают `doc_root` из `{{NEUTRAL_ROOT}}/manifest.json`; для каталога вне
+  авто-детекта — `--docs-root <путь>`).
 
 ### Goldfish-ревью (design gate)
 
@@ -71,7 +75,20 @@
 - Субагенты читают только заданный файл спеки (ограниченное raw-чтение read-only);
   **пишет** отчёт в `.archcore/` только этот агент через Archcore MCP.
 - `BLOCK` закрываются до перехода к плану; при отсутствии инструмента субагентов — стоп.
-- Разграничение: `egm-review` — пре-код (спека); review-skill хоста — пост-код (перед merge).
+- Разграничение: `egm-review` — пре-код (спека); процедура `{{REVIEW_SKILL}}` адаптера хоста
+  (при `none` — встроенная) — пост-код (перед merge), см. `{{RULES_DIR}}/sdlc-gates.md`.
+
+### Read-only инструменты контура
+
+Поставляются в `{{NEUTRAL_ROOT}}/tools/` (python3 stdlib; read-only, кроме явного
+`debt-ratchet.py --write-budget`):
+
+- `context-pack.py` — сборка контекста под scope (шаг 4 планирования).
+- `review-risk.py` — маршрут/скоринг изменений перед review (`--base <ref>`; без базы — рабочее дерево).
+- `sdd_audit.py` — трассируемость/метрики и orphan-детект.
+- `toolkit-drift.py` / `docs-lint.py` / `debt-ratchet.py` — drift, ссылки/токены, долг (CI gate).
+- `skill-index.py` — индекс/рекомендации скиллов (advisory).
+- `web-legacy-scan.py` — advisory-скан legacy-практик web-стека.
 
 ### Routing документов (границы SDLC)
 
@@ -99,8 +116,9 @@
 
 ### Синхронизация контура (`bootstrap.sh`)
 
-- Повторный прогон запускай с **явным** `--doc-root` (locus этого проекта: {{DOC_ROOT}}):
-  авто-детект выбирает первый существующий каталог из списка адаптера хоста и может
+- Повторный прогон запускай с **явным** `--doc-root` (locus этого проекта: {{DOC_ROOT}}).
+  Если здесь `<не задан>` — DOC_ROOT не задан; укажи `--doc-root <путь>` при повторном
+  прогоне. Авто-детект выбирает первый существующий каталог из списка адаптера хоста и может
   переписать locus в `{{RULES_DIR}}/sdlc-core.md`, `{{NEUTRAL_ROOT}}/spec-package/SPEC.tmpl.md`
   и этом managed-блоке — это ложный дрейф, а не обновление контура.
 - Перед `apply` сверь вывод `--dry-run`: `updated` для `sdlc-core.md`, `SPEC.tmpl.md` или

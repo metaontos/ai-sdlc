@@ -39,13 +39,13 @@ audit: ## Аудит трассируемости/метрик SDD: make audit R
 	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
 	python3 template/tools/sdd_audit.py --repo "$(REPO)" --trace --metrics
 
-drift: ## Дрейф управляемого контента против манифеста: make drift REPO=/abs/path
+drift: ## Дрейф управляемого контента против манифеста: make drift REPO=/abs/path ARGS="--manifest …"
 	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
-	python3 template/tools/toolkit-drift.py --repo "$(REPO)" --strict
+	python3 template/tools/toolkit-drift.py --repo "$(REPO)" --strict $(ARGS)
 
-debt: ## Ratchet структурного долга (oversized-файлы + метки): make debt REPO=/abs/path
+debt: ## Ratchet структурного долга (oversized-файлы + метки): make debt REPO=/abs/path ARGS="--allow-missing-budget"
 	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }
-	python3 template/tools/debt-ratchet.py --repo "$(REPO)" --strict
+	python3 template/tools/debt-ratchet.py --repo "$(REPO)" --strict $(ARGS)
 
 docs-lint: ## Линт канонической документации (ссылки и токены): make docs-lint REPO=/abs/path
 	@test -n "$(REPO)" || { echo "Укажи REPO=/abs/path"; exit 1; }

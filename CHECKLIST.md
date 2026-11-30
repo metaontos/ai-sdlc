@@ -25,9 +25,12 @@
 - [ ] `<NEUTRAL_ROOT>/spec-package/*.md` скопированы (пакет, трассируемость, evidence,
       security, observation)
 - [ ] `<NEUTRAL_ROOT>/contracts/*.md`, `context/*.md`, `metrics/*.md` скопированы
-- [ ] `<NEUTRAL_ROOT>/tools/sdd_audit.py` и `tools/web-legacy-scan.py` на месте;
+- [ ] восемь read-only инструментов `<NEUTRAL_ROOT>/tools/*.py` на месте
+      (`sdd_audit.py`, `web-legacy-scan.py`, `toolkit-drift.py`, `debt-ratchet.py`,
+      `docs-lint.py`, `review-risk.py`, `skill-index.py`, `context-pack.py`);
       `sdd_audit.py --trace`/`--metrics` запускаются
-- [ ] `<NEUTRAL_ROOT>/hosts/README.md` и `hosts.conf` на месте
+- [ ] `<NEUTRAL_ROOT>/hosts/README.md`, `hosts.conf` и `manifest.json` на месте;
+      `toolkit-drift.py --repo . --strict` даёт rc=0
 - [ ] `<SKILLS_DIR>/egm-review/SKILL.md` на месте
 - [ ] хост выбран осознанно (`--host`); для `verify`-хостов раскладка сверена с докой хоста
 - [ ] при использовании профиля: правила из `template/profiles/<NAME>/rules/*.md`
@@ -44,8 +47,16 @@
 
 ## Поведение (smoke в сессии хост-агента)
 
-- [ ] `archcore list_documents` отвечает в сессии хост-агента [V]
-- [ ] triage-skill хост-агента загружается; triage объявляет `scope=<x>, loading=<skills>` [V]
+- [ ] `archcore list_documents` отвечает в сессии хост-агента [V]; сервер активирован
+      хост-специфично: для `claude` — одобрен project-scope `archcore` (или
+      `enableAllProjectMcpServers`), для `opencode` — остановлен фоновый сервис, для
+      `gemini`/`codex` — перезапущена сессия (см. ONBOARDING, шаг 6; A16)
+- [ ] triage-процедура адаптера (`HOST_TRIAGE_SKILL`; при `none` — встроенная)
+      загружается; triage объявляет `scope=<x>, loading=<skills>` [V]
+- [ ] контекст собирается одним вызовом `context-pack.py`; объявлена строка
+      `context: scope=<x>, sources=[...], graph=on|off`
+- [ ] review-процедура (`HOST_REVIEW_SKILL`; при `none` — встроенная) и
+      `review-risk.py` маршрутизируют изменения перед review [V]
 - [ ] trivial-задача не создаёт лишних спецификаций
 - [ ] standard-задача: design → Goldfish-ревью spec → approval spec → plan → approval plan →
       tdd → convergence → review → ship [V]

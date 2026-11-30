@@ -88,13 +88,23 @@ def parse_frontmatter(text: str):
 def iter_skill_files(root: pathlib.Path):
     """Обходит ``root`` и отдаёт ``(path, inconclusive)`` для файлов ``SKILL.md``.
 
-    Симлинки не разворачиваются; служебные и сборочные каталоги пропускаются.
+    Симлинки не разворачиваются: и симлинк-``SKILL.md``, и симлинк-**каталог** попадают
+    в ``inconclusive`` (``os.walk(followlinks=False)`` не заходит в симлинк-каталог, но
+    сам факт встречи фиксируется); служебные и сборочные каталоги пропускаются.
     """
     found = []
     inconclusive = []
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-        dirnames[:] = sorted(d for d in dirnames
-                             if d not in ALWAYS_SKIP and d not in SKIP_DIRS)
+        kept = []
+        for name in sorted(dirnames):
+            if name in ALWAYS_SKIP or name in SKIP_DIRS:
+                continue
+            candidate = pathlib.Path(dirpath) / name
+            if candidate.is_symlink():
+                inconclusive.append(f"{candidate} (симлинк-каталог)")
+                continue
+            kept.append(name)
+        dirnames[:] = kept
         if SKILL_FILE not in filenames:
             continue
         candidate = pathlib.Path(dirpath) / SKILL_FILE

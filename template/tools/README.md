@@ -1,7 +1,9 @@
 # Инструменты (read-only)
 
 Копируются в целевой репозиторий (`{{NEUTRAL_ROOT}}/tools/`). Все инструменты **ничего не
-меняют** — только читают документы и историю git.
+меняют** — только читают документы и историю git. Единственное исключение — явный флаг
+`debt-ratchet.py --write-budget`, который атомарно создаёт
+`{{NEUTRAL_ROOT}}/debt-budget.json`; без флага инструмент read-only.
 
 ## sdd_audit.py
 
@@ -156,10 +158,13 @@ python3 {{NEUTRAL_ROOT}}/tools/docs-lint.py --repo . --path .archcore --path doc
 
 Проверяются два класса дефектов:
 
-- `broken-link` — локальная ссылка `[…](target)`, которая не разрешается в существующий
-  файл или каталог внутри репозитория. Внешние URL, `mailto:`/`tel:`/`data:` и чистые
-  якоря `#…` пропускаются; `#`-фрагмент и query срезаются; inline-code span (текст в
-  обратных кавычках) и блоки кода не сканируются на ссылки;
+- `broken-link` — локальная ссылка, которая не разрешается в существующий файл или каталог
+  внутри репозитория. Разбираются инлайновые ссылки `[…](target)` (цель может быть в `<…>` и
+  содержать пробелы) и определения reference-style `[метка]: target`. Внешние URL,
+  `mailto:`/`tel:`/`data:` и чистые якоря `#…` пропускаются; `#`-фрагмент и query срезаются;
+  inline-code span (текст в обратных кавычках) и блоки кода не сканируются на ссылки.
+  Ограждение блока кода закрывается только тем же символом (`` ` `` или `~`) и длиной не
+  меньше открывающей;
 - `token-*` — токен шаблона `{{ИМЯ}}`. `unrendered-token` — известное имя токена осталось
   не отрендеренным (установленный контент должен быть отрендерён); `unknown-token` — имени
   нет в контракте токенов `bootstrap.sh`; `malformed-token` — одиночный `{{` без закрытия.
@@ -225,10 +230,11 @@ python3 {{NEUTRAL_ROOT}}/tools/skill-index.py --repo . --path .trae/skills
 правилам; дубликаты помечают всех участников. Рекомендация — предложение, а не действие:
 инструмент ничего не переименовывает и не удаляет.
 
-Пропускаются каталоги с ведущей точкой и `node_modules`/`dist`/`build`/`coverage`/`vendor`/
-`target`/`venv`, а также `.sdlc-backup-A`; симлинки не разворачиваются (симлинк-`SKILL.md`
-или симлинк-каталог помечается `inconclusive`). Явные `--path` должны существовать и быть
-каталогами внутри репозитория.
+Пропускаются служебные и сборочные каталоги (`.git`, `.sdlc-backup-A`, `node_modules`/
+`dist`/`build`/`coverage`/`vendor`/`target`/`venv`); каталоги скиллов хоста (скрытые,
+вида `.trae/skills`) обходятся. Симлинки не разворачиваются: и симлинк-`SKILL.md`, и
+симлинк-каталог помечаются `inconclusive`. Авто-корень — весь репозиторий; явные `--path`
+должны существовать и быть каталогами внутри репозитория.
 
 Коды возврата: `0` — отчёт (в том числе при рекомендациях без `--strict` и когда скиллов
 нет), `1` — только при `--strict` и наличии хотя бы одной не-`KEEP` рекомендации, `2` —
@@ -249,11 +255,19 @@ python3 {{NEUTRAL_ROOT}}/tools/context-pack.py --repo . --scope debug \
 
 Источники задаются **явно** и раскладываются по плоскостям `knowledge` → `execution` →
 `verification` (фиксированный порядок; внутри плоскости — по пути). Плоскости scope
-(`trivial`/`small`/`standard`/`complex`/`debug`/`onboard`) заданы таблицей
+(`trivial`/`small`/`standard`/`complex`/`debug`/`vague`/`onboard`) заданы таблицей
 `context/compilation.md`: плоскость вне scope отклоняется (`PLANE_NOT_IN_SCOPE`), а
 отсутствие обязательной плоскости — `CONTEXT_INCOMPLETE`. Единый блок обрамлён маркерами
 `<!-- ai-sdlc-context:begin/end -->`, каждый источник — маркерами `source`/`source-end`; в
-конце печатается строка фиксации `context: scope=…, sources=[…], graph=on|off`.
+конце печатается строка фиксации `context: scope=…, sources=[…], graph=on|off`
+(`--graph` помечает собранную карту кода Graphify — `graph=on`, см. `compilation.md`).
+
+Контекст попадает в промпт агента, поэтому действуют политики безопасности (как у
+остальных инструментов kit): путь-материал секретов (`.env`, `id_rsa`, `credentials`,
+`*.pem`/`*.key` — паттерн `secret-material` из `review-risk.py`) отклоняется
+(`SECRET_SOURCE`); симлинк-источник (или симлинк-компонент пути) не разворачивается
+(`SOURCE_SYMLINK`); содержимое с собственными маркерами контекста kit (подстрока
+`ai-sdlc-context:`) отклоняется — иначе границы блока неоднозначны (`SOURCE_HAS_MARKERS`).
 
 Лимит собранного текста — `--limit` (по умолчанию `262144` байта); превышение — отказ
 `CONTEXT_TOO_LARGE`, текст **никогда** не усекается. Инструмент ничего не пишет: stdout —
@@ -261,10 +275,10 @@ python3 {{NEUTRAL_ROOT}}/tools/context-pack.py --repo . --scope debug \
 
 Коды возврата (по образцу ADR-012, отличие от остальных инструментов kit): `0` — собрано;
 `1` — `INTERNAL_ERROR`; `2` — отказ аргументов/окружения (`INVALID_ARGUMENT`,
-`UNKNOWN_SCOPE`, `PLANE_NOT_IN_SCOPE`, `DUPLICATE_SOURCE`, `PATH_ESCAPE`,
+`UNKNOWN_SCOPE`, `PLANE_NOT_IN_SCOPE`, `DUPLICATE_SOURCE`, `PATH_ESCAPE`, `SECRET_SOURCE`,
 `CONTEXT_TOO_LARGE`, `ROOT_NOT_FOUND`); `3` — источник/путь не разрешён
-(`SOURCE_NOT_RESOLVED`, `SOURCE_UNREADABLE`); `4` — недопустимое состояние scope
-(`CONTEXT_INCOMPLETE`). На любом ненулевом коде stdout пуст.
+(`SOURCE_NOT_RESOLVED`, `SOURCE_UNREADABLE`, `SOURCE_SYMLINK`, `SOURCE_HAS_MARKERS`); `4` —
+недопустимое состояние scope (`CONTEXT_INCOMPLETE`). На любом ненулевом коде stdout пуст.
 
 ## Из кита
 

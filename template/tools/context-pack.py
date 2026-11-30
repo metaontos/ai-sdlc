@@ -9,10 +9,10 @@
 него, не замечая этого.
 
 У kit нет рантайма агента, но есть методичка `context/compilation.md`: контекст выбирается
-**под scope** (`trivial`/`small`/`standard`/`complex`/`debug`/`onboard`) по трём плоскостям —
-`knowledge`/`execution`/`verification`. Инструмент материализует этот контракт: собирает
-**явно заданные** источники в один блок с фиксированным порядком плоскостей и маркерами,
-добавляет каноническую строку фиксации `context: scope=…, sources=[…], graph=on|off`
+**под scope** (`trivial`/`small`/`standard`/`complex`/`debug`/`vague`/`onboard`) по трём
+плоскостям — `knowledge`/`execution`/`verification`. Инструмент материализует этот контракт:
+собирает **явно заданные** источники в один блок с фиксированным порядком плоскостей и
+маркерами, добавляет каноническую строку фиксации `context: scope=…, sources=[…], graph=on|off`
 (см. `compilation.md`) и **ничего не пишет**.
 
 Плоскость задаётся флагом (`--knowledge`/`--execution`/`--verification`, можно несколько).
@@ -20,13 +20,25 @@
 контекст размывает требования» — прямой антипаттерн `compilation.md`. Непустые плоскости
 scope обязательны; отсутствие любой из них — отказ `CONTEXT_INCOMPLETE`.
 
+Контекст попадает в промпт агента, поэтому инструмент перед сборкой применяет политики
+безопасности (согласованные с остальными инструментами kit):
+  * **секреты в контекст не попадают никогда** — путь, совпадающий с паттерном материалов
+    секретов (`.env`, `id_rsa`, `credentials`, `*.pem`/`*.key`; тот же паттерн, что
+    `secret-material` в `review-risk.py`), отклоняется (`SECRET_SOURCE`);
+  * **симлинки не разворачиваются** — симлинк-источник (или симлинк-компонент пути)
+    отклоняется (`SOURCE_SYMLINK`), как в `web-legacy-scan.py`/`sdd_audit.py`;
+  * **собственные маркеры kit в источнике недопустимы** — если содержимое содержит
+    подстроку `ai-sdlc-context:`, границы блока становятся неоднозначными (источник — сам
+    вывод `context-pack.py`), поэтому это отказ `SOURCE_HAS_MARKERS`.
+
 Коды возврата (по образцу ADR-012):
   * ``0`` — контекст собран (stdout — единый блок; в JSON-режиме — конверт);
   * ``1`` — внутренняя ошибка (``INTERNAL_ERROR``);
   * ``2`` — отказ аргументов/окружения (``INVALID_ARGUMENT``, ``UNKNOWN_SCOPE``,
-    ``PLANE_NOT_IN_SCOPE``, ``DUPLICATE_SOURCE``, ``PATH_ESCAPE``, ``CONTEXT_TOO_LARGE``,
-    ``ROOT_NOT_FOUND``);
-  * ``3`` — источник/путь не разрешён (``SOURCE_NOT_RESOLVED``, ``SOURCE_UNREADABLE``);
+    ``PLANE_NOT_IN_SCOPE``, ``DUPLICATE_SOURCE``, ``PATH_ESCAPE``, ``SECRET_SOURCE``,
+    ``CONTEXT_TOO_LARGE``, ``ROOT_NOT_FOUND``);
+  * ``3`` — источник/путь не разрешён (``SOURCE_NOT_RESOLVED``, ``SOURCE_UNREADABLE``,
+    ``SOURCE_SYMLINK``, ``SOURCE_HAS_MARKERS``);
   * ``4`` — недопустимое состояние выбранного scope (``CONTEXT_INCOMPLETE``).
 
 На любом ненулевом коде stdout пуст. Ошибки печатаются в stderr как
@@ -45,6 +57,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import sys
 
 SCHEMA = "ai-sdlc.context-pack.v1"
@@ -59,6 +72,7 @@ SCOPE_PLANES = {
     "standard": ("knowledge", "execution", "verification"),
     "complex": ("knowledge", "execution", "verification"),
     "debug": ("knowledge", "execution", "verification"),
+    "vague": ("knowledge",),
     "onboard": ("knowledge", "execution"),
 }
 # Лимит собранного текста в байтах (перенято из ADR-012: 262 144). Превышение —
@@ -66,6 +80,15 @@ SCOPE_PLANES = {
 DEFAULT_LIMIT = 262_144
 MARKER_BEGIN = "<!-- ai-sdlc-context:begin -->"
 MARKER_END = "<!-- ai-sdlc-context:end -->"
+# Подстрока всех собственных маркеров (begin/end/source/source-end): в источнике
+# она означает, что источник — сам вывод context-pack.py, и границы блока неоднозначны.
+KIT_MARKER = "ai-sdlc-context:"
+# Материалы секретов: зеркало правила `secret-material` из `review-risk.py`
+# (инструменты kit автономны и не разделяют общий модуль — паттерн синхронизируется
+# дисциплиной; см. DECISIONS). Секреты и `.env` в контекст не попадают никогда.
+SECRET_PATH = re.compile(
+    r"(^|/)(\.env(\..+)?|id_rsa|id_ed25519|credentials?|secrets?)(\.|/|$)"
+    r"|\.(pem|key|p12|pfx|jks)$")
 # Коды возврата (см. docstring).
 INTERNAL = 1
 ARG_REFUSED = 2
@@ -94,16 +117,32 @@ def resolve_root(raw: str) -> pathlib.Path:
 def read_source(repo: pathlib.Path, raw: str):
     """Возвращает ``(relative, content)`` для одного источника.
 
-    Отказ при пути вне репозитория, отсутствии/необычном типе файла (FIFO и т.п. —
-    без чтения, чтобы не зависнуть) и ошибке чтения/UTF-8.
+    Отказ при: пути вне репозитория; симлинке (или симлинк-компоненте) — симлинки не
+    разворачиваются; материале секретов (``SECRET_SOURCE``); отсутствии/необычном типе
+    файла (FIFO и т.п. — без чтения, чтобы не зависнуть); ошибке чтения/UTF-8; наличии
+    собственных маркеров kit в содержимом (``SOURCE_HAS_MARKERS``).
     """
     pure = pathlib.PurePosixPath(raw)
     target = pathlib.Path(raw) if pure.is_absolute() else repo / raw
+    try:
+        relative_parts = target.relative_to(repo).parts
+    except ValueError:
+        relative_parts = None  # путь лексически вне repo: решит resolve ниже
+    if relative_parts is not None:
+        current = repo
+        for part in relative_parts:
+            current = current / part
+            if current.is_symlink():
+                raise Refusal(SOURCE_UNRESOLVED, "SOURCE_SYMLINK",
+                              f"симлинк не разворачивается: {raw}")
     try:
         relative = target.resolve().relative_to(repo).as_posix()
     except ValueError:
         raise Refusal(ARG_REFUSED, "PATH_ESCAPE",
                       f"источник вне репозитория: {raw}") from None
+    if SECRET_PATH.search(relative):
+        raise Refusal(ARG_REFUSED, "SECRET_SOURCE",
+                      f"материал секретов в контекст не попадает: {relative}")
     if not target.is_file():
         raise Refusal(SOURCE_UNRESOLVED, "SOURCE_NOT_RESOLVED",
                       f"источник не найден или не обычный файл: {raw}")
@@ -112,6 +151,10 @@ def read_source(repo: pathlib.Path, raw: str):
     except (OSError, UnicodeDecodeError) as exc:
         raise Refusal(SOURCE_UNRESOLVED, "SOURCE_UNREADABLE",
                       f"источник нечитаем: {relative} ({exc})") from None
+    if KIT_MARKER in content:
+        raise Refusal(SOURCE_UNRESOLVED, "SOURCE_HAS_MARKERS",
+                      f"источник содержит маркеры контекста kit "
+                      f"(границы блока неоднозначны): {relative}")
     return relative, content
 
 
@@ -171,7 +214,8 @@ def main(argv):
     parser.add_argument("--verification", action="append", default=[],
                         help="источник плоскости verification (можно несколько)")
     parser.add_argument("--graph", action="store_true",
-                        help="пометить граф трассируемости как собранный (graph=on)")
+                        help="карта кода (Graphify) собрана — в строку фиксации graph=on "
+                             "(см. compilation.md)")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT,
                         help=f"лимит собранного текста в байтах (по умолчанию {DEFAULT_LIMIT})")
     parser.add_argument("--json", action="store_true", help="вывод отчёта в JSON")

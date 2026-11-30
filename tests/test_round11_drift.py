@@ -34,8 +34,12 @@ class ManifestTests(DriftTestBase):
     def test_manifest_is_written_and_repo_is_clean(self):
         self.assertEqual(self.bootstrap().returncode, 0)
         data = self.payload()
-        self.assertEqual(data["schema"], 1)
+        self.assertEqual(data["schema"], 2)
         self.assertEqual(data["host"], "trae")
+        self.assertEqual(data["hosts"], ["trae"])
+        self.assertTrue(data["kit_version"])
+        # Артефакты помечены хостом-владельцем (для слияния по host).
+        self.assertTrue(all(entry["host"] == "trae" for entry in data["artifacts"]))
         self.assertEqual(data["neutral_root"], ".trae/ai-sdlc")
         self.assertGreater(len(data["artifacts"]), 10)
         # Манифест не перечисляет себя и детерминирован по ключам.
@@ -161,3 +165,33 @@ class DriftPortabilityTests(DriftTestBase):
         explicit = host_conf("claude")["HOST_NEUTRAL_ROOT"] + "/manifest.json"
         result = self.drift("--manifest", explicit, "--strict")
         self.assertEqual(result.returncode, 0, result.stdout)
+
+
+class MultiHostManifestTests(DriftTestBase):
+    def test_shared_neutral_root_merges_manifests_by_host(self):
+        # codex и gemini делят нейтральный корень `.ai-sdlc`: apply второго хоста
+        # не должен терять артефакты первого (A06).
+        self.assertEqual(self.bootstrap("--host", "codex").returncode, 0)
+        self.assertEqual(self.bootstrap("--host", "gemini").returncode, 0)
+        path = self.repo / ".ai-sdlc/manifest.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(data["hosts"], ["codex", "gemini"])
+        paths = {entry["path"] for entry in data["artifacts"]}
+        self.assertIn("AGENTS.md", paths)   # уникален для codex
+        self.assertIn("GEMINI.md", paths)   # уникален для gemini
+        # Подмена артефакта ПЕРВОГО хоста видна drift'у после apply второго.
+        agents = self.repo / "AGENTS.md"
+        agents.write_text(agents.read_text(encoding="utf-8").replace(
+            "AI-SDLC (управляемый блок)", "AI-SDLC (HACKED)"))
+        result = self.drift("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("AGENTS.md", result.stdout)
+
+    def test_repeated_two_host_apply_is_stable(self):
+        for host in ("codex", "gemini"):
+            self.assertEqual(self.bootstrap("--host", host).returncode, 0)
+        path = self.repo / ".ai-sdlc/manifest.json"
+        before = path.read_bytes()
+        for host in ("codex", "gemini"):
+            self.assertEqual(self.bootstrap("--host", host).returncode, 0)
+        self.assertEqual(path.read_bytes(), before)

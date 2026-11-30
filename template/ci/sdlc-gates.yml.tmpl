@@ -48,6 +48,19 @@ jobs:
       # --- iOS (macos runner) ---
       # - run: xcodebuild test -scheme <Scheme> -destination 'platform=iOS Simulator,name=iPhone 15'
 
+      # --- AI-SDLC: read-only процессные проверки контура ---
+      # Раскомментируй нужные шаги и подставь фактический NEUTRAL_ROOT
+      # (.trae/ai-sdlc для trae, .ai-sdlc для остальных). `--strict` даёт ненулевой rc
+      # при находках, поэтому шаг краснеет на дрейфе/битых ссылках/долге.
+      # - name: drift управляемого контента против manifest.json
+      #   run: python3 .ai-sdlc/tools/toolkit-drift.py --repo . --strict
+      # - name: docs-lint (ссылки и токены)
+      #   run: python3 .ai-sdlc/tools/docs-lint.py --repo . --strict
+      # - name: ratchet структурного долга
+      #   run: python3 .ai-sdlc/tools/debt-ratchet.py --repo . --strict
+      # - name: маршрут риска изменений (по диффу PR)
+      #   run: python3 .ai-sdlc/tools/review-risk.py --repo . --base "origin/${{ github.base_ref }}" --strict
+
       - name: Требуется настройка под стек
         id: configuration-required
         run: |

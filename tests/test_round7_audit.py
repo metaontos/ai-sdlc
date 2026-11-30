@@ -80,5 +80,8 @@ class SpecLocusTests(TemporaryRepoTest):
     def test_locus_without_doc_root_has_no_backticks(self):
         result = self.bootstrap()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("locus: Документация проекта", self.locus())
+        # Пустой DOC_ROOT рендерится как явная заглушка `<не задан>` (A17), а не как
+        # проза «Документация проекта», которую нельзя трактовать как locus.
+        self.assertIn("locus: <не задан>", self.locus())
         self.assertNotIn("locus: `", self.locus())
+        self.assertNotIn("Документация проекта", self.locus())

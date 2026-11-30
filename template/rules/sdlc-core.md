@@ -44,6 +44,8 @@ alwaysApply: true
   словарь и матрица — `{{NEUTRAL_ROOT}}/spec-package/traceability.md`.
 - Перед изменением требования — impact analysis по графу (blast radius).
 - Orphan-детект (read-only): `python3 {{NEUTRAL_ROOT}}/tools/sdd_audit.py --repo . --trace`.
+  Авто-корни включают `doc_root` из `{{NEUTRAL_ROOT}}/manifest.json`; для каталога вне
+  авто-детекта добавь `--docs-root <путь>` (можно несколько).
 
 ## Evidence-based completion
 
@@ -61,11 +63,12 @@ alwaysApply: true
 
 ## Mandatory workflow
 
-- Перед задачей, меняющей код, загрузи triage-skill хост-агента (имя задаёт адаптер
-  хоста) и следуй его шагам.
+- Перед задачей, меняющей код, загрузи triage-процедуру адаптера хоста (`{{TRIAGE_SKILL}}`)
+  и следуй ей; при значении `none` используй встроенную процедуру — шаги этого раздела.
 - Объяви одной строкой: `scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>`
   (добавь `topology=multi-module`, если изменение затрагивает несколько модулей/репозиториев).
-- Собери контекст под scope и объяви: `context: scope=<x>, sources=[...]`
+- Собери контекст под scope **одним вызовом** `python3 {{NEUTRAL_ROOT}}/tools/context-pack.py`
+  и объяви: `context: scope=<x>, sources=[...], graph=on|off`
   (правила — `{{NEUTRAL_ROOT}}/context/compilation.md`).
 - Для `standard`/`complex`: design → Goldfish-ревью спеки (skill `egm-review`) →
   утверждение спецификации → plan → утверждение плана → tdd/debug → **convergence** →

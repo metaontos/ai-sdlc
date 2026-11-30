@@ -217,6 +217,77 @@ class RiskGateTests(RiskTestBase):
         self.assertEqual(result.returncode, 1, result.stdout)
 
 
+class RiskUntrackedTests(RiskTestBase):
+    """A02: неотслеживаемые файлы должны попадать в отчёт в режиме по умолчанию (BASE=HEAD)."""
+
+    def test_untracked_env_is_critical(self):
+        self.baseline()
+        self.write(".env", 'API_KEY="sk-live-abcdef1234567890"\n')
+        result, data = self.report("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(self.level_of(data, ".env"), "critical")
+
+    def test_untracked_drop_migration_is_critical(self):
+        self.baseline()
+        self.write("migrations/0001_drop.sql", "DROP TABLE users;\n")
+        result, data = self.report("--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        item = next(i for i in data["changes"] if i["path"] == "migrations/0001_drop.sql")
+        self.assertEqual(item["status"], "added")
+        self.assertIn("destructive-sql", item["signals"])
+
+    def test_repo_without_commits_is_not_an_error(self):
+        self.write("src/util.py", "def helper():\n    return 1\n")
+        result, data = self.report()
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+        self.assertEqual(data["source"], "git")
+        self.assertEqual(self.level_of(data, "src/util.py"), "medium")
+
+    def test_repo_without_commits_sees_secret(self):
+        self.write(".env", 'TOKEN=xxxxxxxx\n')
+        result, data = self.report("--strict")
+        self.assertNotEqual(result.returncode, 2, result.stderr)
+        self.assertEqual(self.level_of(data, ".env"), "critical")
+
+
+class RiskQuotingTests(RiskTestBase):
+    """A03: пути с не-ASCII и пробелами не должны экранироваться git."""
+
+    def test_cyrillic_secret_path_is_critical(self):
+        self.baseline()
+        self.write("конфиг/.env", "TOKEN=xxxxxxxx\n")
+        self.commit("add cyrillic env")
+        self.change("конфиг/.env", 'password = "SuperSecret123456"\n')
+        _, data = self.report()
+        item = next(i for i in data["changes"] if i["path"] == "конфиг/.env")
+        self.assertEqual(item["level"], "critical")
+        self.assertIn("secret-material", item["signals"])
+
+    def test_path_with_space_is_classified(self):
+        self.baseline()
+        self.change("src/my file.py", "def helper():\n    return 1\n")
+        _, data = self.report()
+        self.assertEqual(self.level_of(data, "src/my file.py"), "medium")
+
+
+class RiskHeuristicTests(RiskTestBase):
+    """A20: *.sql вне миграций — не critical; заголовки патча — только после diff --git."""
+
+    def test_plain_sql_outside_migrations_is_medium(self):
+        self.baseline()
+        self.change("db/cleanup.sql", "SELECT 1;\n")
+        _, data = self.report()
+        self.assertEqual(self.level_of(data, "db/cleanup.sql"), "medium")
+
+    def test_added_line_like_patch_header_does_not_switch_file(self):
+        self.baseline()
+        self.change("src/notes.py", 'x = 1\n++ b/other.py\nAPI_KEY = "abcdef123456"\n')
+        _, data = self.report()
+        self.assertEqual(self.level_of(data, "src/notes.py"), "critical")
+        paths = [item["path"] for item in data["changes"]]
+        self.assertNotIn("other.py", paths)
+
+
 class RiskInputTests(RiskTestBase):
     def test_json_shape(self):
         self.baseline()

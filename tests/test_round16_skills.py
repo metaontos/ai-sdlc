@@ -170,6 +170,19 @@ class SkillIndexDiscoveryTests(SkillIndexTestBase):
         self.assertEqual([item["id"] for item in data["skills"]], ["sk/real"])
         self.assertTrue(any("симлинк" in item for item in data["inconclusive"]))
 
+    def test_symlinked_skill_directory_is_inconclusive(self):
+        # A13: симлинк-каталог скилла не разворачивается, но фиксируется в inconclusive.
+        self.skill("src/sk", "# body\n",
+                   frontmatter={"name": "sk", "description": "d"})
+        skills_dir = self.repo / ".claude/skills"
+        skills_dir.mkdir(parents=True)
+        os.symlink("../../src/sk", str(skills_dir / "linked"))
+        result, data = self.report()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([item["id"] for item in data["skills"]], ["src/sk"])
+        self.assertTrue(any("симлинк-каталог" in item for item in data["inconclusive"]),
+                        data["inconclusive"])
+
     def test_non_utf8_skill_is_inconclusive(self):
         path = self.repo / "sk/broken"
         path.mkdir(parents=True)

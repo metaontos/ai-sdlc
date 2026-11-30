@@ -134,10 +134,12 @@ BACKUP        = да | нет   (--no-backup отключает бэкап со�
 (`<RULES_DIR>/sdlc-core.md`, `sdlc-gates.md`), MCP-конфиг хоста (merge сервера
 `archcore`), managed-блок в `<AGENTS_FILE>`, каноническое содержимое в нейтральном
 корне хоста — `playbooks/*.md`, `agents/egm-*.md` (4 персоны Goldfish), `spec-package/*.md`,
-`contracts/*.md`, `context/*.md`, `metrics/*.md`, `tools/sdd_audit.py`,
-`tools/web-legacy-scan.py`; skill
+`contracts/*.md`, `context/*.md`, `metrics/*.md`, восемь read-only инструментов
+`tools/*.py` (`sdd_audit.py`, `web-legacy-scan.py`, `toolkit-drift.py`, `debt-ratchet.py`,
+`docs-lint.py`, `review-risk.py`, `skill-index.py`, `context-pack.py`); skill
 `<SKILLS_DIR>/egm-review/SKILL.md`; строка `.sdlc-backup-*/` в `.gitignore`; каталог
-`.sdlc-backup-A/`; в нейтральном корне также `hosts/README.md` и `hosts/hosts.conf`.
+`.sdlc-backup-A/`; в нейтральном корне также `hosts/README.md`, `hosts/hosts.conf`
+и `manifest.json` (реестр управляемых артефактов — база для `toolkit-drift.py`).
 С `--profile` к базовым правилам добавляется контекст профиля. Исходный бэкап
 не перезаписывается (флаг `--no-backup` отключает бэкап состояния A); существующий
 CI-workflow при `--with-ci` сохраняется.
@@ -166,13 +168,25 @@ MCP-конфиге выбранного хоста (`<HOST_MCP_PATH>`) указ�
 - `make verify` в `<kit>` — проверка идемпотентности на временном репо, Archcore CLI обязателен;
 - повторный прогон `bootstrap.sh` по `<repo>` — дерево не должно измениться
   (`git status --porcelain` пуст, кроме возможных правок пользователя);
-- MCP: в сессии выбранного хоста сервер `archcore` отвечает (`list_documents`).
+- MCP: в сессии выбранного хоста сервер `archcore` отвечает (`list_documents`). Активация
+  сервера хост-специфична (A16):
+  - `claude` — `.mcp.json` объявляется как project-scope и требует одобрения: запусти
+    `claude` в репозитории и одобри сервер `archcore` (либо включи
+    `enableAllProjectMcpServers`); до этого `claude mcp get archcore` показывает
+    `Status: Pending approval`, и `list_documents` не ответит;
+  - `opencode` — при запуске CLI поднимается фоновый сервис; останови его (`opencode
+    service stop`) и перезапусти сессию, чтобы перечитались правила, skill и MCP;
+  - `gemini`, `codex` — перезапусти сессию хоста, чтобы перечитались `<RULES_DIR>`,
+    `<SKILLS_DIR>` и MCP-конфиг.
 
 Проверь Goldfish-слой: каноническое содержимое (`agents/egm-*.md`, skill `egm-review/`)
 на месте в нейтральном корне/каталоге skill хоста. В реальной сессии хоста прогони design
 gate на тестовой спеке — рой read-only субагентов формирует findings, отчёт пишется в
 `.archcore/` через MCP [V]. При наличии — прогони read-only аудит
-(`make audit REPO=<repo>`), чтобы снять trace completeness и orphan-детали.
+(`make audit REPO=<repo>`), чтобы снять trace completeness и orphan-детали. Проверь
+процессные read-only инструменты контура: `make drift REPO=<repo>` (дрейф против
+`manifest.json`), `make docs-lint REPO=<repo>`, `make debt REPO=<repo>`,
+`make risk REPO=<repo>` — все должны завершиться rc=0 на свежей установке.
 
 Отчитайся пользователю: что установлено, что осталось (Фаза 2 — Graphify/Archify, CI),
 какие ручные шаги требуются (перезапуск сессии хоста для перечитывания `<RULES_DIR>`,
