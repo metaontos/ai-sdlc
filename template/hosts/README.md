@@ -88,6 +88,25 @@ TRAE-совместимую шапку, а хост-нейтральные хо�
 | Хуки | Фаза 3 | сверить | плагины (сверить) | сверить | сверить | сверить | сверить |
 | CI/CD | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions |
 
+## Внешние опциональные слои
+
+Часть возможностей закрывается внешними инструментами, которые ставятся **отдельно** и лежат
+**вне инвариантов ядра** (zero-dependency, read-only, host-agnostic, идемпотентность). Они не
+являются источником истины контура и в `bootstrap.sh` не входят; из ядра только Graphify
+подключается профилем (`RUN_GRAPHIFY_INSTALL=1` + `HOST_GRAPHIFY_PLATFORM`), и то с
+footprint-guard против неидемпотентности.
+
+- **Graphify** — структурная карта кода (`graphify-out/graph.json`); ставится профилем и
+  упоминается в правилах.
+- **Hindsight** (`hindsight.ai/oss`) — долговременная память агента (`retain`/`recall`/
+  `reflect`) поверх Postgres+pgvector. Ставится своей командой
+  `npx @vectorize-io/hindsight-coding-agents install <harness>` и пишет **пользовательские**
+  конфиги агента (хуки + MCP-сервер `hindsight` + skill), а не `<NEUTRAL_ROOT>` репозитория.
+  Поэтому в kit он **не встраивается**: требует сервера/сети, пишет в `~/` и имеет собственный
+  autoUpdate — это противоречит инвариантам ядра. Трактуй его как опциональный индекс поверх
+  git-истории, который **не заменяет** канонический источник истины (`<NEUTRAL_ROOT>`,
+  `DECISIONS.md`, спеки `.archcore`).
+
 ## Как добавить хост в исходном kit
 
 Пути в шагах ниже относятся к клону `ai-sdlc`, а не к установленному контуру:

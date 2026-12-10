@@ -764,6 +764,28 @@ run», см. D-k34): контекст собирается одним детер
 
 Покрытие — `tests/test_round18_audit.py` (новый набор), а также обновлённые раунды 6–17.
 
+## D-k44. Внешние memory-слои вне ядра (Hindsight)
+
+Рассматривалась интеграция **Hindsight** (`hindsight.ai/oss`) — долговременной памяти агента
+(`retain`/`recall`/`reflect`) поверх Postgres+pgvector, которая подсовывает агенту
+project-specific решения из git-истории и диалогов и пишет «страницы» (архитектура,
+конвенции). Ниша перекрывается с уже имеющимся слоем: канонический источник истины
+(`<NEUTRAL_ROOT>`), журнал решений `DECISIONS.md` и спеки `.archcore` (MCP `archcore`).
+
+**Решение: в ядро не интегрировать.** Hindsight противоречит четырём инвариантам — требует
+сервера/сети и npm-рантайма (zero-dependency), постоянно пишет память (read-only), правит
+**пользовательские** конфиги в `~/` (host-agnostic: kit пишет только в `<NEUTRAL_ROOT>`) и имеет
+собственный `autoUpdate` (идемпотентность). Установка — своя команда
+`npx @vectorize-io/hindsight-coding-agents install <harness>`, вносящая хуки + MCP-сервер
+`hindsight` + companion-skill.
+
+Как и **Graphify**, Hindsight — внешний **опциональный** слой: kit лишь документирует границу
+(`template/hosts/README.md`, `ONBOARDING.md`) и не встраивает его в `bootstrap.sh`. Если
+пользователь уже использует Hindsight, он трактуется как индекс поверх git-истории, но **не**
+как источник истины контура.
+
+Покрытие — `tests/test_repeat_audit.py::DocumentationAuditTests.test_external_memory_layer_is_documented_as_out_of_scope`.
+
 ## Инвариант ядра
 
 **Идемпотентность:** повторный прогон `bootstrap.sh` без изменений источника не меняет

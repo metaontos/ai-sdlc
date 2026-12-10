@@ -269,6 +269,15 @@ class DocumentationAuditTests(TemporaryRepoTest):
         self.assertIn("enableAllProjectMcpServers", checklist)
         self.assertIn("фоновый сервис", checklist)
 
+    def test_external_memory_layer_is_documented_as_out_of_scope(self):
+        hosts = (KIT / "template/hosts/README.md").read_text()
+        self.assertIn("Внешние опциональные слои", hosts)
+        self.assertIn("Hindsight", hosts)
+        self.assertIn("hindsight.ai/oss", hosts)
+        onboarding = (KIT / "ONBOARDING.md").read_text()
+        self.assertIn("Hindsight", onboarding)
+        self.assertIn("не встраивай", onboarding)
+
     def test_managed_skill_exception_is_explicit_at_every_entrypoint(self):
         for name in ("README.md", "ONBOARDING.md", "CHECKLIST.md", "PROMPT.md",
                      "template/skill/ai-sdlc-bootstrap/SKILL.md",
