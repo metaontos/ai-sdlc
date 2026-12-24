@@ -76,7 +76,7 @@ PROJECT_NAME  = basename репо          (или имя от пользова�
 REPO_PATH     = <repo>
 DOC_ROOT      = docs/spec | docs | <пусто>   (кандидаты адаптера хоста)
 ARCHCORE_BIN  = <вывод command -v archcore>
-BASELINE_TARGET = "Widely available" | "Newly available" | …   (целевой Baseline MWG для web-задач; флаг --baseline-target, токен {{BASELINE_TARGET}}; default "Widely available")
+BASELINE_TARGET = "Widely available" | "Newly available" | …   (целевой Baseline MWG для web-задач; флаг --baseline-target, токен `{{BASELINE_TARGET}}`; default "Widely available")
 HOST          = trae | codex | opencode | pi | claude | gemini | generic   (адаптер раскладки; default trae)
 PROFILE       = <пусто> | algoinsight | …   (набор правил/дефолтов под семейство)
 CI            = нужен ли --with-ci (по умолчанию нет)
@@ -200,8 +200,10 @@ gate на тестовой спеке — рой read-only субагентов 
 командой `npx @vectorize-io/hindsight-coding-agents install <harness>`. Если пользователь
 просит — подскажи установку и место в workflow, но **не встраивай** это в `bootstrap.sh`: это
 нарушит инварианты ядра (zero-dependency, read-only, host-agnostic, идемпотентность) и заведёт
-второй источник истины рядом с `DECISIONS.md` и спеками `.archcore`. Больше — в
-`hosts/README.md`, раздел «Внешние опциональные слои».
+второй источник истины рядом с `DECISIONS.md` и спеками `.archcore`. Второй пример —
+**UI UX Pro Max** (`uupm.cc`): внешний дизайн-скилл (UI-стили, палитры, UX-правила),
+компаньон к web-плейбуку; ставится своим CLI (`uipro init`), а не `bootstrap.sh`. Больше —
+в `hosts/README.md`, раздел «Внешние опциональные слои».
 
 ## Запреты
 

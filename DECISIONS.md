@@ -786,6 +786,28 @@ project-specific решения из git-истории и диалогов и �
 
 Покрытие — `tests/test_repeat_audit.py::DocumentationAuditTests.test_external_memory_layer_is_documented_as_out_of_scope`.
 
+## D-k45. Внешние дизайн-скиллы вне ядра (UI UX Pro Max)
+
+Рассматривалась интеграция **UI UX Pro Max** (`uupm.cc`, MIT) — AI-скилла «дизайн-интеллект»
+(80 UI-стилей, 194 палитры, 74 пары шрифтов, 141 UX-правило, генератор дизайн-систем;
+22 стека). Домен **ортогонален** SDD-контуру: kit управляет спецификациями, трассировкой и
+гейтами, а не визуальным дизайном.
+
+**Решение: в ядро не интегрировать.** Скилл ставится своим CLI (`npm i -g ui-ux-pro-max-cli`
+→ `uipro init --ai <agent>`), что вносит npm-зависимость (нарушение zero-dependency),
+раскладывает крупный payload данных и `--global` пишет в `~/` (запись вне `<NEUTRAL_ROOT>`).
+Поисковая часть скилла — python stdlib без сети, и это единственное, что совпадает с
+инвариантами.
+
+Kit лишь документирует границу (`template/hosts/README.md`, `ONBOARDING.md`) и **не**
+встраивает скилл в `bootstrap.sh`. Роль — внешний компаньон к web-плейбуку: визуальная
+система, тогда как `template/playbooks/web.md` отвечает за веб-стандарты. Помех инструментам
+kit нет: `toolkit-drift` считает `untracked` только прямыми файлами `.md/.py/.conf` в
+каталогах артефактов (чужой подкаталог скилла игнорируется), `debt-ratchet` пропускает
+dot-каталоги и не-исходники, `docs-lint` сканирует лишь `<NEUTRAL_ROOT>`.
+
+Покрытие — `tests/test_repeat_audit.py::DocumentationAuditTests.test_external_design_skill_is_documented_as_out_of_scope`.
+
 ## Инвариант ядра
 
 **Идемпотентность:** повторный прогон `bootstrap.sh` без изменений источника не меняет
