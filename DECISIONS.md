@@ -808,6 +808,29 @@ dot-каталоги и не-исходники, `docs-lint` сканирует 
 
 Покрытие — `tests/test_repeat_audit.py::DocumentationAuditTests.test_external_design_skill_is_documented_as_out_of_scope`.
 
+## D-k46. Открытая модель разработки и лицензия
+
+Проект переводится в режим open-source: внешние контрибьюторы приходят через issue и
+pull request, изменения ядра — только через PR с зелёным CI.
+
+**Лицензия — MIT.** Выбрана как минимально ограничивающая и наиболее распространённая для
+инструментов/китов, не препятствует адопшену в компаниях. Альтернатива Apache-2.0
+(явный патентный грант) отклонена ради простоты. Сторонние слои сохраняют свои лицензии
+(Apache-2.0 у Impeccable, MIT у UI UX Pro Max) и **не перелицензируются**.
+
+**Сообщественные артефакты:** `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
+(Contributor Covenant 2.1), `SECURITY.md`; шаблоны `.github/ISSUE_TEMPLATE/` и
+`.github/PULL_REQUEST_TEMPLATE.md`. Документы ведутся на русском — согласовано с языком
+остального репозитория.
+
+**Автоматизация.** CI `.github/workflows/ci.yml` (job `gates` = `make test` + `make lint`) —
+обязательный check ветки `main`; release-контур по тегу `vX.Y.Z` сверяет тег с `VERSION`
+и публикует заметки из `CHANGELOG.md`. Ветка `main` защищена: PR перед merge, обязательный
+check `gates`, linear history, запрет force-push; обход администратором разрешён
+(`enforce_admins=false`), чтобы мейнтейнер не терял доступ к собственной ветке.
+
+Покрытие инвариантов изменения — раздел «Правила изменения ядра» в `CONTRIBUTING.md`.
+
 ## Инвариант ядра
 
 **Идемпотентность:** повторный прогон `bootstrap.sh` без изменений источника не меняет

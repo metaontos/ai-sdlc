@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Open-source инфраструктура.** Лицензия MIT (`LICENSE`); `CONTRIBUTING.md`,
+  `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`; шаблоны issue
+  (`.github/ISSUE_TEMPLATE/`), форма PR (`.github/PULL_REQUEST_TEMPLATE.md`); CI-workflow
+  `.github/workflows/ci.yml` (job `gates`: `make test` + `make lint`) и release-контур
+  (`.github/release.yml`, `.github/workflows/release.yml` — релиз по тегу `vX.Y.Z` со
+  сверкой `VERSION` и заметками из этого CHANGELOG). README пополнен бейджами и разделом
+  «Как участвовать»; решение — `D-k46`.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

@@ -1,0 +1,15 @@
+# Автоматические release notes GitHub (используются `gh release create --generate-notes`
+# и вкладкой Releases). Основные заметки формируются из CHANGELOG.md в workflows/release.yml.
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+  categories:
+    - title: Добавлено
+      labels: [feature, enhancement]
+    - title: Исправлено
+      labels: [bug, fix]
+    - title: Документация
+      labels: [documentation]
+    - title: Прочее
+      labels: ["*"]
