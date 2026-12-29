@@ -1,0 +1,69 @@
+name: Bug report
+description: Сообщить о воспроизводимой ошибке в kit
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за отчёт. **Проблемы безопасности здесь не публикуйте** — используйте
+        [SECURITY.md](../../SECURITY.md) и приватный канал GitHub Security Advisories.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Что произошло
+      description: Опишите ошибку и её влияние.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      description: Точные команды и файлы. Приложите окружение (ОС, `python3 --version`, `bash`, хост).
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение и вывод
+      description: Полный текст ошибки/трейсбек, если есть.
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Версия kit
+      description: Содержимое файла `VERSION` или хэш коммита.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Область
+      options:
+        - bootstrap.sh
+        - template/ (правила, spec-package, contracts, context, metrics)
+        - template/hosts (адаптер хоста)
+        - template/tools (read-only инструменты)
+        - docs/ (методика, курс, reference)
+        - tests/
+        - другое
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Проверки
+      options:
+        - label: Я прогнал `make test` и готов приложить вывод
+        - label: Это не проблема безопасности (иначе — SECURITY.md)

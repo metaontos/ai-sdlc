@@ -1,5 +1,8 @@
 # ai-sdlc — переносимый kit внедрения AI-SDLC
 
+[![CI](https://github.com/metaontos/ai-sdlc/actions/workflows/ci.yml/badge.svg)](https://github.com/metaontos/ai-sdlc/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Универсальный набор шаблонов и скриптов для внедрения AI-SDLC
 (**правила хост-агента + Archcore MCP + пакет спецификации и гейты**, опционально
 Graphify / Archify) в **любой** git-репозиторий — без привязки к конкретному проекту,
@@ -78,6 +81,10 @@ cp -R template/skill/ai-sdlc-bootstrap ~/.trae/skills/
 
 ```text
 README.md            этот файл
+LICENSE              лицензия MIT
+CONTRIBUTING.md      как участвовать и правила правки ядра
+CODE_OF_CONDUCT.md   кодекс поведения (Contributor Covenant 2.1)
+SECURITY.md          политика безопасности и приватное раскрытие
 METHODOLOGY.md       методичка процесса (RU, переносимая)
 ONBOARDING.md        runbook агента: recon → params → apply → archcore init → verify
 PROMPT.md            готовый промпт для нового чата
@@ -87,6 +94,7 @@ DECISIONS.md         baseline-решения ядра
 CHANGELOG.md         история изменений kit (Keep a Changelog / SemVer)
 bootstrap.sh         идемпотентное применение контура
 Makefile             обёртки: help / bootstrap / dry-run / verify / audit / drift / debt / docs-lint / risk / skills / context / lint / test
+.github/             OSS-инфраструктура: шаблоны issue/PR, CI (check gates), release-заметки
 tests/               регрессионные тесты на stdlib и временных репозиториях (+ golden-фикстуры раскладок хостов в tests/fixtures/)
 template/
   agents-sdlc-block.md   managed-блок для AGENTS.md
@@ -218,3 +226,29 @@ fail-first шаблона CI при `--with-ci`, валидация токено
 Тесты не запускают MCP-серверы и не подтверждают
 живую интеграцию хостов со статусом `verify`. `make lint` при установленном ShellCheck
 возвращает ошибку при провале проверки.
+
+## Как участвовать
+
+Проект открыт для контрибьюторов. Перед первым PR прочитайте
+[CONTRIBUTING.md](CONTRIBUTING.md) (правила правки ядра, локальные проверки, стиль
+коммитов) и [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+- **Issue:** используйте готовые шаблоны —
+  [bug report / feature request](https://github.com/metaontos/ai-sdlc/issues/new/choose).
+- **Pull request:** форк → ветка от `main` → PR по
+  [шаблону](.github/PULL_REQUEST_TEMPLATE.md). Прямой push в `main` запрещён; обычный
+  маршрут — PR с зелёным CI (check `gates`).
+- **Вопросы и идеи:** [Discussions](https://github.com/metaontos/ai-sdlc/discussions).
+- **Безопасность:** не открывайте публичный issue — см. [SECURITY.md](SECURITY.md).
+
+Команды проверки, которые CI прогоняет на каждый PR:
+
+```bash
+make test     # регрессии установщика и инструментов
+make lint     # shellcheck bootstrap.sh
+```
+
+## Лицензия
+
+Проект распространяется по лицензии [MIT](LICENSE). Отправляя вклад, вы соглашаетесь, что
+он публикуется под той же лицензией.
