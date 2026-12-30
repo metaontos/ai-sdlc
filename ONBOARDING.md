@@ -106,12 +106,29 @@ BACKUP        = да | нет   (--no-backup отключает бэкап со�
 `RUN_GRAPHIFY_INSTALL`). Для семейства TheALGOinsight (bricks/prediction/engine)
 используй `--profile algoinsight`. Неизвестный профиль — fail-first, до записи файлов.
 
+`--mode full|lite` выбирает состав контура. Без флага берётся режим из манифеста, а при
+первой установке — `full`. `lite` (экспериментальный) подходит небольшому проекту с одним
+владельцем; перейди на `full`, когда появляются команда, несколько модулей или риск для
+данных, денег и прав. Для `lite`:
+
+- не передавай `--profile`, `--with-ci` и `--baseline-target` — установщик откажет;
+- особенности проекта (команды проверок, ограничения) запиши в `<AGENTS_FILE>` вне
+  managed-блока;
+- удали или переименуй собственный `ai-sdlc-lite.md`, если он отличается от шаблона;
+- проверь расхождения командой `make drift REPO=<repo>` из каталога kit: в проект
+  инструменты не ставятся.
+
+Смена режима: запусти `--mode <новый> --dry-run`, проверь строки `removed`, затем повтори
+без `--dry-run`. Если переход прервался, повтори ту же команду. Репозиторий с несколькими
+хостами установщик не переключает. Версия kit без поддержки режимов поставит `full` поверх
+`lite` — обнови kit до запуска.
+
 ## Шаг 3. Dry-run
 
 Покажи план, ничего не записывая:
 
 ```bash
-<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--profile <NAME>] [--project-name NAME] [--no-backup] --dry-run
+<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--mode full|lite] [--profile <NAME>] [--project-name NAME] [--no-backup] --dry-run
 ```
 
 Проверь, что печатаемый список файлов соответствует ожиданиям
@@ -127,7 +144,7 @@ BACKUP        = да | нет   (--no-backup отключает бэкап со�
 Примени контур:
 
 ```bash
-<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--profile <NAME>] [--project-name NAME] [--no-backup]
+<kit>/bootstrap.sh --repo <repo> --doc-root <DOC_ROOT> [--baseline-target BL] [--host <NAME>] [--mode full|lite] [--profile <NAME>] [--project-name NAME] [--no-backup]
 ```
 
 Что появится/изменится (детали — D-k4, D-k15): правила в каталоге хоста

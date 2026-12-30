@@ -20,6 +20,7 @@
 # Опции:
 #   --repo PATH          абсолютный путь к целевому git-репозиторию (обязателен)
 #   --host NAME          агентный хост из template/hosts/ (по умолчанию: trae)
+#   --mode full|lite     состав контура (по умолчанию — режим из манифеста, иначе full)
 #   --project-name NAME  имя проекта (по умолчанию — basename репозитория)
 #   --doc-root PATH      путь к канонической документации (по умолчанию — авто-детект)
 #   --baseline-target BL  целевой Baseline MWG (по умолчанию — Widely available)
@@ -40,6 +41,7 @@ KIT_COMMIT="$(git -C "$SCRIPT_DIR" rev-parse --short HEAD 2>/dev/null || true)"
 
 REPO=""
 HOST="trae"
+MODE=""
 PROJECT_NAME=""
 PROJECT_NAME_EXPLICIT=0
 DOC_ROOT=""
@@ -57,6 +59,7 @@ usage() {
 Опции:
   --repo PATH          абсолютный путь к целевому git-репозиторию (обязателен)
   --host NAME          агентный хост из template/hosts/ (по умолчанию: trae)
+  --mode full|lite     состав контура (по умолчанию — режим из манифеста, иначе full)
   --project-name NAME  имя проекта (по умолчанию — basename репозитория)
   --doc-root PATH      путь к канонической документации (по умолчанию — авто-детект)
   --baseline-target BL целевой Baseline MWG (по умолчанию — Widely available)
@@ -71,12 +74,17 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --repo|--host|--project-name|--doc-root|--baseline-target|--profile)
+    --repo|--host|--mode|--project-name|--doc-root|--baseline-target|--profile)
       # Флаг со значением: отсутствие значения — чистый отказ, а не молчаливый `shift 2`.
       [[ $# -ge 2 ]] || { echo "Ошибка: у флага '$1' нет значения." >&2; usage 1; }
       case "$1" in
         --repo)            REPO="$2" ;;
         --host)            HOST="$2" ;;
+        --mode)
+          case "$2" in
+            full|lite) MODE="$2" ;;
+            *) echo "Ошибка: неизвестный режим '$2' (доступны: full, lite)." >&2; exit 1 ;;
+          esac ;;
         --project-name)    PROJECT_NAME="$2"; PROJECT_NAME_EXPLICIT=1 ;;
         --doc-root)        DOC_ROOT="$2" ;;
         --baseline-target) BASELINE_TARGET="$2" ;;
@@ -94,7 +102,8 @@ done
 # --- Fail-first preflight ---
 [[ -n "$REPO" ]] || { echo "Ошибка: --repo обязателен." >&2; usage 1; }
 [[ -d "$TEMPLATE_DIR" ]] || { echo "Ошибка: не найден каталог шаблонов $TEMPLATE_DIR" >&2; exit 1; }
-for f in agents-sdlc-block.md rules/sdlc-core.md rules/sdlc-gates.md; do
+for f in agents-sdlc-block.md rules/sdlc-core.md rules/sdlc-gates.md \
+         agents-lite-block.md rules/ai-sdlc-lite.md; do
   [[ -f "$TEMPLATE_DIR/$f" ]] || { echo "Ошибка: нет шаблона $TEMPLATE_DIR/$f" >&2; exit 1; }
 done
 command -v python3 >/dev/null 2>&1 \
@@ -193,7 +202,7 @@ echo ""
 # --- Мутации: python3 (кроссплатформенно, идемпотентно) ---
 python3 - "$REPO" "$TEMPLATE_DIR" "$ARCHCORE_BIN" "$PROJECT_NAME" "$DOC_ROOT" \
          "$BASELINE_TARGET" "$WITH_CI" "$DRY_RUN" "$NO_BACKUP" "$PROFILE_DIR" "$HOST_DIR" \
-         "$PROJECT_NAME_EXPLICIT" "$KIT_VERSION" "$KIT_COMMIT" <<'PY'
+         "$PROJECT_NAME_EXPLICIT" "$KIT_VERSION" "$KIT_COMMIT" "$MODE" <<'PY'
 """Применяет шаблоны kit ai-sdlc к целевому репозиторию (идемпотентно)."""
 
 import copy
@@ -232,7 +241,8 @@ except ModuleNotFoundError:  # Python < 3.11
     project_name_explicit_raw,
     kit_version,
     kit_commit,
-) = sys.argv[1:15]
+    mode_arg,
+) = sys.argv[1:16]
 
 project_name_explicit = project_name_explicit_raw == "1"
 
@@ -376,6 +386,84 @@ if baseline_target:
             f"допустимо: {', '.join(BASELINE_ALLOWED)}."
         )
 
+# Режим контура: `full` — полный состав, `lite` — одно правило процесса и короткий
+# managed-блок. Без --mode режим берётся из манифеста нейтрального корня хоста.
+MAIN_RULES = {"full": "sdlc-core.md", "lite": "ai-sdlc-lite.md"}
+
+
+def read_manifest(path: pathlib.Path):
+    """Манифест контура: словарь, `None` (файла нет) или `False` (не читается)."""
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return data if isinstance(data, dict) else False
+
+
+def manifest_mode(data: dict, path: pathlib.Path) -> str:
+    """Режим из манифеста; записи о режиме нет у версий kit до его появления."""
+    value = data.get("mode", "full")
+    if not isinstance(value, str) or value not in MAIN_RULES:
+        raise SystemExit(f"Ошибка: неизвестный режим в {path}: {value!r} "
+                         f"(допустимо: {', '.join(MAIN_RULES)}).")
+    return value
+
+
+own_root = repo / neutral_root
+manifests = {}
+for conf_path in sorted(host_dir.parent.glob("*/host.conf")):
+    root = read_conf(conf_path).get("HOST_NEUTRAL_ROOT")
+    if root:
+        path = repo / root / "manifest.json"
+        manifests[path] = read_manifest(path)
+installed = manifests.get(own_root / "manifest.json") or None
+installed_mode = manifest_mode(installed, own_root / "manifest.json") if installed else None
+mode = mode_arg or installed_mode or "full"
+switching = installed_mode is not None and installed_mode != mode
+print(f"Состав:       {mode}")
+
+if mode == "lite":
+    for flag, used in (("--profile", profile_dir), ("--with-ci", with_ci),
+                       ("--baseline-target", baseline_target)):
+        if used:
+            raise SystemExit(f"Ошибка: {flag} не поддерживается в режиме lite.")
+    if installed and installed.get("profile"):
+        raise SystemExit(
+            f"Ошибка: в проекте установлен профиль {installed['profile']!r}; режим lite "
+            f"профили не поддерживает. Оставь режим full."
+        )
+    for path, data in manifests.items():
+        if data is False:
+            raise SystemExit(f"Ошибка: не удалось прочитать {path}; установленный режим "
+                             f"неизвестен. Восстанови манифест и повтори запуск.")
+
+# Корневой файл инструкций у хостов может быть общим, поэтому режим один на репозиторий.
+for path, data in manifests.items():
+    if not data or manifest_mode(data, path) == mode:
+        continue
+    names = data.get("hosts") if isinstance(data.get("hosts"), list) else []
+    others = sorted({name for name in [data.get("host"), *names]
+                     if isinstance(name, str) and name != host_name})
+    if others:
+        raise SystemExit(
+            f"Ошибка: другой хост использует режим {manifest_mode(data, path)}: "
+            f"{', '.join(others)}. В репозитории допустим один режим для всех хостов."
+        )
+
+installed_artifacts = [entry for entry in (installed or {}).get("artifacts") or []
+                       if isinstance(entry, dict) and isinstance(entry.get("path"), str)]
+recorded_paths = {entry["path"] for entry in installed_artifacts}
+other_mode = "lite" if mode == "full" else "full"
+other_rule = f"{rules_rel}/{MAIN_RULES[other_mode]}"
+if (repo / other_rule).exists() and other_rule not in recorded_paths:
+    raise SystemExit(
+        f"Ошибка: {other_rule} — правило режима {other_mode}, которого нет в манифесте. "
+        f"Два главных правила противоречат друг другу. Если прерван переход на "
+        f"{other_mode}, повтори его с --mode {other_mode}; иначе убери файл сам."
+    )
+
 TOKENS = {
     "PROJECT_NAME": project_name,
     "REPO_PATH": str(repo),
@@ -392,6 +480,8 @@ TOKENS = {
     "NEUTRAL_ROOT": neutral_root,
     "RULES_DIR": rules_rel,
     "SKILLS_DIR": skills_rel,
+    "AGENTS_FILE": agents_rel,
+    "MAIN_RULE": f"{rules_rel}/{MAIN_RULES[mode]}",
     # Процессные точки привязки адаптера: имя процедуры triage (первый шаг Mandatory
     # workflow) и post-code review (Gate 5); `none` — встроенная процедура правил.
     "TRIAGE_SKILL": host.get("HOST_TRIAGE_SKILL", "none"),
@@ -614,10 +704,43 @@ def copy_raw(src_dir: pathlib.Path, dst_dir: pathlib.Path, suffix: str) -> None:
         report(write_text(dst, content), dst)
 
 
+def plan_removals() -> list:
+    """Файлы прежнего режима: только записанные в манифесте и неизменённые.
+
+    Манифест лежит в репозитории и мог быть исправлен вручную, поэтому путь обязан
+    находиться в каталогах, которыми управляет kit.
+    """
+    kept = {entry["path"] for entry in managed_artifacts}
+    managed_roots = [pathlib.PurePosixPath(p) for p in (neutral_root, rules_rel, skills_rel)]
+    removals, modified = [], []
+    for entry in installed_artifacts:
+        relative = pathlib.PurePosixPath(entry["path"])
+        if entry.get("kind") != "copy" or entry["path"] in kept:
+            continue
+        if ".." in relative.parts or not any(root in relative.parents for root in managed_roots):
+            raise SystemExit(f"Ошибка: {own_root / 'manifest.json'} — путь вне управляемых "
+                             f"каталогов, удаление отменено: {entry['path']!r}")
+        path = repo / relative
+        validate_output(path)
+        if not path.exists():
+            continue  # удалён раньше, например прерванным переходом
+        digest = hashlib.sha256(read_text_checked(path).encode("utf-8")).hexdigest()
+        if digest != entry.get("sha256"):
+            modified.append(entry["path"])
+        removals.append(path)
+    if modified:
+        raise SystemExit(
+            f"Ошибка: переход на {mode} удалил бы файлы, изменённые вручную: "
+            f"{', '.join(sorted(modified))}. Перенеси правки в другое место, верни исходный "
+            f"вид запуском с --mode {installed_mode} и повтори переход."
+        )
+    return removals
+
+
 # 2. Правила (база + дополнение профиля): один рендер и одна запись на файл —
 # итоговый контент считается в памяти до единственного write_text/report.
 rule_contents = {}
-for name in ("sdlc-core.md", "sdlc-gates.md"):
+for name in (("sdlc-core.md", "sdlc-gates.md") if mode == "full" else ("ai-sdlc-lite.md",)):
     content = render((template / "rules" / name).read_text(encoding="utf-8"))
     rule_contents[name] = apply_rule_frontmatter(content, rule_frontmatter)
 
@@ -639,6 +762,12 @@ if profile_dir is not None:
 
 for name, content in rule_contents.items():
     dst = repo / rules_rel / name
+    if name == MAIN_RULES["lite"] and f"{rules_rel}/{name}" not in recorded_paths \
+            and dst.exists() and read_text_checked(dst) != content:
+        raise SystemExit(
+            f"Ошибка: {rules_rel}/{name} отличается от шаблона и не записан в манифесте; "
+            f"файл не заменён. Сохрани его под другим именем и повтори запуск."
+        )
     record_managed(dst, content, "copy")
     report(write_text(dst, content), dst)
 
@@ -696,6 +825,8 @@ if mcp_mode != "none":
                     f"объединение отменено, значение не перезаписано."
                 )
             base = data.get(union_key, [])
+            if switching:
+                base = [x for x in base if x != other_rule]
             extra = tmp_data.get(union_key, [])
             data[union_key] = list(extra) + [x for x in base if x not in extra]
         if existing_data is not None and existing_data == data:
@@ -744,30 +875,36 @@ if mcp_mode != "none":
     else:
         raise SystemExit(f"Ошибка: неизвестный HOST_MCP_MODE '{mcp_mode}'.")
 
+elif mode == "lite":
+    print(f"Внимание: формат MCP для хоста {host_name} не подтверждён — "
+          f"подключи Archcore вручную.")
+
 # 4. Каноническое содержимое в нейтральный корень хоста ----------------------
 neutral = repo / neutral_root
-copy_markdown(template / "playbooks", neutral / "playbooks")
-copy_markdown(template / "agents", neutral / "agents")
-copy_markdown(template / "spec-package", neutral / "spec-package")
-copy_markdown(template / "contracts", neutral / "contracts")
-copy_markdown(template / "context", neutral / "context")
-copy_markdown(template / "metrics", neutral / "metrics")
-copy_markdown(template / "hosts", neutral / "hosts")
-copy_raw(template / "hosts", neutral / "hosts", ".conf")
-copy_raw(template / "tools", neutral / "tools", ".py")
-copy_markdown(template / "tools", neutral / "tools")
+if mode == "full":
+    copy_markdown(template / "playbooks", neutral / "playbooks")
+    copy_markdown(template / "agents", neutral / "agents")
+    copy_markdown(template / "spec-package", neutral / "spec-package")
+    copy_markdown(template / "contracts", neutral / "contracts")
+    copy_markdown(template / "context", neutral / "context")
+    copy_markdown(template / "metrics", neutral / "metrics")
+    copy_markdown(template / "hosts", neutral / "hosts")
+    copy_raw(template / "hosts", neutral / "hosts", ".conf")
+    copy_raw(template / "tools", neutral / "tools", ".py")
+    copy_markdown(template / "tools", neutral / "tools")
 
-# 5. Skill egm-review --------------------------------------------------------
-skill_src = template / "skill" / "egm-review" / "SKILL.md"
-skill_dst = repo / skills_rel / "egm-review" / "SKILL.md"
-skill_content = render(skill_src.read_text(encoding="utf-8"))
-record_managed(skill_dst, skill_content, "copy")
-report(write_text(skill_dst, skill_content), skill_dst)
+    # 5. Skill egm-review --------------------------------------------------------
+    skill_src = template / "skill" / "egm-review" / "SKILL.md"
+    skill_dst = repo / skills_rel / "egm-review" / "SKILL.md"
+    skill_content = render(skill_src.read_text(encoding="utf-8"))
+    record_managed(skill_dst, skill_content, "copy")
+    report(write_text(skill_dst, skill_content), skill_dst)
 
 # 6. Корневой файл инструкций хоста (AGENTS.md | CLAUDE.md | GEMINI.md) ---------
 agents = repo / agents_rel
 validate_output(agents)
-block = render((template / "agents-sdlc-block.md").read_text(encoding="utf-8").rstrip("\n"))
+block_name = "agents-sdlc-block.md" if mode == "full" else "agents-lite-block.md"
+block = render((template / block_name).read_text(encoding="utf-8").rstrip("\n"))
 text = read_text_checked(agents) if agents.exists() else ""
 start_count, end_count = text.count(START), text.count(END)
 if start_count or end_count:
@@ -824,6 +961,7 @@ if with_ci:
 manifest_path = neutral / "manifest.json"
 validate_output(manifest_path)
 existing_manifest = None
+removals = plan_removals() if switching else []
 if manifest_path.is_file():
     try:
         loaded = json.loads(read_text_checked(manifest_path))
@@ -857,6 +995,7 @@ manifest = {
     "kit": "ai-sdlc",
     "kit_version": kit_version,
     "kit_commit": kit_commit or None,
+    "mode": mode,
     "host": host_name,
     "host_status": host_status,
     "hosts": sorted(set(extra_hosts) | {host_name}),
@@ -866,13 +1005,25 @@ manifest = {
     "artifacts": sorted(merged.values(), key=lambda item: item["path"]),
 }
 manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+for path in removals:
+    report("removed", path)
 report(write_text(manifest_path, manifest_text), manifest_path)
+
+# Workflow принадлежит проекту и остаётся, но мог вызывать удаляемые инструменты.
+if switching and mode == "lite":
+    workflows = repo / ".github" / "workflows"
+    for path in sorted([*workflows.glob("*.yml"), *workflows.glob("*.yaml")]):
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        if any(f"{neutral_root}/tools/" in line and not line.lstrip().startswith("#")
+               for line in lines):
+            print(f"Внимание: workflow {path.relative_to(repo).as_posix()} вызывает инструменты "
+                  f"режима full, которых в lite нет. Убери эти шаги.")
 
 # Only commit the plan after every template and existing config has been read.
 backup_dir = repo / ".sdlc-backup-A"
 if not no_backup:
     validate_output(backup_dir, directory=True)
-    for path in pending_writes:
+    for path in [*pending_writes, *removals]:
         validate_output(backup_dir / path.relative_to(repo))
 if no_backup:
     print("Бэкап состояния A: пропущен (--no-backup)")
@@ -883,7 +1034,7 @@ elif dry_run:
 else:
     backup_dir.mkdir()
     saved = 0
-    for path in pending_writes:
+    for path in [*pending_writes, *removals]:
         if path.is_file():
             dst = backup_dir / path.relative_to(repo)
             dst.parent.mkdir(parents=True, exist_ok=True)
@@ -891,8 +1042,25 @@ else:
             saved += 1
     print(f"Бэкап состояния A: {backup_dir} (файлов: {saved})")
 
+
+
+
+def remove_planned() -> None:
+    """Удаляет файлы прежнего режима и каталоги, которые после этого опустели."""
+    for path in removals:
+        validate_output(path)
+        path.unlink()
+        for parent in path.parents:
+            if parent == repo or any(parent.iterdir()):
+                break
+            parent.rmdir()
+
+
 if not dry_run:
     for path, content in pending_writes.items():
+        # Манифест пишется последним: прерванную смену режима можно повторить.
+        if path == manifest_path:
+            remove_planned()
         validate_output(path)
         if path.exists() and read_text_checked(path) == content:
             continue

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "files": {},
+  "relations": [
+    {
+      "source": "lite/lite-mode-plan.plan.md",
+      "target": "lite/lite-mode.spec.md",
+      "type": "implements"
+    }
+  ]
+}

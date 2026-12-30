@@ -1,0 +1,52 @@
+{
+  "schema": "ai-sdlc.host-layout-lite.v1",
+  "hosts": {
+    "trae": [
+      ".gitignore",
+      ".trae/ai-sdlc/manifest.json",
+      ".trae/mcp.json",
+      ".trae/rules/ai-sdlc-lite.md",
+      "AGENTS.md"
+    ],
+    "codex": [
+      ".ai-sdlc/manifest.json",
+      ".ai-sdlc/rules/ai-sdlc-lite.md",
+      ".codex/config.toml",
+      ".gitignore",
+      "AGENTS.md"
+    ],
+    "opencode": [
+      ".ai-sdlc/manifest.json",
+      ".ai-sdlc/rules/ai-sdlc-lite.md",
+      ".gitignore",
+      "AGENTS.md",
+      "opencode.json"
+    ],
+    "pi": [
+      ".ai-sdlc/manifest.json",
+      ".ai-sdlc/rules/ai-sdlc-lite.md",
+      ".gitignore",
+      "AGENTS.md"
+    ],
+    "claude": [
+      ".ai-sdlc/manifest.json",
+      ".claude/rules/ai-sdlc-lite.md",
+      ".gitignore",
+      ".mcp.json",
+      "CLAUDE.md"
+    ],
+    "gemini": [
+      ".ai-sdlc/manifest.json",
+      ".ai-sdlc/rules/ai-sdlc-lite.md",
+      ".gemini/settings.json",
+      ".gitignore",
+      "GEMINI.md"
+    ],
+    "generic": [
+      ".ai-sdlc/manifest.json",
+      ".ai-sdlc/rules/ai-sdlc-lite.md",
+      ".gitignore",
+      "AGENTS.md"
+    ]
+  }
+}

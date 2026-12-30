@@ -29,8 +29,8 @@ cp -R <kit>/template/skill/ai-sdlc-bootstrap <SKILLS_DIR>
 3. Выполни preflight: `archcore --version` (нужен при `HOST_MCP_MODE != none`),
    `python3 --version`, `git -C <repo> rev-parse --is-inside-work-tree`.
 4. Проведи recon: стеки, `DOC_ROOT`, существующий контур установленного хоста, наличие CI.
-5. Подтверди параметры с пользователем (включая `HOST`; см. `template/hosts/README.md`).
-6. Запусти `<kit>/bootstrap.sh --repo <repo> [--host <NAME>] --dry-run`, покажи план, затем примени.
+5. Подтверди параметры с пользователем (включая `HOST` и режим `full`/`lite`; см. `template/hosts/README.md`).
+6. Запусти `<kit>/bootstrap.sh --repo <repo> [--host <NAME>] [--mode full|lite] --dry-run`, покажи план, затем примени.
 7. Инициализируй Archcore: `archcore init` в репозитории (создаёт `.archcore/`).
 8. Верифицируй по `<kit>/CHECKLIST.md` и отчитайся о результате.
 
