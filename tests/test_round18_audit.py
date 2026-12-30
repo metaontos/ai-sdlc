@@ -92,17 +92,27 @@ class KitOwnAuditTests(unittest.TestCase):
 
     SPEC = KIT / ".archcore/web/web-modern-web-guidance-integration.spec.md"
 
-    def report(self):
+    def report(self, spec):
+        """Отчёт по одной спеке: другие спеки kit не влияют на её число требований."""
+        relative = spec.relative_to(KIT).as_posix()
         roots = AUDIT.resolve_roots(KIT, [])
         documents, edges, requirements = AUDIT.collect(KIT, roots)
-        return AUDIT.trace_report(documents, edges, requirements)
+        return AUDIT.trace_report(
+            [doc for doc in documents if doc["path"] == relative], edges,
+            {req: path for req, path in requirements.items() if path == relative})
 
     def test_spec_clauses_are_traceable(self):
-        report = self.report()
+        report = self.report(self.SPEC)
         self.assertEqual(report["requirements"], 14)
         self.assertEqual(report["orphan_requirements"], [])
         self.assertEqual(report["orphan_documents"], [])
         self.assertEqual(report["trace_completeness"], 1.0)
+
+    def test_lite_spec_clauses_are_traceable(self):
+        report = self.report(KIT / ".archcore/lite/lite-mode.spec.md")
+        self.assertEqual(report["requirements"], 35)
+        self.assertEqual(report["orphan_requirements"], [])
+        self.assertEqual(report["orphan_documents"], [])
 
     def test_spec_declares_expected_clause_ids(self):
         text = self.SPEC.read_text(encoding="utf-8")

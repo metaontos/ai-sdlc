@@ -7,6 +7,11 @@
 
 ### Added
 
+- **Режим `lite` (экспериментальный).** `bootstrap.sh --mode full|lite`: `lite` ставит одно
+  правило процесса и короткий managed-блок для небольших проектов с одним владельцем.
+  Режим хранится в `manifest.json` (поле `mode`), меняется в обе стороны с удалением только
+  неизменённых файлов. Содержимое установки `full` прежнее. Если рядом с `full` лежит
+  собственный `ai-sdlc-lite.md`, установщик теперь откажет. Решение — `D-k47`.
 - **Open-source инфраструктура.** Лицензия MIT (`LICENSE`); `CONTRIBUTING.md`,
   `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`; шаблоны issue
   (`.github/ISSUE_TEMPLATE/`), форма PR (`.github/PULL_REQUEST_TEMPLATE.md`); CI-workflow

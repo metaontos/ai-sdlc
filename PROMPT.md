@@ -23,6 +23,8 @@ Kit процесса лежит здесь:
 4. Примени контур через bootstrap.sh (сначала --dry-run, покажи план), затем
    инициализируй Archcore (`archcore init`) и верифицируй по CHECKLIST.md.
    Хост по умолчанию — trae; при необходимости укажи `--host <NAME>` (см. template/hosts/).
+   Для небольшого проекта с одним владельцем предложи `--mode lite` (см. ONBOARDING.md);
+   режим выбираю я.
    Прочие опциональные флаги: `--profile NAME`, `--doc-root PATH`, `--baseline-target BL`,
    `--project-name NAME`, `--no-backup` (не сохранять бэкап состояния A).
 

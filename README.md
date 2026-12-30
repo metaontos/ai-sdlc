@@ -69,6 +69,30 @@ Kit обобщён из `algoinsight-sdlc` и **консолидирует** е�
 `template/hosts/<NAME>/` (`trae` — эталон; `codex`/`opencode`/`pi`/`claude`/`gemini`/`generic` —
 статус `verify`). Подробнее — в [template/hosts/README.md](template/hosts/README.md).
 
+#### Режим `lite` (экспериментальный)
+
+Для небольшого проекта с одним владельцем полный контур избыточен. Режим `lite` ставит
+одно правило процесса, короткий managed-блок, MCP-конфиг Archcore и манифест:
+
+```bash
+./bootstrap.sh --repo /abs/path/to/repo --mode lite --dry-run
+./bootstrap.sh --repo /abs/path/to/repo --mode lite
+```
+
+| | `full` (по умолчанию) | `lite` |
+|---|---|---|
+| Когда выбрать | Команда, несколько модулей, риск для данных, денег или прав | Один владелец, небольшой проект |
+| Спецификация и согласие до кода | Да | Да |
+| Тесты и запрет публикации без разрешения | Да | Да |
+| Ревью персонами, evidence bundle, convergence | Да | Нет |
+| План после приёмки | Хранится | Удаляется, спецификация остаётся |
+| Профили, `--with-ci`, `--baseline-target` | Да | Нет |
+
+Без `--mode` повторный запуск берёт режим из манифеста. Режим можно сменить в обе стороны:
+установщик удалит только записанные в манифесте неизменённые файлы, а при ручных правках
+откажет. В репозитории допустим один режим для всех хостов. Подробнее — в
+[ONBOARDING.md](ONBOARDING.md), решение — `D-k47`.
+
 ### 3. TRAE-skill
 
 ```bash
@@ -155,6 +179,9 @@ docs/reference/        внешние референс-материалы (оц�
 <repo>/.gitignore                     строка .sdlc-backup-*/
 <repo>/.sdlc-backup-A/                бэкап затронутых файлов (состояние A)
 ```
+
+С `--mode lite` ставятся только `<RULES_DIR>/ai-sdlc-lite.md`, короткий managed-блок,
+MCP-конфиг, `manifest.json` и строка в `.gitignore`; бэкап состояния A создаётся как обычно.
 
 С `--with-ci` дополнительно: `<repo>/.github/workflows/ai-sdlc-gates.yml` из шаблона.
 С `--profile NAME` — добавочный контекст профиля (`template/profiles/<NAME>/`);

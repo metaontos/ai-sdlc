@@ -72,7 +72,7 @@ class TokenContractTests(TemporaryRepoTest):
     declared = frozenset({
         "PROJECT_NAME", "REPO_PATH", "ARCHCORE_BIN", "DOC_ROOT", "BASELINE_TARGET",
         "HOST", "HOST_STATUS", "NEUTRAL_ROOT", "RULES_DIR", "SKILLS_DIR",
-        "TRIAGE_SKILL", "REVIEW_SKILL",
+        "TRIAGE_SKILL", "REVIEW_SKILL", "AGENTS_FILE", "MAIN_RULE",
     })
 
     def test_templates_use_only_declared_tokens(self):

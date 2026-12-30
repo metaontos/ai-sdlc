@@ -50,7 +50,7 @@ make verify    # идемпотентность установщика (треб
 - **`template/` — единственный владелец шаблонов процесса.** Правьте `template/`, а
   не целевой репозиторий: следующий прогон `bootstrap.sh` затрёт правку в целевом репо.
 - **Host-нейтральные токены.** В правилах и managed-блоке используйте `{{NEUTRAL_ROOT}}`,
-  `{{RULES_DIR}}`, `{{SKILLS_DIR}}`, `{{DOC_ROOT}}`, `{{PROJECT_NAME}}`, `{{REPO_PATH}}`,
+  `{{RULES_DIR}}`, `{{SKILLS_DIR}}`, `{{MAIN_RULE}}`, `{{AGENTS_FILE}}`, `{{DOC_ROOT}}`, `{{PROJECT_NAME}}`, `{{REPO_PATH}}`,
   `{{ARCHCORE_BIN}}`, `{{BASELINE_TARGET}}`, `{{HOST}}`, `{{HOST_STATUS}}`. Host-специфичных
   путей в ядре быть не должно — раскладку задаёт адаптер `template/hosts/<NAME>/`.
 - **Код — на русском** (комментарии, сообщения), **идентификаторы и пути — на английском**.
