@@ -1,176 +1,183 @@
-# Модуль 03 — Пакет спецификации и трассируемость
+**English** | [Русский](README.ru.md)
 
-Модуль описывает, как изменение оформляется не одним файлом, а **версионируемым пакетом**
-взаимосвязанных артефактов с единым жизненным циклом, и как отслеживать связи между
-требованиями, решениями, кодом и тестами (трассируемость).
+# Module 03 - Specification Package and Traceability
 
-Теория — [METHODOLOGY.md](../../../METHODOLOGY.md) (§14–§15, §19). Канон — каталог
+The module describes how a change is not formalized as a single file, but as a **versionable
+package** of interconnected artifacts with a single life cycle, and how to track connections
+between requirements, solutions, code and tests (traceability).
+
+Theory - [METHODOLOGY.md](../../../METHODOLOGY.md) (§14–§15, §19). Canon - directory
 [template/spec-package](../../../template/spec-package/README.md).
 
-## Цели обучения
+## Learning Objectives
 
-После модуля вы умеете:
+After the module you will be able to:
 
-- перечислять состав канонического пакета спецификации и типы документов в Archcore;
-- разбирать структуру `SPEC.md` по шаблону `SPEC.tmpl.md`, писать нормативные клаузы;
-- объяснять шкалу статусов пакета и кодирование статуса в инструменте;
-- строить типизированные связи `TRACE` и читать матрицу трассируемости;
-- находить orphan-требования/реализации/документы и оценивать blast radius;
-- запускать read-only аудит `sdd_audit.py` и интерпретировать отчёт.
+- list the composition of the canonical specification package and document types in Archcore;
+- parse the `SPEC.md` structure according to the `SPEC.tmpl.md` template, write regulatory clauses;
+- explain the package status scale and status coding in the tool;
+- build typed connections `TRACE` and read the traceability matrix;
+- find orphan requirements/implementations/documents and evaluate blast radius;
+- run a read-only audit of `sdd_audit.py` and interpret the report.
 
-## Предпосылки
+## Prerequisites
 
-- Пройден Модуль 02 (методичка цикла и гейтов).
-- Есть песочница `$SANDBOX=/tmp/ai-sdlc-sandbox` с применённым контуром и `.archcore/`.
-- Доступен `python3` (stdlib) и Archcore MCP для создания документов.
+- Completed Module 02 (cycle and gate training manual).
+- There is a sandbox `$SANDBOX=/tmp/ai-sdlc-sandbox` with applied harness and `.archcore/`.
+- `python3` (stdlib) and Archcore MCP for document generation are available.
 
-## Урок 1. Канонический пакет спецификации
+## Lesson 1. Canonical Specification Package
 
-Спецификация в SDD — **не один файл, а версионируемый пакет** взаимосвязанных нормативных
-артефактов. Пакет — **единица управления**: у него один владелец, один жизненный цикл и один
-набор доказательств на гейт.
+The specification in SDD is **not one file, but a versioned package** of interrelated normative
+artifacts. A package is a **unit of control**: it has one owner, one life cycle and one set of
+evidence per gate.
 
-| Артефакт | Назначение | Тип в Archcore | Каталог |
-|---|---|---|---|
-| `SPEC.md` | нормативные требования, сценарии, контракты, критерии приёмки | `spec` | `<locus>/specs/<id>/` или `.archcore/` |
-| `PLAN.md` | декомпозиция на задачи с приёмкой | `plan` | `.archcore/` (`process/plans`) |
-| `DESIGN.md` / ADR | архитектурные решения и их последствия | `adr` | `.archcore/` |
-| `RESEARCH.md` | пре-код ревью (Goldfish) и исследования | `research` | `.archcore/` (`process/reviews`) |
-| `EVIDENCE.md` | пакет доказательств на гейт | `evidence` | `.archcore/` (`process/evidence`) |
-| `TRACE` | типизированные связи с требованиями/кодом/тестами | relations | граф Archcore |
+| Artifact | Purpose | Type in Archcore | Catalog |
+| --- | --- | --- | --- |
+| `SPEC.md` | regulatory requirements, scenarios, contracts, acceptance criteria | `spec` | `<locus>/specs/<id>/` or `.archcore/` |
+| `PLAN.md` | decomposition into tasks with acceptance | `plan` | `.archcore/` (`process/plans`) |
+| `DESIGN.md` / ADR | architectural decisions and their consequences | `adr` | `.archcore/` |
+| `RESEARCH.md` | pre-code review (Goldfish) and research | `research` | `.archcore/` (`process/reviews`) |
+| `EVIDENCE.md` | gate evidence package | `evidence` | `.archcore/` (`process/evidence`) |
+| `TRACE` | typed connections with requirements/code/tests | relations | graph Archcore |
 
-Структура `SPEC.md` задаётся шаблоном [SPEC.tmpl.md](../../../template/spec-package/SPEC.tmpl.md).
-Frontmatter (шапка): `title`, `status`. Archcore MCP сохраняет из шапки только эти поля,
-поэтому `id`, `lifecycle`, `owner`, `created`, `locus` ведутся в секции `# Meta` тела документа.
-Ключевые секции:
+The structure `SPEC.md` is specified by the template
+[SPEC.tmpl.md](../../../template/spec-package/SPEC.tmpl.md). Frontmatter (header): `title`,
+`status`. Archcore MCP saves only these fields from the header, so `id`, `lifecycle`, `owner`,
+`created`, `locus` are stored in the `# Meta` section of the document body. Key sections:
 
-- **Problem** и **Intended outcomes** — проблема и наблюдаемый результат (без решения);
-- **Functional requirements** — клаузы `R-001`, `R-002`, каждая **нормативна** (модальный
-  глагол MUST/SHOULD/MAY), проверяема и имеет ID;
-- **Quality attributes** — `Q-001` (производительность/надёжность/безопасность — измеримо);
-- **Acceptance criteria** — `AC-001 ← R-001` (как проверяем);
-- **Trace links** — типизированные связи (формат — [traceability.md](../../../template/spec-package/traceability.md)).
+- **Problem** and **Intended outcomes** - problem and observed result (without solution);
+- **Functional requirements** - clauses `R-001`, `R-002`, each **normative** (modal verb
+  MUST/SHOULD/MAY), verifiable and has an ID;
+- **Quality attributes** - `Q-001` (performance/reliability/security - measurable);
+- **Acceptance criteria** — `AC-001 ← R-001` (how we check);
+- **Trace links** - typed links (format -
+  [traceability.md](../../../template/spec-package/traceability.md)).
 
-Типы документов в Archcore: `spec`, `plan`, `adr`, `research`; связи хранятся как `relations`.
+Document types in Archcore: `spec`, `plan`, `adr`, `research`; connections are stored as
+`relations`.
 
-## Урок 2. Жизненный цикл и статусы
+## Lesson 2. Life cycle and statuses
 
-Статус пакета и каждого документа идёт по единой шкале:
+The status of the package and each document follows a single scale:
 
 ```text
 draft → review → approved → implemented → verified → superseded
                      │            │            │
-                     └────────────┴────────────┴──► rejected (из любого состояния)
+                     └────────────┴────────────┴──► rejected (from any state)
 ```
 
-Переходы и обязательные доказательства (из [spec-package/README.md](../../../template/spec-package/README.md)):
+Transitions and required proofs (from
+[spec-package/README.md](../../../template/spec-package/README.md)):
 
-| Из | В | Условие входа | Обязательное доказательство |
-|---|---|---|---|
-| `draft` | `review` | пакет собран, есть `SPEC.md` и `TRACE` | — |
-| `review` | `approved` | design gate пройден, `BLOCK` закрыты | отчёт Goldfish в `.archcore/` |
-| `approved` | `implemented` | план утверждён, код написан, convergence пройдена | evidence bundle (тесты/линт/CI) |
-| `implemented` | `verified` | review gate и независимая проверка пройдены | evidence bundle + review-отчёт |
-| `verified` | `superseded` | вышла новая версия или требование отменено | ссылка `supersedes` на новый пакет |
+| From | B | Entry condition | Mandatory proof |
+| --- | --- | --- | --- |
+| `draft` | `review` | the package is assembled, there are `SPEC.md` and `TRACE` | — |
+| `review` | `approved` | design gate passed, `BLOCK` closed | Goldfish report in `.archcore/` |
+| `approved` | `implemented` | plan approved, code written, convergence completed | evidence bundle (tests/lint/CI) |
+| `implemented` | `verified` | review gate and independent verification passed | evidence bundle + review report |
+| `verified` | `superseded` | a new version has been released or the requirement has been canceled | link `supersedes` to the new package |
 
-**Кодирование статуса в инструменте.** Archcore оперирует грубой шкалой
-(`draft`/`accepted`/`rejected`): до `approved` документ хранится как `draft`, начиная с
-`approved` — как `accepted`. Точный шаг (`review`/`implemented`/`verified`/`superseded`)
-фиксируется полем `lifecycle:` в секции `# Meta` тела документа и в `TRACE`. Так шкала не
-зависит от возможностей конкретного хоста.
+**Status coding in the tool.** Archcore operates with a rough scale
+(`draft`/`accepted`/`rejected`): up to `approved` the document is stored as `draft`, starting from
+`approved` - as `accepted`. The exact step (`review`/`implemented`/`verified`/`superseded`) is
+recorded by the `lifecycle:` field in the `# Meta` section of the document body and in `TRACE`. So
+the scale does not depend on the capabilities of a particular host.
 
-Девять стадий жизненного цикла (нумерация из spec-package):
+Nine life cycle stages (numbered from spec-package):
 
-1. **Intake** — приём запроса, triage.
-2. **Discovery** — сбор фактов, границ, ограничений.
-3. **Specification** — сборка пакета, `SPEC.md` + `TRACE`, `draft → review`.
-4. **Architecture & design** — ADR/`DESIGN.md`, привязка к требованиям.
+1. **Intake** — receiving a request, triage.
+2. **Discovery** - collection of facts, boundaries, limitations.
+3. **Specification** — package assembly, `SPEC.md` + `TRACE`, `draft → review`.
+4. **Architecture & design** - ADR/`DESIGN.md`, link to requirements.
 5. **Planning** — `PLAN.md`, `review → approved`.
-6. **Implementation** — код по утверждённому плану.
-7. **Convergence** — сведение кода и спецификации перед review/merge, `approved → implemented`.
-8. **Verification** — review gate + независимые проверки, `implemented → verified`.
-9. **Delivery & observation** — выкат, наблюдение, обратная связь в спеку.
+6. **Implementation** - code according to the approved plan.
+7. **Convergence** - convergence of code and specification before review/merge, `approved →
+   implemented`.
+8. **Verification** — review gate + independent verifications, `implemented → verified`.
+9. **Delivery & observation** - rollout, observation, feedback in spec.
 
-## Урок 3. Трассируемость
+## Lesson 3. Traceability
 
-Трассируемость — **типизированный граф**: каждое ребро имеет тип (семантику) и направление.
-Словарь типов связей:
+Traceability - **typed graph**: each edge has a type (semantics) and direction. Dictionary of
+connection types:
 
-| Тип | Направление | Смысл |
-|---|---|---|
-| `satisfies` | требование → источник намерения | требование удовлетворяет цель/ограничение |
-| `refines` | артефакт → артефакт | уточняет/детализирует |
-| `implements` | код → требование | реализация удовлетворяет требованию |
-| `verifies` | тест → требование | проверка подтверждает требование |
-| `derives-from` | артефакт → артефакт | выведен из |
-| `depends-on` | артефакт → артефакт | зависимость порядка/данных |
-| `mitigates` | решение → риск | снимает риск |
-| `supersedes` | новый → старый | заменяет версию |
+| Type | Direction | Meaning |
+| --- | --- | --- |
+| `satisfies` | requirement → intent source | requirement satisfies purpose/constraint |
+| `refines` | artifact → artifact | clarifies/details |
+| `implements` | code → requirement | implementation satisfies the requirement |
+| `verifies` | test → requirement | verification confirms the requirement |
+| `derives-from` | artifact → artifact | withdrawn from |
+| `depends-on` | artifact → artifact | order/data dependency |
+| `mitigates` | decision → risk | removes risk |
+| `supersedes` | new → old | replaces version |
 
-Правила: ребро всегда **типизировано** (нетипизированная «ссылка» графом не считается);
-направление фиксировано (`A <тип> B` — от источника к цели); одна пара «узел-тип-узел»
-встречается один раз.
+Rules: an edge is always **typed** (an untyped “link” is not considered a graph); direction is
+fixed (`A <type> B` - from source to target); one node-type-node pair occurs once.
 
-**Матрица трассируемости** — проекция графа «требование × артефакт» (столбцы
-`implements`/`verifies`/`refines`, плюс статус); источник истины — граф.
+**Traceability matrix** - projection of the “requirement × artifact” graph (columns
+`implements`/`verifies`/`refines`, plus status); the source of truth is the graph.
 
-**Orphan** — узел без обязательных связей:
+**Orphan** - node without mandatory connections:
 
-- **orphan-требование** — требование без `implements` и/или без `verifies`;
-- **orphan-реализация** — существенная ветка кода без `implements` (код вне спеки);
-- **orphan-документ** — документ без входящих/исходящих связей.
+- **orphan-requirement** - requirement without `implements` and/or without `verifies`;
+- **orphan-implementation** - a significant code branch without `implements` (out-of-spec code);
+- **orphan-document** - a document without incoming/outgoing connections.
 
-**Blast radius (impact analysis):** перед изменением требования/контракта обойдите граф от
-узла по рёбрам `implements`, `verifies`, `refines`, `derives-from` и соберите затронутые
-артефакты — все они попадают в scope изменений.
+**Blast radius (impact analysis):** before changing a requirement/contract, traverse the graph from
+the node along the edges `implements`, `verifies`, `refines`, `derives-from` and collect the
+affected artifacts - they all fall within the scope of the changes.
 
-## Урок 4. Аудит
+## Lesson 4. Audit
 
-Аудит трассируемости и метрик выполняет read-only инструмент
-[tools/sdd_audit.py](../../../template/tools/README.md) (stdlib `python3`, ничего не меняет):
+The traceability and metrics audit is performed by the read-only tool
+[tools/sdd_audit.py](../../../template/tools/README.md) (stdlib `python3`, does not change
+anything):
 
 ```bash
-python3 template/tools/sdd_audit.py --repo <path> --trace          # orphan-детект и связи
-python3 template/tools/sdd_audit.py --repo <path> --metrics        # статусы, lifecycle, коммиты docs
+python3 template/tools/sdd_audit.py --repo <path> --trace          # orphan detection and trace links
+python3 template/tools/sdd_audit.py --repo <path> --metrics        # status, lifecycle, and documentation commits
 python3 template/tools/sdd_audit.py --repo <path> --trace --metrics --json
 python3 template/tools/sdd_audit.py --repo <path> --docs-root .archcore --docs-root docs/spec
 ```
 
-Корни документации по умолчанию: `.archcore`, `docs/spec`, `docs`
-(берутся существующие). Из корня kit удобно вызывать:
+Default documentation roots: `.archcore`, `docs/spec`, `docs` (existing ones are taken). From the
+root kit it is convenient to call:
 
 ```bash
 make audit REPO=/abs/path/to/repo
 ```
 
-Отчёт **носит рекомендательный характер**: он не блокирует merge сам по себе, но каждый
-найденный orphan должен быть либо **закрыт**, либо **явно объяснён в evidence bundle**.
-Требование считается покрытым, если оно стоит **целью** связи `implements`/`verifies`
-(то есть справа: `module implements R-001`, `test verifies R-001`).
-Связи должны быть отдельными строками в секции `Trace links` / `TRACE` либо документе
-`TRACE.md`; учебные code blocks не учитываются. Область требования — документ:
-`SPEC-001/R-001`. Для междокументных связей с неоднозначным коротким ID указывайте
-полный ID. Без требований completeness = `null`, а не 100%.
+The report is **advisory in nature**: it does not block merge by itself, but each orphan found
+should be either **closed** or **explicitly explained in the evidence bundle**. A requirement is
+considered covered if it is the **target** of the relationship `implements`/`verifies` (that is, on
+the right: `module implements R-001`, `test verifies R-001`). Links must be separate lines in the
+`Trace links` / `TRACE` section or the `TRACE.md` document; educational code blocks are not taken
+into account. Requirement area - document: `SPEC-001/R-001`. For inter-document links with an
+ambiguous short ID, specify the full ID. Without completeness requirements = `null`, not 100%.
 
-## Ключевые артефакты и ссылки
+## Key artifacts and links
 
-| Артефакт / тема | Файл в kit |
-|---|---|
-| Состав пакета, статусы, convergence | [template/spec-package/README.md](../../../template/spec-package/README.md) |
-| Шаблон спецификации | [template/spec-package/SPEC.tmpl.md](../../../template/spec-package/SPEC.tmpl.md) |
-| Словарь связей, orphan, blast radius | [template/spec-package/traceability.md](../../../template/spec-package/traceability.md) |
+| Artifact/theme | File in kit |
+| --- | --- |
+| Package composition, statuses, convergence | [template/spec-package/README.md](../../../template/spec-package/README.md) |
+| Specification template | [template/spec-package/SPEC.tmpl.md](../../../template/spec-package/SPEC.tmpl.md) |
+| Dictionary of connections, orphan, blast radius | [template/spec-package/traceability.md](../../../template/spec-package/traceability.md) |
 | Evidence bundle | [template/spec-package/evidence-bundle.md](../../../template/spec-package/evidence-bundle.md) |
-| Аудит и метрики | [template/tools/README.md](../../../template/tools/README.md) |
-| Пакет и трассируемость в методологии | [METHODOLOGY.md](../../../METHODOLOGY.md) §14–§15, §19 |
-| Предыдущий модуль | [../02-workflow/README.md](../02-workflow/README.md) |
+| Audit and metrics | [template/tools/README.md](../../../template/tools/README.md) |
+| Package and traceability in methodology | [METHODOLOGY.md](../../../METHODOLOGY.md) §14–§15, §19 |
+| Previous module | [../02-workflow/README.md](../02-workflow/README.md) |
 
-## Типичные ошибки
+## Common mistakes
 
-- **Вести изменение одним файлом** вместо пакета — теряется владелец, lifecycle и evidence.
-- **Писать клаузы без модальности** (MUST/SHOULD/MAY) — клауза не нормативна и не проверяема.
-- **Путать `status` и `lifecycle`**: `status` — грубая шкала инструмента
-  (`draft`/`accepted`/`rejected`), точный шаг хранится в поле `lifecycle:`.
-- **Использовать нетипизированную «ссылку»** вместо связи с типом.
-- **Игнорировать orphan**: отчёт рекомендательный, но orphan нужно закрыть или объяснить.
-- **Менять требование без blast radius** — затронутые артефакты вне scope.
-- **Править `.archcore/*.md` напрямую** вместо MCP (`create_document`/`add_relation`).
+- **Making changes in one file** instead of a package means the owner, lifecycle and evidence are
+  lost.
+- **Write clauses without modality** (MUST/SHOULD/MAY) - the clause is not normative and not
+  verifiable.
+- **Confuse `status` and `lifecycle`**: `status` is the rough scale of the instrument
+  (`draft`/`accepted`/`rejected`), the exact step is stored in the `lifecycle:` field.
+- **Use an untyped "reference"** instead of a type reference.
+- **Ignore orphan**: the report is advisory, but the orphan needs to be closed or explained.
+- **Change requirement without blast radius** - affected artifacts are outside the scope.
+- **Edit `.archcore/*.md` directly** instead of MCP (`create_document`/`add_relation`).

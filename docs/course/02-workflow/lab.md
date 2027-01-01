@@ -1,15 +1,17 @@
-# Лабораторная работа — Модуль 02
+**English** | [Русский](lab.ru.md)
 
-## Цель
+# Laboratory work - Module 02
 
-Провести маленькую `standard`-фичу в песочнице по полному циклу
-`intake → spec → design → design gate → утверждение → plan → implementation → convergence → verification`
-и зафиксировать строки `triage:`/`context:` и evidence bundle.
+## Goal
 
-## Подготовка
+Take a small `standard` feature through the full cycle in a sandbox: `intake → spec → design →
+design gate → approval → plan → implementation → convergence → verification`. Record the
+`triage:` and `context:` lines and assemble the evidence bundle.
 
-- Песочница: `$SANDBOX=/tmp/ai-sdlc-sandbox` — git-репозиторий с применённым контуром.
-- Проверьте, что доступны правила и пакет спецификации:
+## Preparation
+
+- Sandbox: `$SANDBOX=/tmp/ai-sdlc-sandbox` - git repository with applied harness.
+- Check that the rules and specification package are available:
 
 ```bash
 export SANDBOX=/tmp/ai-sdlc-sandbox
@@ -18,52 +20,52 @@ test -d "$SANDBOX/.trae/ai-sdlc/spec-package" && echo "spec-package на мес�
 test -d "$SANDBOX/.archcore" && echo ".archcore готов"
 ```
 
-- Определите тривиальную фичу с изменением исходного кода, например: «функция
-  `normalize_email(x)` приводит адрес к нижнему регистру и обрезает пробелы».
+- Define a trivial feature that changes the source code, for example: “function
+  `normalize_email(x)` converts the address to lowercase and trims spaces.”
 - Kit: `<PATH_TO_AI_SDLC>`.
 
-## Шаги
+## Steps
 
-1. **Triage.** Сформулируйте задачу и объявите классификацию. Изменится исходный код
-   в одном модуле → `standard`; объявите skills `design, plan, tdd, review`:
+1. **Triage.** State the problem and declare the classification. The source code in one module will
+   change → `standard`; declare skills `design, plan, tdd, review`:
 
    ```text
    triage: scope=standard, loading=design,plan,tdd,review
    ```
 
-2. **Context.** Соберите контекст под scope и объявите строку (по
+2. **Context.** Collect the context under scope and declare the line (by
    `../../../template/context/compilation.md`):
 
    ```text
    context: scope=standard, sources=[.archcore/SPEC-001, docs/spec/...], graph=off
    ```
 
-3. **Design → спека.** Через Archcore MCP (`create_document`, `type: spec`) создайте
-   `SPEC.md` в `.archcore/` как `draft` с одной клаузой:
+3. **Design → spec.** Via Archcore MCP (`create_document`, `type: spec`) create `SPEC.md` in
+   `.archcore/` as `draft` with one clause:
 
    ```text
    ## R-001
-   Система MUST приводить email к нижнему регистру и обрезать пробелы.
+   The system MUST lowercase email addresses and trim surrounding whitespace.
    ```
 
-   Прямой файловой записи в `.archcore/*.md` быть не должно.
+   There should be no direct file write to `.archcore/*.md`.
 
-4. **Design gate.** Запустите `egm-review`: рой read-only персон
-   (`egm-zoom-out`, `egm-comprehension`, `egm-critic`, `egm-readiness`) — каждая получает
-   только путь к спеке и свою персону. Соберите findings `[BLOCK|FIX|NIT]` и запишите
-   отчёт в `.archcore/` (`type: research`, `directory: process/reviews`).
-   Если инструмент субагентов недоступен — **остановитесь**, ревью не подменяйте рассуждением.
+4. **Design gate.** Run `egm-review`: group read-only personas (`egm-zoom-out`, `egm-comprehension`,
+   `egm-critic`, `egm-readiness`). Each receives only the path to the spec and its assigned persona.
+   Collect findings `[BLOCK|FIX|NIT]` and write a report to `.archcore/` (`type: research`,
+   `directory: process/reviews`). If the subagent tool is not available - **stop**, do not replace
+   the review with reasoning.
 
-5. **Закройте `BLOCK`.** Дождитесь, чтобы `BLOCK` не осталось; `FIX`/`NIT` либо закройте,
-   либо явно отложите с причиной.
+5. **Close `BLOCK`.** Wait until there is no `BLOCK` left; `FIX`/`NIT` either close or explicitly
+   postpone with a reason.
 
-6. **Spec approval gate.** Получите явное утверждение спеки пользователем; статус пакета
-   `review → approved`, точный шаг фиксируется полем `lifecycle: approved`.
+6. **Spec approval gate.** Obtain explicit approval of the spec by the user; package status `review
+   → approved`, the exact step is recorded by the `lifecycle: approved` field.
 
-7. **Plan gate.** Через MCP создайте `PLAN.md` в `.archcore/` с задачами и приёмкой;
-   получите явное утверждение плана. До этого момента код не меняйте.
+7. **Plan gate.** Via MCP, create `PLAN.md` in `.archcore/` with tasks and acceptance; get explicit
+   approval of the plan. Until this point, do not change the code.
 
-8. **TDD.** По плану напишите тест и реализацию, поднимайте статус до `implemented`:
+8. **TDD.** Write a test and implementation according to plan, raise the status to `implemented`:
 
    ```bash
    cd "$SANDBOX"
@@ -73,16 +75,17 @@ test -d "$SANDBOX/.archcore" && echo ".archcore готов"
    python3 -m pytest -q
    ```
 
-9. **Convergence.** Сведите код и спеку: каждая клауза реализована или отложена с причиной;
-   нет «кода вне спеки»; связи `TRACE` восстановлены (в `SPEC.md` Trace links добавьте
-   `normalize.py implements R-001` и `test_normalize.py verifies R-001`); расхождения
-   разрешите `code-wrong`/`spec-wrong`. Запишите результат в evidence bundle.
+9. **Convergence.** Reconcile the code and the spec: implement each clause or document why it was
+   deferred, and make sure no code falls outside the spec. Restore `TRACE` links by adding
+   `normalize.py implements R-001` and `test_normalize.py verifies R-001` to the Trace links section
+   of `SPEC.md`. Resolve discrepancies as `code-wrong` or `spec-wrong` and record the result in
+   the evidence bundle.
 
-10. **Review gate.** Запустите review-skill хост-агента против ветки: код и качество, соответствие
-    `.archcore/` в обе стороны, структурная проверка. Ожидаемый отчёт —
-    `BLOCK`/`FIX`/`NIT`; `BLOCK` закройте.
+10. **Review gate.** Run the review-skill of the host agent against the branch: code and quality,
+    compliance with `.archcore/` in both directions, structural check. Expected report -
+    `BLOCK`/`FIX`/`NIT`; `BLOCK` close.
 
-11. **Evidence bundle.** Оформите запись в `.archcore/` (`process/evidence`):
+11. **Evidence bundle.** Create an entry in `.archcore/` (`process/evidence`):
 
     ```text
     EVIDENCE: implement
@@ -95,32 +98,34 @@ test -d "$SANDBOX/.archcore" && echo ".archcore готов"
     SECURITY
     - secrets: none; licenses: ok; privacy: none
     OPEN ITEMS
-    - review gate: BLOCK закрыты, FIX отложены с причиной
+    - review gate: BLOCK findings resolved; FIX findings deferred with reasons
     ```
 
-12. **Approval gate.** `commit`/`push`/`merge`/PR/deploy — **только** с явного разрешения
-    пользователя. Без разрешения остановитесь.
+12. **Approval gate.** `commit`/`push`/`merge`/PR/deploy - **only** with the explicit permission of
+    the user. Stop without permission.
 
-## Ожидаемый результат
+## Expected result
 
-- В логе диалога присутствуют строки `triage: scope=standard, ...` и `context: scope=standard, ...`.
-- В `.archcore/` созданы: спека (`spec`), отчёт Goldfish (`research`, `process/reviews`),
-  план (`plan`), evidence bundle (`evidence`, `process/evidence`).
-- Спека проходит шкалу `draft → review → approved → implemented`; в `SPEC.md` есть связи
-  `implements`/`verifies` для `R-001`; шаг виден в `lifecycle:`.
-- Код и тест написаны только после утверждения плана; evidence bundle заполнен.
+- The dialogue log contains the lines `triage: scope=standard, ...` and `context: scope=standard,
+  ...`.
+- In `.archcore/` the following were created: spec (`spec`), Goldfish report (`research`,
+  `process/reviews`), plan (`plan`), evidence bundle (`evidence`, `process/evidence`).
+- The spec goes through `draft → review → approved → implemented`, with the current stage recorded
+  in `lifecycle:`. `SPEC.md` contains `implements` and `verifies` links for `R-001`.
+- The code and test are written only after the plan is approved. The evidence bundle is complete.
 
-## Критерии готовности
+## Readiness criteria
 
-- [ ] Объявлены строки `triage:` и `context:` с корректным scope.
-- [ ] Спека создана через MCP и прямой file-write в `.archcore/**` не выполнялся.
-- [ ] Проведён `egm-review` роем персон с нулевым контекстом; отчёт в `.archcore/`.
-- [ ] `BLOCK` закрыты до утверждения спеки; spec approval зафиксирован.
-- [ ] `PLAN.md` создан и утверждён до первой правки кода.
-- [ ] Реализация покрыта тестом; тест зелёный.
-- [ ] Convergence выполнен; расхождения разрешены `code-wrong`/`spec-wrong`.
-- [ ] review-skill хост-агента проведён против ветки; findings закрыты или отложены с причиной.
-- [ ] Evidence bundle заполнен и воспроизводим (команды + результат).
-- [ ] `commit`/`push`/`merge` не выполнялись без явного разрешения пользователя.
+- [ ] The lines `triage:` and `context:` are declared with the correct scope.
+- [ ] The spec was created via MCP, with no direct writes to `.archcore/**`.
+- [ ] `egm-review` ran with isolated personas, and its report was saved in `.archcore/`.
+- [ ] All `BLOCK` findings were resolved before spec approval, and approval was recorded.
+- [ ] `PLAN.md` was created and approved before the first code edit.
+- [ ] The test covers the implementation and passes.
+- [ ] Convergence is complete; discrepancies were resolved as `code-wrong` or `spec-wrong`.
+- [ ] The host agent's review skill ran against the branch; findings were resolved or deferred
+      with a reason.
+- [ ] Evidence bundle is complete and reproducible (commands + result).
+- [ ] `commit`/`push`/`merge` were not executed without explicit user permission.
 
-Разбор темы — в [README.md](README.md), самопроверка — в [quiz.md](quiz.md).
+Analysis of the topic - in [README.md](README.md), self-test - in [quiz.md](quiz.md).

@@ -1,170 +1,179 @@
-# Модуль 05 — Развитие kit (контрибьютор)
+**English** | [Русский](README.ru.md)
 
-Модуль для того, кто меняет **сам kit**, а не целевой репозиторий: правит шаблоны, добавляет
-хост-адаптер или профиль, обновляет ядро процесса. Здесь важно не сломать переносимость и
-идемпотентность. Kit = `<PATH_TO_AI_SDLC>`.
+# Module 05 – Development kit (contributor)
 
-## Цели обучения
+A module for those who change **the kit itself**, and not the target repository: edits templates,
+adds a host adapter or profile, updates the process core. The important thing here is not to
+break portability and idempotency. Kit = `<PATH_TO_AI_SDLC>`.
 
-После модуля вы:
+## Learning Objectives
 
-- понимаете, что единственный владелец шаблонов процесса — `template/`, и правка процесса
-  делается там, а не в целевом репозитории;
-- умеете собрать новый хост-адаптер `template/hosts/<NAME>/` с корректным `host.conf`;
-- понимаете механику профилей (`--profile`) и плейбуков по стекам;
-- безопасно меняете ядро: host-нейтральные токены, обновление `DECISIONS.md`/`CHANGELOG.md`,
-  сохранение `make verify`.
+After the module you:
 
-## Предпосылки
+- understand that the only owner of process templates is `template/`, and process editing is done
+  there, and not in the target repository;
+- know how to assemble a new host adapter `template/hosts/<NAME>/` with the correct `host.conf`;
+- understand the mechanics of profiles (`--profile`) and playbooks by stacks;
+- safely change the core: host-neutral tokens, update `DECISIONS.md`/`CHANGELOG.md`, save `make
+  verify`.
 
-- Пройден модуль [04](../04-governance/README.md): гейты, контракты, наблюдаемость.
-- Kit склонирован локально; в `PATH`: `bash`, `git`, `python3`, `grep`, `sed`, `archcore`.
-- Песочница `$SANDBOX` = `/tmp/ai-sdlc-sandbox` — git-репозиторий для проверки раскатки.
-- Опционально: `shellcheck` (для `make lint`).
-- Прочитаны: [README.md](../../../README.md), [METHODOLOGY.md](../../../METHODOLOGY.md) §9, §13,
+## Prerequisites
+
+- Completed module [04](../04-governance/README.md): gate, contracts, observability.
+- Kit cloned locally; in `PATH`: `bash`, `git`, `python3`, `grep`, `sed`, `archcore`.
+- Sandbox `$SANDBOX` = `/tmp/ai-sdlc-sandbox` - git repository for testing rollout.
+- Optional: `shellcheck` (for `make lint`).
+- Read: [README.md](../../../README.md), [METHODOLOGY.md](../../../METHODOLOGY.md) §9, §13,
   [DECISIONS.md](../../../DECISIONS.md), [CHANGELOG.md](../../../CHANGELOG.md).
 
-## Урок 1. Как устроен kit для правок
+## Lesson 1. How the edit kit works
 
-**Один владелец шаблонов.** `template/` — единственный источник шаблонов процесса (консолидация
-kit'ов, D-k10). Изменение процесса — это правка `template/`, затем **раскатка** `bootstrap.sh`
-по целевым репозиториям. Править целевой репозиторий вместо шаблона нельзя: следующий прогон
-затрёт правку, а сама правка не попадёт к остальным репозиториям.
+**Single owner of templates.** `template/` - the only source of process templates (consolidation
+kits, D-k10). Changing the process is editing `template/`, then **rolling** `bootstrap.sh` to the
+target repositories. You cannot edit the target repository instead of the template: the next run
+will overwrite the edit, and the edit itself will not get to other repositories.
 
-Порядок изменения процесса (METHODOLOGY §9):
+Procedure for changing the process (METHODOLOGY §9):
 
-1. правь шаблоны в `template/`;
-2. прогони `bootstrap.sh` по целевым репозиториям (идемпотентно);
-3. обнови [DECISIONS.md](../../../DECISIONS.md), если менялось решение ядра.
+1. edit templates in `template/`;
+2. run `bootstrap.sh` through target repositories (idempotent);
+3. update [DECISIONS.md](../../../DECISIONS.md) if the core solution has changed.
 
-**Идемпотентность.** `bootstrap.sh` пишет файлы через `write_text`, который возвращает
-`created | updated | unchanged`; повторный прогон без изменений источника не меняет дерево.
-Именно на это опирается приёмка (CHECKLIST) и цель `make verify`.
+**Idempotency.** `bootstrap.sh` writes files through `write_text`, which returns `created | updated
+| unchanged`; running again without changing the source does not change the tree. This is what the
+acceptance (CHECKLIST) and the purpose of `make verify` are based on.
 
-**Проверки.** Из каталога kit:
+**Checks.** From the kit catalog:
 
 ```bash
-make test     # регрессии, включая профиль, входы аудитора и воспроизводимость лабы
-make verify   # dry-run чист → apply+baseline → повторный apply (Archcore CLI обязателен)
-make lint     # shellcheck bootstrap.sh (если установлен; иначе пропуск)
-make audit REPO=/abs/path   # read-only трассируемость/метрики
+make test     # regression tests, including profiles, auditor inputs, and lab reproducibility
+make verify   # dry run, apply and record baseline, then reapply (requires Archcore CLI)
+make lint     # run ShellCheck on bootstrap.sh if installed
+make audit REPO=/abs/path   # read-only traceability and metrics audit
 ```
 
-`make verify` требует `archcore` в PATH: bootstrap проверяет наличие CLI и включает
-его путь в MCP-конфигурацию. `archcore init` выполняется отдельно. `make test`
-изолирует внешние CLI в тестовых fixtures и не подтверждает живое MCP-подключение.
+`make verify` requires `archcore` in PATH: bootstrap checks for the presence of a CLI and includes
+its path in the MCP configuration. `archcore init` is performed separately. `make test` isolates
+external CLIs in test fixtures and does not confirm live MCP connections.
 
-## Урок 2. Добавить хост-адаптер
+## Lesson 2: Add a Host Adapter
 
-Контур агент-агностичен: `template/hosts/<NAME>/host.conf` (`KEY=VALUE`) задаёт раскладку,
-а каноническое содержимое (spec-package, contracts, context, metrics, tools, agents, playbooks,
-hosts) кладётся в нейтральный корень. Порядок (из
-[hosts/README.md](../../../template/hosts/README.md)):
+harness agent-agnostic: `template/hosts/<NAME>/host.conf` (`KEY=VALUE`) specifies the layout, and
+the canonical content (spec-package, contracts, context, metrics, tools, agents, playbooks, hosts)
+is placed in the neutral root. Order (from [hosts/README.md](../../../template/hosts/README.md)):
 
-1. Скопируйте `template/hosts/pi/` как заготовку.
-2. Заполните `host.conf` (эталон — [trae/host.conf](../../../template/hosts/trae/host.conf)):
+1. Copy `template/hosts/pi/` as a template.
+2. Fill in `host.conf` (reference - [trae/host.conf](../../../template/hosts/trae/host.conf)):
 
    ```text
-   HOST_NAME            имя хоста (= имя каталога)
-   HOST_GRAPHIFY_PLATFORM платформа Graphify для RUN_GRAPHIFY_INSTALL=1
+   HOST_NAME            host name (same as the directory name)
+   HOST_GRAPHIFY_PLATFORM Graphify platform for RUN_GRAPHIFY_INSTALL=1
    HOST_STATUS          reference | verify
-   HOST_NEUTRAL_ROOT    куда класть каноническое содержимое (.ai-sdlc)
-   HOST_RULES_DIR       каталог файлов правил (.ai-sdlc/rules)
-   HOST_SKILLS_DIR      каталог процедур/skill (.ai-sdlc/skills)
-   HOST_MCP_PATH        путь MCP-конфига в целевом репозитории
-   HOST_MCP_TEMPLATE    шаблон MCP-конфига (путь относительно template/)
+   HOST_NEUTRAL_ROOT    canonical content destination (.ai-sdlc)
+   HOST_RULES_DIR       rule files directory (.ai-sdlc/rules)
+   HOST_SKILLS_DIR      procedures and skills directory (.ai-sdlc/skills)
+   HOST_MCP_PATH        MCP configuration path in the target repository
+   HOST_MCP_TEMPLATE    MCP configuration template (path relative to template/)
    HOST_MCP_MODE        merge-json | write-file | none
-   HOST_MCP_JSON_KEY    (merge-json) ключ-контейнер: mcpServers | mcp
-   HOST_MCP_JSON_UNION  (merge-json, опц.) ключи-списки для объединения
+   HOST_MCP_JSON_KEY    (merge-json) server container key: mcpServers | mcp
+   HOST_MCP_JSON_UNION  (merge-json, optional) list-valued keys to merge
    HOST_SUBAGENTS       yes | no | verify
-   HOST_HOOKS           <фаза/механизм>
+   HOST_HOOKS           <phase/mechanism>
    ```
 
-3. Если MCP объявляется файлом — положите шаблон **внутрь каталога хоста** и укажите его в
-   `HOST_MCP_TEMPLATE` как путь **относительно `template/`** (например `hosts/mytool/mcp.json.tmpl`),
-   задайте `HOST_MCP_MODE`. Отсутствие шаблона при `HOST_MCP_MODE != none` — **fail-first** до
-   любых записей.
-4. Добавьте имя хоста в реестр [hosts.conf](../../../template/hosts/hosts.conf):
+3. If MCP is declared as a file, put the template **inside the host directory** and specify it in
+   `HOST_MCP_TEMPLATE` as a path **relative to `template/`** (for example
+   `hosts/mytool/mcp.json.tmpl`), specify `HOST_MCP_MODE`. Absence of a pattern with `HOST_MCP_MODE
+   != none` - **fail-first** before any entries.
+4. Add the hostname to the registry [hosts.conf](../../../template/hosts/hosts.conf):
 
    ```text
    HOSTS="trae codex opencode pi mytool"
    ```
 
-5. Пометьте `HOST_STATUS=verify`, пока раскладка не проверена на живом хосте.
+5. Flag `HOST_STATUS=verify` until the layout is tested on a live host.
 
-**Fail-first поведение** (bootstrap.sh): неизвестный хост (нет в `hosts.conf` или нет каталога)
-— ошибка до записи в целевой репозиторий; отсутствие `host.conf` — ошибка; отсутствие шаблона
-MCP при `HOST_MCP_MODE != none` — ошибка.
+**Fail-first behavior** (bootstrap.sh): unknown host (not in `hosts.conf` or no directory) - error
+before writing to the target repository; absence of `host.conf` - error; missing MCP template with
+`HOST_MCP_MODE != none` is an error.
 
-## Урок 3. Профили и плейбуки
+## Lesson 3. Profiles and playbooks
 
-**Профиль** выражает специфику семейства проектов и активируется флагом `--profile NAME`:
+**Profile** expresses the specifics of a family of projects and is activated by the `--profile
+NAME` flag:
 
-- `template/profiles/<NAME>/rules/*.md` накладываются **поверх** базовых правил
-  (`template/rules/*.md`); одноимённый файл дополняется разделом профиля в конце,
-  общие правила и инварианты не заменяются;
-- `template/profiles/<NAME>/profile.conf` задаёт дефолты `DOC_ROOT_DEFAULT` и
+- `template/profiles/<NAME>/rules/*.md` are superimposed **on top** of the base rules
+  (`template/rules/*.md`); the file of the same name is supplemented with a profile section at the
+  end, general rules and invariants are not replaced;
+- `template/profiles/<NAME>/profile.conf` sets the defaults `DOC_ROOT_DEFAULT` and
   `RUN_GRAPHIFY_INSTALL`.
 
-Пример — [algoinsight/profile.conf](../../../template/profiles/algoinsight/profile.conf):
-`DOC_ROOT_DEFAULT=docs`, `RUN_GRAPHIFY_INSTALL=1`; профиль дополняет `rules/sdlc-core.md`
-(locus, глоссарий, формулировка «несколько репозиториев») и соответствует семейству
-bricks/prediction/engine, `topology=multi-module`, авто-`graphify install`.
-Платформа берётся из `HOST_GRAPHIFY_PLATFORM` адаптера; её отсутствие при запросе
-Graphify — fail-first. Добавочный раздел одноимённого правила не содержит второй YAML-шапки.
+Example - [algoinsight/profile.conf](../../../template/profiles/algoinsight/profile.conf):
+`DOC_ROOT_DEFAULT=docs`, `RUN_GRAPHIFY_INSTALL=1`; the profile complements `rules/sdlc-core.md`
+(locus, glossary, wording “multiple repositories”) and corresponds to the bricks/prediction/engine,
+`topology=multi-module`, auto-`graphify install` family. The platform is taken from the
+`HOST_GRAPHIFY_PLATFORM` adapter; its absence when requesting Graphify is fail-first. The
+additional section of the rule of the same name does not contain a second YAML header.
 
-Неизвестный профиль — **fail-first**, без записи в целевой репозиторий (проверка `--profile`
-идёт до мутаций). Порядок применения в bootstrap: сначала базовые правила, затем `*.md` профиля.
+Unknown profile - **fail-first**, without writing to the target repository (`--profile` is checked
+before mutations). The order of application in bootstrap: first the basic rules, then the `*.md`
+profile.
 
-**Плейбуки по стекам** — `template/playbooks/{python,node,ios,android,kotlin-jvm,web}.md`; это
-шпаргалки команд test/lint/build/typecheck (для web — целевой Baseline MWG и advisory-скан
-legacy). Правила ([playbooks/README.md](../../../template/playbooks/README.md)):
-сначала определи стек по файлам-маркерам; в монорепо запускай из корня модуля; **не выдумывай
-команды** — если маркер не найден, сообщи, что стек не определён.
+**Playbooks by stacks** - `template/playbooks/{python,node,ios,android,kotlin-jvm,web}.md`; These
+are cheat sheets for the test/lint/build/typecheck commands (for the web - target Baseline MWG and
+legacy advisory scan). Rules ([playbooks/README.md](../../../template/playbooks/README.md)): first
+determine the stack by marker files; in a monorepo, run from the root of the module; **don't make
+up commands** - if the token is not found, report that the stack is not defined.
 
-## Урок 4. Безопасное изменение ядра
+## Lesson 4. Safely modifying the core
 
-Правки ядра (`rules/sdlc-core.md`, `rules/sdlc-gates.md`, managed-блок `agents-sdlc-block.md`)
-не должны зависеть от хоста.
+Core edits (`rules/sdlc-core.md`, `rules/sdlc-gates.md`, managed block `agents-sdlc-block.md`)
+should not depend on the host.
 
-- **Host-нейтральные токены.** В шаблонах используйте `{{NEUTRAL_ROOT}}`, `{{RULES_DIR}}`,
-  `{{SKILLS_DIR}}` (а также `{{DOC_ROOT}}`, `{{PROJECT_NAME}}`, `{{REPO_PATH}}`, `{{ARCHCORE_BIN}}`,
-  `{{BASELINE_TARGET}}`, `{{HOST}}`, `{{HOST_STATUS}}`). Адаптер подставит значения из `host.conf`;
-  host-специфичных путей в правилах быть не должно.
-- **Обновляйте документы решений.** Решение ядра — в [DECISIONS.md](../../../DECISIONS.md)
-  (нумерация `D-kN`), изменение состава/поведения — в [CHANGELOG.md](../../../CHANGELOG.md)
-  (Keep a Changelog / SemVer).
-- **Не ломайте `verify`.** После правки прогоняйте `make verify` и `make lint`; идемпотентность —
-  инвариант ядра (см. раздел «Инвариант ядра» в DECISIONS.md), не нарушайте её (единый формат
-  JSON при `merge-json`, детерминированные записи).
-- **Не вводите forward-compat заглушки.** Не добавляйте пустые абстракции/ветки «на будущее»:
-  механизм вводится под реальную потребность, иначе растёт непроверяемая поверхность.
-- Меняете поведение гейта — синхронизируйте `sdlc-gates.md` и §4 [METHODOLOGY.md](../../../METHODOLOGY.md).
+- **Host-neutral tokens.** Use `{{NEUTRAL_ROOT}}`, `{{RULES_DIR}}`, `{{SKILLS_DIR}}` (as well as
+  `{{DOC_ROOT}}`, `{{PROJECT_NAME}}`, `{{REPO_PATH}}`, `{{ARCHCORE_BIN}}`, `{{BASELINE_TARGET}}`,
+  `{{HOST}}`, `{{HOST_STATUS}}`) in templates. The adapter will substitute the values from
+  `host.conf`; There should be no host-specific paths in the rules.
+- **Update solution documents.** Core solution - in [DECISIONS.md](../../../DECISIONS.md)
+  (numbering `D-kN`), composition/behavior change - in [CHANGELOG.md](../../../CHANGELOG.md) (Keep
+  a Changelog / SemVer).
+- **Don't break `verify`.** After editing, run `make verify` and `make lint`; idempotency is a
+  core invariant (see the section “Core invariant” in DECISIONS.md), do not violate it (single
+  JSON format under `merge-json`, deterministic records).
+- **Do not introduce forward-compat stubs.** Do not add empty abstractions/branches “for the
+  future”: the mechanism is introduced to meet a real need, otherwise the untestable surface will
+  grow.
+- Change the gate behavior - synchronize `sdlc-gates.md` and §4
+  [METHODOLOGY.md](../../../METHODOLOGY.md).
 
-## Ключевые артефакты и ссылки
+## Key artifacts and links
 
-| Артефакт | Путь в kit | Назначение |
-|---|---|---|
-| Скрипт раскатки | [bootstrap.sh](../../../bootstrap.sh) | идемпотентное применение контура |
-| Обёртки проверок | [Makefile](../../../Makefile) | help/bootstrap/dry-run/verify/audit/lint/test |
-| Реестр хостов | [template/hosts/hosts.conf](../../../template/hosts/hosts.conf) | список поддерживаемых хостов |
-| Контракт хоста | [template/hosts/README.md](../../../template/hosts/README.md) | поля `host.conf`, порядок добавления |
-| Эталон адаптера | [template/hosts/trae/host.conf](../../../template/hosts/trae/host.conf) | TRAE (reference) |
-| Заготовка адаптера | [template/hosts/pi/](../../../template/hosts/pi) | статус `verify` |
-| Профиль | [template/profiles/algoinsight/profile.conf](../../../template/profiles/algoinsight/profile.conf) | пример профиля |
-| Плейбуки | [template/playbooks/README.md](../../../template/playbooks/README.md) | команды по стекам |
-| Решения и изменения | [DECISIONS.md](../../../DECISIONS.md), [CHANGELOG.md](../../../CHANGELOG.md) | ядро процесса |
-| Приёмка | [CHECKLIST.md](../../../CHECKLIST.md) | критерии установки |
-| Ядро kit | [README.md](../../../README.md), [METHODOLOGY.md](../../../METHODOLOGY.md) | §9, §11, §13 |
-| Соседний модуль | [../04-governance/README.md](../04-governance/README.md) | гейты и наблюдаемость |
+| Artifact | Path to kit | Purpose |
+| --- | --- | --- |
+| Rolling script | [bootstrap.sh](../../../bootstrap.sh) | idempotent use of harness |
+| Check wrappers | [Makefile](../../../Makefile) | help/bootstrap/dry-run/verify/audit/lint/test |
+| Host Registry | [template/hosts/hosts.conf](../../../template/hosts/hosts.conf) | list of supported hosts |
+| Host Contract | [template/hosts/README.md](../../../template/hosts/README.md) | fields `host.conf`, order of addition |
+| Adapter reference | [template/hosts/trae/host.conf](../../../template/hosts/trae/host.conf) | TRAE (reference) |
+| Adapter blank | [template/hosts/pi/](../../../template/hosts/pi) | status `verify` |
+| Profile | [template/profiles/algoinsight/profile.conf](../../../template/profiles/algoinsight/profile.conf) | profile example |
+| Playbooks | [template/playbooks/README.md](../../../template/playbooks/README.md) | stack commands |
+| Decisions and changes | [DECISIONS.md](../../../DECISIONS.md), [CHANGELOG.md](../../../CHANGELOG.md) | process core |
+| Acceptance | [CHECKLIST.md](../../../CHECKLIST.md) | installation criteria |
+| Core kit | [README.md](../../../README.md), [METHODOLOGY.md](../../../METHODOLOGY.md) | §9, §11, §13 |
+| Adjacent module | [../04-governance/README.md](../04-governance/README.md) | gate and observability |
 
-## Типичные ошибки
+## Common mistakes
 
-- Править целевой репозиторий вместо `template/` — правка не переносится и затирается прогоном.
-- Забыть добавить имя хоста в `hosts.conf` или не указать `HOST_MCP_TEMPLATE` — `fail-first`.
-- Класть шаблон MCP-конфига вне каталога хоста или указывать путь не относительно `template/`.
-- Ставить `HOST_STATUS=reference` адаптеру, не проверенному на живом хосте (нужно `verify`).
-- Оставлять host-специфичные пути в `sdlc-core.md`/`sdlc-gates.md` вместо токенов.
-- Менять поведение процесса без записи в `DECISIONS.md`/`CHANGELOG.md`.
-- Вводить абстракции «на будущее», ломая идемпотентность или усложняя непроверяемое.
-- Выдумывать команды в плейбуке вместо сообщения «стек не определён».
+- Edit the target repository instead of `template/` - the edit is not transferred and is
+  overwritten by the run.
+- Forgetting to add the hostname to `hosts.conf` or not specifying `HOST_MCP_TEMPLATE` -
+  `fail-first`.
+- Place the MCP config template outside the host directory or specify a path not relative to
+  `template/`.
+- Set `HOST_STATUS=reference` to an adapter that has not been tested on a live host (you need
+  `verify`).
+- Leave host-specific paths in `sdlc-core.md`/`sdlc-gates.md` instead of tokens.
+- Change the behavior of a process without writing to `DECISIONS.md`/`CHANGELOG.md`.
+- Introduce abstractions “for the future”, breaking idempotency or complicating the unverifiable.
+- Invent commands in the playbook instead of the “stack not defined” message.

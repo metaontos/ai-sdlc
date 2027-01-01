@@ -1,281 +1,283 @@
-# ai-sdlc — переносимый kit внедрения AI-SDLC
+**English** | [Русский](README.ru.md)
+
+# ai-sdlc — a portable AI-SDLC adoption kit
 
 [![CI](https://github.com/metaontos/ai-sdlc/actions/workflows/ci.yml/badge.svg)](https://github.com/metaontos/ai-sdlc/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Универсальный набор шаблонов и скриптов для внедрения AI-SDLC
-(**правила хост-агента + Archcore MCP + пакет спецификации и гейты**, опционально
-Graphify / Archify) в **любой** git-репозиторий — без привязки к конкретному проекту,
-языку или стеку.
+A universal set of templates and scripts for adopting AI-SDLC
+(**host-agent rules + Archcore MCP + specification package and gates**, optionally
+Graphify / Archify) in **any** git repository — without binding to a specific project,
+language, or stack.
 
-Контур **агент-агностичен**: ядро процесса (пакет спецификации, трассируемость, гейты,
-evidence, метрики) не зависит от хоста; раскладка под конкретный агент задаётся слоем
-`template/hosts/<NAME>/` (`--host`). TRAE — эталонный адаптер.
+The harness is **agent-agnostic**: the process core (specification package, traceability,
+gates, evidence, metrics) does not depend on the host; the layout for a specific agent is set by the
+`template/hosts/<NAME>/` layer (`--host`). TRAE is the reference adapter.
 
-Kit обобщён из `algoinsight-sdlc` и **консолидирует** его: единственный владелец шаблонов
-процесса — `ai-sdlc`; специфика семейства `algoinsight` выражена профилем
-`--profile algoinsight`, а `algoinsight-sdlc` архивирован (2026-10-28).
+The kit is generalized from `algoinsight-sdlc` and **consolidates** it: the sole owner of process
+templates is `ai-sdlc`; the specifics of the `algoinsight` family are expressed by the
+`--profile algoinsight` profile, and `algoinsight-sdlc` is archived (2026-10-28).
 
-## Что это даёт
+## What this gives you
 
-После применения контура в целевом репозитории агент (в любом хосте):
+After applying the harness to the target repository, the agent (in any host):
 
-- планирует изменения через `.archcore/` (Archcore MCP), а не «на словах»;
-- проходит пре-код Goldfish-ревью спецификации роем read-only персон (design gate);
-- ведёт жизненный цикл SDD: `intake → discovery → spec → design → plan → implementation
+- plans changes via `.archcore/` (Archcore MCP) rather than "in words";
+- passes a pre-code Goldfish review of the specification by a swarm of read-only personas (design gate);
+- manages the SDD lifecycle: `intake → discovery → spec → design → plan → implementation
   → convergence → verification → delivery`;
-- сводит код и спеку до merge (convergence) и подтверждает результат evidence-бандлом;
-- не делает `commit` / `push` / `merge` / PR / deploy без явного разрешения;
-- держит существующую документацию проекта как источник истины и **не дублирует** её.
+- reconciles code and spec before merge (convergence) and confirms the result with an evidence bundle;
+- does not do `commit` / `push` / `merge` / PR / deploy without explicit permission;
+- keeps the existing project documentation as the source of truth and **does not duplicate** it.
 
-Полная методология — в [docs/methodology/sdd-methodology.md](docs/methodology/sdd-methodology.md)
-(теория SDD + карта «концепт → артефакт kit»); краткая операционная версия — в
+The full methodology is in [docs/methodology/sdd-methodology.md](docs/methodology/sdd-methodology.md)
+(SDD theory + a map "concept → kit artifact"); a short operational version is in
 [METHODOLOGY.md](METHODOLOGY.md).
 
-Практический курс (модули + лабы + самопроверки + capstone) для ролей «оператор» и
-«контрибьютор» — в [docs/course/](docs/course/README.md); одностраничная выжимка —
+A hands-on course (modules + labs + self-checks + capstone) for the "operator" and
+"contributor" roles is in [docs/course/](docs/course/README.md); a one-page summary is
 [docs/course/cheat-sheet.md](docs/course/cheat-sheet.md).
 
-## Быстрый старт
+## Quick start
 
-Три равнозначных входа.
+Three equivalent entry points.
 
-### 1. Промпт в новом чате (рекомендуется)
+### 1. Prompt in a new chat (recommended)
 
-Открой целевой репозиторий в своём хост-агенте (TRAE, Codex, opencode, …) и вставь промпт
-из [PROMPT.md](PROMPT.md), подставив абсолютный путь к репозиторию. Агент прочитает
-[ONBOARDING.md](ONBOARDING.md) и выполнит внедрение по шагам.
+Open the target repository in your host agent (TRAE, Codex, opencode, …) and paste the prompt
+from [PROMPT.md](PROMPT.md), substituting the absolute path to the repository. The agent will read
+[ONBOARDING.md](ONBOARDING.md) and perform the adoption step by step.
 
 ### 2. bootstrap.sh
 
 ```bash
-# предпросмотр (ничего не пишет)
+# preview (writes nothing)
 ./bootstrap.sh --repo /abs/path/to/repo --dry-run
 
-# применение (по умолчанию хост trae)
+# apply (default host trae)
 ./bootstrap.sh --repo /abs/path/to/repo
 
-# другой агентный хост (см. template/hosts/)
+# another agent host (see template/hosts/)
 ./bootstrap.sh --repo /abs/path/to/repo --host codex
 
-# с профилем (напр. специфика семейства algoinsight)
+# with a profile (e.g. algoinsight family specifics)
 ./bootstrap.sh --repo /abs/path/to/repo --profile algoinsight
 
-# целевой Baseline MWG для веб-стека (по умолчанию Widely available)
+# target Baseline MWG for the web stack (default Widely available)
 ./bootstrap.sh --repo /abs/path/to/repo --baseline-target "Newly available"
 ```
 
-Контур **агент-агностичен**: `--host NAME` выбирает адаптер раскладки из
-`template/hosts/<NAME>/` (`trae` — эталон; `codex`/`opencode`/`pi`/`claude`/`gemini`/`generic` —
-статус `verify`). Подробнее — в [template/hosts/README.md](template/hosts/README.md).
+The harness is **agent-agnostic**: `--host NAME` selects the layout adapter from
+`template/hosts/<NAME>/` (`trae` is the reference; `codex`/`opencode`/`pi`/`claude`/`gemini`/`generic`
+have status `verify`). For details, see [template/hosts/README.md](template/hosts/README.md).
 
-#### Режим `lite` (экспериментальный)
+#### `lite` mode (experimental)
 
-Для небольшого проекта с одним владельцем полный контур избыточен. Режим `lite` ставит
-одно правило процесса, короткий managed-блок, MCP-конфиг Archcore и манифест:
+For a small project with a single owner the full harness is overkill. `lite` mode installs
+a single process rule, a short managed block, the Archcore MCP config, and a manifest:
 
 ```bash
 ./bootstrap.sh --repo /abs/path/to/repo --mode lite --dry-run
 ./bootstrap.sh --repo /abs/path/to/repo --mode lite
 ```
 
-| | `full` (по умолчанию) | `lite` |
+| | `full` (default) | `lite` |
 |---|---|---|
-| Когда выбрать | Команда, несколько модулей, риск для данных, денег или прав | Один владелец, небольшой проект |
-| Спецификация и согласие до кода | Да | Да |
-| Тесты и запрет публикации без разрешения | Да | Да |
-| Ревью персонами, evidence bundle, convergence | Да | Нет |
-| План после приёмки | Хранится | Удаляется, спецификация остаётся |
-| Профили, `--with-ci`, `--baseline-target` | Да | Нет |
+| When to choose | A team, several modules, risk to data, money, or rights | A single owner, a small project |
+| Specification and consent before code | Yes | Yes |
+| Tests and no publishing without permission | Yes | Yes |
+| Review by personas, evidence bundle, convergence | Yes | No |
+| Plan after acceptance | Kept | Deleted, the specification remains |
+| Profiles, `--with-ci`, `--baseline-target` | Yes | No |
 
-Без `--mode` повторный запуск берёт режим из манифеста. Режим можно сменить в обе стороны:
-установщик удалит только записанные в манифесте неизменённые файлы, а при ручных правках
-откажет. В репозитории допустим один режим для всех хостов. Подробнее — в
-[ONBOARDING.md](ONBOARDING.md), решение — `D-k47`.
+Without `--mode`, a repeated run takes the mode from the manifest. The mode can be switched in either
+direction: the installer will delete only unmodified files recorded in the manifest, and will refuse
+on manual edits. Only one mode is allowed per repository for all hosts. For details, see
+[ONBOARDING.md](ONBOARDING.md); the decision is `D-k47`.
 
-### 3. TRAE-skill
+### 3. TRAE skill
 
 ```bash
 cp -R template/skill/ai-sdlc-bootstrap ~/.trae/skills/
 ```
 
-Появится слэш-команда `ai-sdlc-bootstrap` в любом проекте.
+A slash command `ai-sdlc-bootstrap` will appear in any project.
 
-## Состав
+## Contents
 
 ```text
-README.md            этот файл
-LICENSE              лицензия MIT
-CONTRIBUTING.md      как участвовать и правила правки ядра
-CODE_OF_CONDUCT.md   кодекс поведения (Contributor Covenant 2.1)
-SECURITY.md          политика безопасности и приватное раскрытие
-METHODOLOGY.md       методичка процесса (RU, переносимая)
-ONBOARDING.md        runbook агента: recon → params → apply → archcore init → verify
-PROMPT.md            готовый промпт для нового чата
-AUDIT-PROMPT.md      промпт внешнего аудита kit (Claude / ChatGPT / Gemini)
-CHECKLIST.md         критерии приёмки установки на репозиторий
-DECISIONS.md         baseline-решения ядра
-CHANGELOG.md         история изменений kit (Keep a Changelog / SemVer)
-bootstrap.sh         идемпотентное применение контура
-Makefile             обёртки: help / bootstrap / dry-run / verify / audit / drift / debt / docs-lint / risk / skills / context / lint / test
-.github/             OSS-инфраструктура: шаблоны issue/PR, CI (check gates), release-заметки
-tests/               регрессионные тесты на stdlib и временных репозиториях (+ golden-фикстуры раскладок хостов в tests/fixtures/)
+README.md            this file
+LICENSE              MIT license
+CONTRIBUTING.md      how to contribute and the rules for editing the core
+CODE_OF_CONDUCT.md   code of conduct (Contributor Covenant 2.1)
+SECURITY.md          security policy and private disclosure
+METHODOLOGY.md       portable process handbook
+ONBOARDING.md        agent runbook: recon → params → apply → archcore init → verify
+PROMPT.md            ready-made prompt for a new chat
+AUDIT-PROMPT.md      external kit audit prompt (Claude / ChatGPT / Gemini)
+CHECKLIST.md         acceptance criteria for installing into a repository
+DECISIONS.md         baseline decisions of the core
+CHANGELOG.md         kit changelog (Keep a Changelog / SemVer)
+bootstrap.sh         idempotent application of the harness
+Makefile             wrappers: help / bootstrap / dry-run / verify / audit / drift / debt / docs-lint / risk / skills / context / lint / test
+.github/             OSS infrastructure: issue/PR templates, CI (check gates), release notes
+tests/               regression tests on stdlib and temporary repositories (+ golden fixtures of host layouts in tests/fixtures/)
 template/
-  agents-sdlc-block.md   managed-блок для AGENTS.md
-  rules/sdlc-core.md     alwaysApply-правило
-  rules/sdlc-gates.md    conditional-правило (gate-сценарии)
-  hosts/<NAME>/          адаптер хоста: host.conf + шаблон MCP-конфига (trae — эталон)
-  spec-package/          канонический пакет спецификации + статусы + convergence
-  contracts/             контракты ролей и субагентов (input/output/permission)
-  context/               компиляция контекста роли по scope
-  metrics/               метрики SDD (trace completeness, gate pass rate, churn)
-  tools/sdd_audit.py     read-only аудит трассируемости и метрик
-  tools/web-legacy-scan.py  read-only скан legacy-практик веб-стека
-  tools/toolkit-drift.py read-only проверка дрейфа управляемого контента
-  tools/debt-ratchet.py  ratchet долга (read-only; бюджет — только по --write-budget)
-  tools/docs-lint.py     read-only линт документации (битые ссылки и токены)
-  tools/review-risk.py   read-only классификация риска изменений (маршрут ревью)
-  tools/skill-index.py   read-only индекс скиллов (advisory-рекомендации KEEP/REVIEW/…)
-  tools/context-pack.py  read-only single-call сборка контекста под scope
-  playbooks/*.md         команды test/lint/build по стекам (в т.ч. web.md)
-  agents/egm-*.md        персоны Goldfish-ревью (read-only)
-  skill/egm-review/SKILL.md    skill Goldfish-ревью (design gate)
-  profiles/<name>/       добавочный контекст профилей (напр. algoinsight)
-  ci/*                   шаблоны CI и branch protection
+  agents-sdlc-block.md   managed block for AGENTS.md
+  rules/sdlc-core.md     always-on rule
+  rules/sdlc-gates.md    conditional rule (gate scenarios)
+  hosts/<NAME>/          host adapter: host.conf + MCP config template (trae is the reference)
+  spec-package/          canonical specification package + statuses + convergence
+  contracts/             role and subagent contracts (input/output/permission)
+  context/               compilation of a role's context by scope
+  metrics/               SDD metrics (trace completeness, gate pass rate, churn)
+  tools/sdd_audit.py     read-only audit of traceability and metrics
+  tools/web-legacy-scan.py  read-only scan for legacy web-stack practices
+  tools/toolkit-drift.py read-only check of managed-content drift
+  tools/debt-ratchet.py  debt ratchet (read-only; budget — only via --write-budget)
+  tools/docs-lint.py     read-only documentation lint (broken links and tokens)
+  tools/review-risk.py   read-only classification of change risk (review route)
+  tools/skill-index.py   read-only skill index (advisory recommendations KEEP/REVIEW/…)
+  tools/context-pack.py  read-only single-call context assembly by scope
+  playbooks/*.md         test/lint/build commands by stack (incl. web.md)
+  agents/egm-*.md        Goldfish-review personas (read-only)
+  skill/egm-review/SKILL.md    Goldfish-review skill (design gate)
+  profiles/<name>/       additional profile context (e.g. algoinsight)
+  ci/*                   CI and branch protection templates
   skill/ai-sdlc-bootstrap/SKILL.md
-docs/methodology/sdd-methodology.md   полная методология SDD (теория + карта референс-реализации)
-docs/course/           курс обучения (модули + лабы + самопроверки + capstone)
-docs/reference/        внешние референс-материалы (оценки сторонних паков и статей)
+docs/methodology/sdd-methodology.md   full SDD methodology (theory + reference implementation map)
+docs/course/           training course (modules + labs + self-checks + capstone)
+docs/reference/        external reference materials (reviews of third-party packs and articles)
 ```
 
-## Что bootstrap кладёт в целевой репозиторий
+## What bootstrap places into the target repository
 
-Раскладка зависит от хоста (`--host`, по умолчанию `trae`). Ниже — для `trae`; для других
-хостов каталоги правил/skill/MCP берутся из `template/hosts/<NAME>/host.conf`, а каноническое
-содержимое ложится в нейтральный корень (`HOST_NEUTRAL_ROOT`).
+The layout depends on the host (`--host`, default `trae`). Below is the layout for `trae`; for other
+hosts, the rule/skill/MCP directories are taken from `template/hosts/<NAME>/host.conf`, and the canonical
+content is placed in the neutral root (`HOST_NEUTRAL_ROOT`).
 
 ```text
-<repo>/.trae/rules/sdlc-core.md       (alwaysApply)  новый файл
-<repo>/.trae/rules/sdlc-gates.md      (conditional)  новый файл
-<repo>/.trae/mcp.json                 merge/create сервера archcore (абсолютные пути)
-<repo>/AGENTS.md                      managed-блок ai-sdlc-toolkit
-<repo>/.trae/ai-sdlc/playbooks/*.md   копия polyglot-плейбуков
-<repo>/.trae/ai-sdlc/agents/egm-*.md  персоны Goldfish-ревью
-<repo>/.trae/ai-sdlc/spec-package/*.md  пакет спецификации, трассируемость, evidence
-<repo>/.trae/ai-sdlc/contracts/*.md   контракты ролей/субагентов
-<repo>/.trae/ai-sdlc/context/*.md     компиляция контекста роли
-<repo>/.trae/ai-sdlc/metrics/*.md     метрики SDD
-<repo>/.trae/ai-sdlc/hosts/           README и снимок реестра hosts.conf
-<repo>/.trae/ai-sdlc/manifest.json  реестр управляемых артефактов (SHA-256) для drift-проверки
-<repo>/.trae/ai-sdlc/tools/sdd_audit.py  read-only аудит трассируемости/метрик
-<repo>/.trae/ai-sdlc/tools/web-legacy-scan.py  read-only скан legacy-практик веб-стека
-<repo>/.trae/ai-sdlc/tools/toolkit-drift.py  read-only проверка дрейфа управляемого контента
-<repo>/.trae/ai-sdlc/tools/debt-ratchet.py  ratchet долга (read-only, бюджет — только по --write-budget)
-<repo>/.trae/ai-sdlc/tools/docs-lint.py  read-only линт канонической документации
-<repo>/.trae/ai-sdlc/tools/review-risk.py  read-only классификация риска изменений
-<repo>/.trae/ai-sdlc/tools/skill-index.py  read-only индекс скиллов (advisory)
-<repo>/.trae/ai-sdlc/tools/context-pack.py  read-only single-call сборка контекста
-<repo>/.trae/skills/egm-review/SKILL.md  skill Goldfish-ревью
-<repo>/.gitignore                     строка .sdlc-backup-*/
-<repo>/.sdlc-backup-A/                бэкап затронутых файлов (состояние A)
+<repo>/.trae/rules/sdlc-core.md       (alwaysApply)  new file
+<repo>/.trae/rules/sdlc-gates.md      (conditional)  new file
+<repo>/.trae/mcp.json                 merge/create the archcore server (absolute paths)
+<repo>/AGENTS.md                      ai-sdlc-toolkit managed block
+<repo>/.trae/ai-sdlc/playbooks/*.md   copy of polyglot playbooks
+<repo>/.trae/ai-sdlc/agents/egm-*.md  Goldfish-review personas
+<repo>/.trae/ai-sdlc/spec-package/*.md  specification package, traceability, evidence
+<repo>/.trae/ai-sdlc/contracts/*.md   role/subagent contracts
+<repo>/.trae/ai-sdlc/context/*.md     role context compilation
+<repo>/.trae/ai-sdlc/metrics/*.md     SDD metrics
+<repo>/.trae/ai-sdlc/hosts/           README and a snapshot of the hosts.conf registry
+<repo>/.trae/ai-sdlc/manifest.json  registry of managed artifacts (SHA-256) for the drift check
+<repo>/.trae/ai-sdlc/tools/sdd_audit.py  read-only audit of traceability/metrics
+<repo>/.trae/ai-sdlc/tools/web-legacy-scan.py  read-only scan for legacy web-stack practices
+<repo>/.trae/ai-sdlc/tools/toolkit-drift.py  read-only check of managed-content drift
+<repo>/.trae/ai-sdlc/tools/debt-ratchet.py  debt ratchet (read-only, budget — only via --write-budget)
+<repo>/.trae/ai-sdlc/tools/docs-lint.py  read-only lint of canonical documentation
+<repo>/.trae/ai-sdlc/tools/review-risk.py  read-only classification of change risk
+<repo>/.trae/ai-sdlc/tools/skill-index.py  read-only skill index (advisory)
+<repo>/.trae/ai-sdlc/tools/context-pack.py  read-only single-call context assembly
+<repo>/.trae/skills/egm-review/SKILL.md  Goldfish-review skill
+<repo>/.gitignore                     the line .sdlc-backup-*/
+<repo>/.sdlc-backup-A/                backup of affected files (state A)
 ```
 
-С `--mode lite` ставятся только `<RULES_DIR>/ai-sdlc-lite.md`, короткий managed-блок,
-MCP-конфиг, `manifest.json` и строка в `.gitignore`; бэкап состояния A создаётся как обычно.
+With `--mode lite`, only `<RULES_DIR>/ai-sdlc-lite.md`, a short managed block, the
+MCP config, `manifest.json`, and a line in `.gitignore` are installed; the state A backup is created as usual.
 
-С `--with-ci` дополнительно: `<repo>/.github/workflows/ai-sdlc-gates.yml` из шаблона.
-С `--profile NAME` — добавочный контекст профиля (`template/profiles/<NAME>/`);
-совпадающие файлы правил дополняются, а не заменяют базовые инварианты. `NAME` — один
-компонент пути, у профиля обязателен `profile.conf`. `--doc-root` задаётся относительным
-путём внутри репозитория. `--baseline-target` (токен `{{BASELINE_TARGET}}`) задаёт целевой
-Baseline MWG для веб-стека; допустимы `Limited availability`, `Newly available`,
-`Widely available` (по умолчанию — `Widely available`).
+With `--with-ci`, additionally: `<repo>/.github/workflows/ai-sdlc-gates.yml` from the template.
+With `--profile NAME` — additional profile context (`template/profiles/<NAME>/`);
+matching rule files are augmented rather than replacing the base invariants. `NAME` is a single
+path component, and a profile requires `profile.conf`. `--doc-root` is set as a relative
+path inside the repository. `--baseline-target` (token `{{BASELINE_TARGET}}`) sets the target
+Baseline MWG for the web stack; allowed values are `Limited availability`, `Newly available`,
+`Widely available` (default — `Widely available`).
 
-Все шаблоны и существующие конфиги читаются до записи файлов. Бэкап состояния A
-создаётся только при первом применении и не перезаписывается; отсутствие исходного
-файла также сохраняется отсутствием файла в бэкапе. Существующий одноимённый CI-workflow
-сохраняется: `--with-ci` создаёт его только при отсутствии.
-Управляемые пути и их родители не могут быть симлинками, в том числе для бэкапа:
-установщик отказывается до записи файлов. Это ограничение действует и в dry-run.
-Управляемые файлы с несколькими жёсткими ссылками (`hardlink`, `st_nlink > 1`)
-также запрещены. В AGENTS допустимы отсутствие маркеров либо ровно одна пара
-START перед END; повреждённые/дублированные маркеры дают отказ до записи.
-Существующее файловое назначение должно быть обычным файлом: FIFO и другие
-специальные типы дают отказ до открытия. Перед планированием проверяется обязательный
-комплект (`required_groups` в `bootstrap.sh`): пакет спецификации, персоны, skill,
-tools, playbooks, контракты, контекст, метрики и реестр. Неполный kit не устанавливается.
-Платформу project-установки Graphify задаёт `HOST_GRAPHIFY_PLATFORM` выбранного адаптера.
+All templates and existing configs are read before any files are written. The state A backup
+is created only on the first application and is not overwritten; the absence of a source
+file is likewise preserved as the absence of a file in the backup. An existing CI workflow
+with the same name is preserved: `--with-ci` creates it only if it is absent.
+Managed paths and their parents cannot be symlinks, including for the backup:
+the installer refuses before writing any files. This restriction also applies in dry-run.
+Managed files with multiple hard links (`hardlink`, `st_nlink > 1`)
+are also forbidden. In AGENTS, either the absence of markers or exactly one
+START-before-END pair is allowed; damaged/duplicated markers cause a refusal before writing.
+An existing file destination must be a regular file: FIFO and other
+special types cause a refusal before opening. Before planning, the required
+set (`required_groups` in `bootstrap.sh`) is checked: specification package, personas, skill,
+tools, playbooks, contracts, context, metrics, and registry. An incomplete kit is not installed.
+The Graphify project-install platform is set by `HOST_GRAPHIFY_PLATFORM` of the selected adapter.
 
-## Чего bootstrap НЕ делает
+## What bootstrap does NOT do
 
-- Не создаёт `.archcore/` — это отдельный шаг `archcore init`.
-- Не трогает пользовательские skills и чужие каталоги спецификаций проекта.
-  Исключение — toolkit-managed `<SKILLS_DIR>/egm-review/SKILL.md`, он обновляется из kit.
-- Не ставит CI без `--with-ci`; branch protection никогда не меняет автоматически.
-- Не выполняет `commit`, `push`, `merge`, PR, deploy.
-- Не читает и не пишет секреты; MCP-конфиг содержит только env-ссылки и абсолютные пути.
+- Does not create `.archcore/` — that is a separate `archcore init` step.
+- Does not touch user skills or third-party project specification directories.
+  The exception is the toolkit-managed `<SKILLS_DIR>/egm-review/SKILL.md`, which is updated from the kit.
+- Does not install CI without `--with-ci`; never changes branch protection automatically.
+- Does not perform `commit`, `push`, `merge`, PR, or deploy.
+- Does not read or write secrets; the MCP config contains only env references and absolute paths.
 
-## Требования
+## Requirements
 
-- `archcore` CLI в `PATH` (проверено: v0.15.9; нужен, только если хост объявляет MCP,
-  т.е. `HOST_MCP_MODE != none`).
+- `archcore` CLI in `PATH` (verified: v0.15.9; needed only if the host declares MCP,
+  i.e. `HOST_MCP_MODE != none`).
 - `python3`.
-- `git` (целевой каталог — рабочий git-репозиторий).
-- Опционально: `graphify` (Фаза 2), `shellcheck` (lint).
+- `git` (the target directory is a working git repository).
+- Optional: `graphify` (Phase 2), `shellcheck` (lint).
 
-`bootstrap.sh` и инструменты — POSIX/Python-stdlib, переносимы между macOS/Linux/WSL.
-Цели `Makefile` используют `SHELL := /bin/bash` и POSIX-утилиты (`grep`, `mktemp`),
-поэтому под нативным Windows `make` их запускай в POSIX-окружении (WSL/Git Bash),
-при необходимости с явным `SHELL`, либо вызывай `python3 -m unittest discover -s tests`
-напрямую.
+`bootstrap.sh` and the tools are POSIX/Python-stdlib and portable across macOS/Linux/WSL.
+`Makefile` targets use `SHELL := /bin/bash` and POSIX utilities (`grep`, `mktemp`),
+so on native Windows run `make` in a POSIX environment (WSL/Git Bash),
+if needed with an explicit `SHELL`, or invoke `python3 -m unittest discover -s tests`
+directly.
 
-## Фазы внедрения
+## Adoption phases
 
-- **Фаза 0:** kit (этот репозиторий).
-- **Фаза 1:** rules + MCP + Archcore на каждом репозитории (см. [CHECKLIST.md](CHECKLIST.md)).
-- **Фаза 2:** Graphify (карта кода) и Archify (визуализация), CI и branch protection.
-- **Фаза 3:** хуки хоста (`HOST_HOOKS`), multi-module topology, semantic pass.
+- **Phase 0:** kit (this repository).
+- **Phase 1:** rules + MCP + Archcore in each repository (see [CHECKLIST.md](CHECKLIST.md)).
+- **Phase 2:** Graphify (code map) and Archify (visualization), CI and branch protection.
+- **Phase 3:** host hooks (`HOST_HOOKS`), multi-module topology, semantic pass.
 
-## Обновление процесса
+## Updating the process
 
-1. Правь шаблоны в `template/`.
-   При изменении обязательного состава синхронизируй `required_groups` в `bootstrap.sh`.
-2. Прогони `make test` и `make verify`, затем `bootstrap.sh` по целевым репозиториям.
-3. Обнови [DECISIONS.md](DECISIONS.md), если решение менялось.
+1. Edit the templates in `template/`.
+   When changing the required set, sync `required_groups` in `bootstrap.sh`.
+2. Run `make test` and `make verify`, then `bootstrap.sh` against the target repositories.
+3. Update [DECISIONS.md](DECISIONS.md) if a decision changed.
 
-`make test` проверяет регрессии всех раскладок хостов, бэкапы, сохранение CI,
-симлинки, профиль, выбор Graphify-платформы, ошибки входов/метаданных аудитора
-и воспроизводимость лабы 03; также hardlink, маркеры AGENTS, ошибки перечисления
-подкаталогов и метрику пустых корней. `make verify` требует Archcore CLI в PATH.
-Проверяются также специальные типы файлов, неполный комплект и границы Markdown-примеров,
-fail-first шаблона CI при `--with-ci`, валидация токенов флагов, границы профиля и
-`--doc-root`, контракт токенов шаблонов и сохранение переводов строк.
-Тесты не запускают MCP-серверы и не подтверждают
-живую интеграцию хостов со статусом `verify`. `make lint` при установленном ShellCheck
-возвращает ошибку при провале проверки.
+`make test` checks regressions of all host layouts, backups, CI preservation,
+symlinks, the profile, Graphify platform selection, auditor input/metadata
+errors, and reproducibility of lab 03; also hardlink, AGENTS markers, subdirectory
+enumeration errors, and the empty-roots metric. `make verify` requires the Archcore CLI in PATH.
+It also checks special file types, an incomplete set, and Markdown example boundaries,
+fail-first of the CI template with `--with-ci`, flag token validation, profile and
+`--doc-root` boundaries, the template token contract, and line-ending preservation.
+The tests do not start MCP servers and do not confirm
+live integration of hosts with status `verify`. `make lint`, when ShellCheck is installed,
+returns an error on check failure.
 
-## Как участвовать
+## How to contribute
 
-Проект открыт для контрибьюторов. Перед первым PR прочитайте
-[CONTRIBUTING.md](CONTRIBUTING.md) (правила правки ядра, локальные проверки, стиль
-коммитов) и [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+The project is open to contributors. Before your first PR, read
+[CONTRIBUTING.md](CONTRIBUTING.md) (core editing rules, local checks, commit style) and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-- **Issue:** используйте готовые шаблоны —
+- **Issue:** use the ready-made templates —
   [bug report / feature request](https://github.com/metaontos/ai-sdlc/issues/new/choose).
-- **Pull request:** форк → ветка от `main` → PR по
-  [шаблону](.github/PULL_REQUEST_TEMPLATE.md). Прямой push в `main` запрещён; обычный
-  маршрут — PR с зелёным CI (check `gates`).
-- **Вопросы и идеи:** [Discussions](https://github.com/metaontos/ai-sdlc/discussions).
-- **Безопасность:** не открывайте публичный issue — см. [SECURITY.md](SECURITY.md).
+- **Pull request:** fork → branch from `main` → PR using the
+  [template](.github/PULL_REQUEST_TEMPLATE.md). Direct push to `main` is forbidden; the usual
+  route is a PR with green CI (check `gates`).
+- **Questions and ideas:** [Discussions](https://github.com/metaontos/ai-sdlc/discussions).
+- **Security:** do not open a public issue — see [SECURITY.md](SECURITY.md).
 
-Команды проверки, которые CI прогоняет на каждый PR:
+The verification commands that CI runs on every PR:
 
 ```bash
-make test     # регрессии установщика и инструментов
+make test     # installer and tool regressions
 make lint     # shellcheck bootstrap.sh
 ```
 
-## Лицензия
+## License
 
-Проект распространяется по лицензии [MIT](LICENSE). Отправляя вклад, вы соглашаетесь, что
-он публикуется под той же лицензией.
+The project is distributed under the [MIT](LICENSE) license. By submitting a contribution, you agree
+that it is published under the same license.

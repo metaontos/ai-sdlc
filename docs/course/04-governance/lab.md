@@ -1,17 +1,20 @@
-# Модуль 04 — лабораторная: security gate, метрики, дрейф
+**English** | [Русский](lab.ru.md)
 
-## Цель
+# Module 04 - laboratory: security gate, metrics, drift
 
-Пройти security/privacy/licensing gate на собственном диффе в песочнице, снять метрики SDD
-read-only инструментом и оформить запись о дрейфе в правильном виде (артефакт, а не «пометка в чате»).
+## Goal
 
-## Подготовка
+Go through the security/privacy/licensing gate on your own diff in the sandbox, remove the SDD
+metrics with a read-only tool and record the drift in the correct form (an artifact, not a “mark in
+the chat”).
 
-- Песочница `$SANDBOX` = `/tmp/ai-sdlc-sandbox` — git-репозиторий с применённым контуром.
+## Preparation
+
+- Sandbox `$SANDBOX` = `/tmp/ai-sdlc-sandbox` - a git repository with harness applied.
 - Kit = `<PATH_TO_AI_SDLC>`.
-- В `PATH`: `git`, `python3`, при желании `rg`.
+- In `PATH`: `git`, `python3`, optionally `rg`.
 
-Задайте переменные:
+Set variables:
 
 ```bash
 export SANDBOX=/tmp/ai-sdlc-sandbox
@@ -20,13 +23,12 @@ test -d "$SANDBOX" || { git init -q "$SANDBOX" && git -C "$SANDBOX" commit -q --
 ls "$SANDBOX/.trae" >/dev/null && echo "контур на месте"
 ```
 
-Прочитайте перед работой:
-`$KIT/template/spec-package/security-checklist.md`, `$KIT/template/spec-package/observation-loop.md`,
-`$KIT/template/metrics/sdd-metrics.md`.
+Read before work: `$KIT/template/spec-package/security-checklist.md`,
+`$KIT/template/spec-package/observation-loop.md`, `$KIT/template/metrics/sdd-metrics.md`.
 
-## Шаги
+## Steps
 
-1. Создайте изменение в песочнице и поставьте его в индекс, чтобы получить дифф для проверки:
+1. Create a change in the sandbox and put it in the index to get the diff to check:
 
    ```bash
    cd "$SANDBOX"
@@ -35,76 +37,79 @@ ls "$SANDBOX/.trae" >/dev/null && echo "контур на месте"
    git diff --cached
    ```
 
-2. **Секреты.** Прогоните сканер по индексу и найдите потенциальные секреты:
+2. **Secrets.** Run a scanner through the index and find potential secrets:
 
    ```bash
    git diff --cached | rg -i 'api[_-]?key|secret|token|password' || true
    ```
 
-   Если найдено реальное значение — это `BLOCK`: уберите его, оставив только ссылку на переменную окружения.
+   If the real value found is `BLOCK`: remove it, leaving only a reference to the environment
+   variable.
 
-3. **PII.** Пункты чеклиста: определены ли категории персональных данных, основание обработки,
-   срок хранения; не попадает ли PII в логи/метрики/ошибки. Отметьте результат по каждому пункту.
+3. **PII.** Checklist items: whether categories of personal data are defined, basis for processing,
+   storage period; Is PII included in logs/metrics/errors? Mark the result for each item.
 
-4. **Лицензии и supply chain.** Проверьте новый зависимый пакет (если есть) на совместимость
-   лицензии и фиксацию версии (lock-файл). Пример (сверить со стеком):
+4. **Licenses and supply chain.** Check the new dependent package (if any) for license
+   compatibility and version fixation (lock file). Example (check with stack):
 
    ```bash
    cd "$SANDBOX"
-   # npx license-checker --summary   # если проект на Node
-   # uv pip list --format=json | jq 'length'   # если проект на Python
+   # npx license-checker --summary   # for Node projects
+   # uv pip list --format=json | jq 'length'   # for Python projects
    ```
 
-5. **Authority boundaries.** Подтвердите: нет необратимых операций (production/БД/deploy) без
-   явного разрешения; агент не правил правила/CI в обход гейта.
+5. **Authority boundaries.** Confirm: no irreversible operations (production/DB/deploy) without
+   explicit permission; the agent did not rule the rules/CI bypassing the gate.
 
-6. **Результат гейта.** Соберите `security:`-секцию evidence bundle по формату
-   `$KIT/template/spec-package/evidence-bundle.md` (поля `secrets`, `licenses`, `privacy`,
-   а также `OPEN ITEMS`, если что-то не проверено, с причиной):
+6. **Result gate.** Collect the `security:` section of the evidence bundle using the
+   `$KIT/template/spec-package/evidence-bundle.md` format (fields `secrets`, `licenses`, `privacy`,
+   and also `OPEN ITEMS`, if something is not checked, with the reason):
 
    ```text
    EVIDENCE: security
    SECURITY
-   - secrets: none; licenses: ok; privacy: не затрагивает PII
+   - secrets: none; licenses: ok; privacy: does not affect PII
    OPEN ITEMS
-   - SBOM не снят: сканер недоступен в песочнице
+   - SBOM not captured: no scanner available in the sandbox
    ```
 
-7. **Метрики.** Снимите read-only метрики и трассируемость по песочнице:
+7. **Metrics.** Remove read-only metrics and sandbox traceability:
 
    ```bash
    cd "$KIT"
    python3 template/tools/sdd_audit.py --repo "$SANDBOX" --trace --metrics
    ```
 
-   Запишите trace completeness, orphan-требования/документы и число коммитов документации.
-   Spec churn этот инструмент не вычисляет: нужна история пакета после `approved`.
-   `gate pass rate`/`rework rate`/`lead time` требуют журнала гейтов и снимаются вручную.
+   Record trace completeness, orphan requirements/documents, and number of documentation commits.
+   This tool does not calculate Spec churn: the packet history after `approved` is needed. `gate
+   pass rate`/`rework rate`/`lead time` require a gate log and are removed manually.
 
-8. **Оформление дрейфа.** Выберите один вид дрейфа (spec-drift / observation-drift /
-   temporal-drift), который мог бы возникнуть по вашему изменению, и оформите его как
-   **запись о дрейфе**: новый пакет (или `update_document` с обоснованием), а старый — `superseded`
-   со связью `supersedes`. Пишите в `.archcore/` только через Archcore MCP, не прямым file-write.
+8. **Drift registration.** Select one type of drift (spec-drift / observation-drift /
+   temporal-drift) that could arise from your change, and format it as a **drift record**: a new
+   package (or `update_document` with justification), and the old one - `superseded` with a
+   `supersedes` connection. Write to `.archcore/` only through Archcore MCP, not direct file-write.
 
-9. Уберите временный артефакт из индекса:
+9. Remove temporary artifact from index:
 
    ```bash
    cd "$SANDBOX"
    git restore --staged sample.py && rm -f sample.py
    ```
 
-## Ожидаемый результат
+## Expected result
 
-- Пройденный (или обоснованно остановленный) security-гейт с зафиксированной `security:`-секцией.
-- Снятые значения метрик: trace completeness и orphan count не «в лоб», а с пояснением источника.
-- Запись о дрейфе, оформленная как пакет/связь, а не как молчаливая правка кода.
+- Passed (or reasonably stopped) security-gate with the `security:` section fixed.
+- The captured metrics values: trace completeness and orphan count, not directly, but with an
+  explanation of the source.
+- A drift entry framed as a package/communication rather than a silent code edit.
 
-## Критерии готовности
+## Readiness criteria
 
-- [ ] Секреты проверены по индексу; при находке — сняты из диффа (`BLOCK` не замалчивается).
-- [ ] Пункты PII отмечены; лицензии/версии проверены или помечены `OPEN ITEMS` с причиной.
-- [ ] `security:`-секция evidence bundle составлена по формату.
-- [ ] `sdd_audit.py --trace --metrics` запущен, значения выписаны.
-- [ ] Указано, какие метрики инструмент не считает и почему.
-- [ ] Дрейф оформлен как артефакт со связью `supersedes`; соблюдён запрет прямого file-write в `.archcore/`.
-- [ ] Временные файлы не оставлены в песочнице.
+- [ ] Secrets are verified by index; when found, removed from the diff (`BLOCK` is not suppressed).
+- [ ] PII items are checked; licenses/versions checked or marked `OPEN ITEMS` with reason.
+- [ ] The `security:` section of the evidence bundle is compiled according to the format.
+- [ ] `sdd_audit.py --trace --metrics` is running, values are written out.
+- [ ] It is indicated which metrics the tool does not consider and why.
+- [ ] The drift is framed as an artifact with the connection `supersedes`; The ban on direct
+      file-write in `.archcore/` has been observed.
+- [ ] Temporary files are not left in the sandbox.

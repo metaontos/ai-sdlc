@@ -1,102 +1,104 @@
-# Чек-лист приёмки (на каждый репозиторий)
+**English** | [Русский](CHECKLIST.ru.md)
 
-Проверять после Фазы 1. Пометка [V] — требует проверки в реальной сессии хост-агента.
+# Acceptance checklist (per repository)
 
-## Установка
+Check after Phase 1. The [V] marker — requires verification in a real host-agent session.
 
-- [ ] обязательные ресурсы kit (`required_groups` в `bootstrap.sh`) полны;
-      отсутствие package/skill/tools/персон останавливает bootstrap до записи
-- [ ] `archcore --version` работает; MCP-контракты сверены с фактической версией
+## Installation
+
+- [ ] the kit's required resources (`required_groups` in `bootstrap.sh`) are complete;
+      the absence of package/skill/tools/personas stops bootstrap before writing
+- [ ] `archcore --version` works; the MCP contracts are checked against the actual version
       (tools: `init_project`, `list/get/search/create/update/remove_document`,
       `add/remove/list_relations`, `install_host_config`)
-- [ ] `.archcore/` создан (`archcore init`)
-- [ ] MCP-конфиг выбранного хоста (`<HOST_MCP_PATH>`) содержит сервер `archcore`:
-      абсолютные `command` и `--project`
-- [ ] `<RULES_DIR>/sdlc-core.md` и `<RULES_DIR>/sdlc-gates.md` на месте; шапка файлов
-      правил соответствует формату хоста (`HOST_RULE_FRONTMATTER`)
-- [ ] в `sdlc-core.md` подставлен корректный `DOC_ROOT` целевого проекта
-- [ ] при повторной синхронизации `--doc-root` задан **явно** значением проекта:
-      авто-детект по кандидатам адаптера хоста (`HOST_DOC_ROOT_CANDIDATES`) при наличии
-      хостового каталога спек переписывает locus в `sdlc-core.md` / `SPEC.tmpl.md` /
-      `<AGENTS_FILE>` (ложный дрейф)
-- [ ] `<AGENTS_FILE>` содержит управляемый блок `ai-sdlc-toolkit` (маркеры on start/end)
-- [ ] `<NEUTRAL_ROOT>/playbooks/*.md` скопированы (в т.ч. `web.md` — целевой Baseline MWG)
-- [ ] `<NEUTRAL_ROOT>/agents/egm-*.md` скопированы (4 персоны Goldfish)
-- [ ] `<NEUTRAL_ROOT>/spec-package/*.md` скопированы (пакет, трассируемость, evidence,
+- [ ] `.archcore/` is created (`archcore init`)
+- [ ] the selected host's MCP config (`<HOST_MCP_PATH>`) contains the `archcore` server:
+      absolute `command` and `--project`
+- [ ] `<RULES_DIR>/sdlc-core.md` and `<RULES_DIR>/sdlc-gates.md` are in place; the header of the
+      rule files matches the host format (`HOST_RULE_FRONTMATTER`)
+- [ ] `sdlc-core.md` has the correct `DOC_ROOT` of the target project substituted
+- [ ] on re-sync, `--doc-root` is set **explicitly** to the project value:
+      auto-detection by the host adapter's candidates (`HOST_DOC_ROOT_CANDIDATES`), in the presence of a
+      host spec directory, rewrites the locus in `sdlc-core.md` / `SPEC.tmpl.md` /
+      `<AGENTS_FILE>` (false drift)
+- [ ] `<AGENTS_FILE>` contains the `ai-sdlc-toolkit` managed block (on start/end markers)
+- [ ] `<NEUTRAL_ROOT>/playbooks/*.md` are copied (incl. `web.md` — target Baseline MWG)
+- [ ] `<NEUTRAL_ROOT>/agents/egm-*.md` are copied (4 Goldfish personas)
+- [ ] `<NEUTRAL_ROOT>/spec-package/*.md` are copied (package, traceability, evidence,
       security, observation)
-- [ ] `<NEUTRAL_ROOT>/contracts/*.md`, `context/*.md`, `metrics/*.md` скопированы
-- [ ] восемь read-only инструментов `<NEUTRAL_ROOT>/tools/*.py` на месте
+- [ ] `<NEUTRAL_ROOT>/contracts/*.md`, `context/*.md`, `metrics/*.md` are copied
+- [ ] the eight read-only tools `<NEUTRAL_ROOT>/tools/*.py` are in place
       (`sdd_audit.py`, `web-legacy-scan.py`, `toolkit-drift.py`, `debt-ratchet.py`,
       `docs-lint.py`, `review-risk.py`, `skill-index.py`, `context-pack.py`);
-      `sdd_audit.py --trace`/`--metrics` запускаются
-- [ ] `<NEUTRAL_ROOT>/hosts/README.md`, `hosts.conf` и `manifest.json` на месте;
-      `toolkit-drift.py --repo . --strict` даёт rc=0
-- [ ] `<SKILLS_DIR>/egm-review/SKILL.md` на месте
-- [ ] хост выбран осознанно (`--host`); для `verify`-хостов раскладка сверена с докой хоста
-- [ ] при использовании профиля: правила из `template/profiles/<NAME>/rules/*.md`
-      добавлены к базовым, общие workflow/evidence/convergence инварианты сохранены
-- [ ] существующие `docs/spec/` (или иной DOC_ROOT) **не изменены**
-- [ ] пользовательские skills/specs/documents **не изменены**; toolkit-managed
-      `<SKILLS_DIR>/egm-review/SKILL.md` обновлён из kit
-- [ ] управляемые пути и бэкап не содержат симлинков; отказ не оставляет частичных записей
-- [ ] управляемые файлы не имеют hardlink; маркеры `<AGENTS_FILE>` образуют ровно одну
-      корректную пару, повреждённые/дублированные маркеры дают отказ до записи
-- [ ] файловые назначения обычные; FIFO и специальные типы дают отказ без зависания
-- [ ] `make test` и `make verify` проходят; для `verify` Archcore CLI есть в PATH
-- [ ] повторный прогон `bootstrap.sh` не меняет дерево (идемпотентность)
+      `sdd_audit.py --trace`/`--metrics` run
+- [ ] `<NEUTRAL_ROOT>/hosts/README.md`, `hosts.conf`, and `manifest.json` are in place;
+      `toolkit-drift.py --repo . --strict` yields rc=0
+- [ ] `<SKILLS_DIR>/egm-review/SKILL.md` is in place
+- [ ] the host is chosen deliberately (`--host`); for `verify` hosts, the layout is checked against the host's docs
+- [ ] when a profile is used: rules from `template/profiles/<NAME>/rules/*.md`
+      are added to the base ones, and the shared workflow/evidence/convergence invariants are preserved
+- [ ] the existing `docs/spec/` (or another DOC_ROOT) is **not changed**
+- [ ] user skills/specs/documents are **not changed**; the toolkit-managed
+      `<SKILLS_DIR>/egm-review/SKILL.md` is updated from the kit
+- [ ] managed paths and the backup contain no symlinks; a refusal leaves no partial writes
+- [ ] managed files have no hardlink; `<AGENTS_FILE>` markers form exactly one
+      correct pair, damaged/duplicated markers cause a refusal before writing
+- [ ] file destinations are regular; FIFO and special types cause a refusal without hanging
+- [ ] `make test` and `make verify` pass; for `verify`, the Archcore CLI is in PATH
+- [ ] a repeated `bootstrap.sh` run does not change the tree (idempotency)
 
-## Режим `lite` (вместо разделов выше и ниже)
+## `lite` mode (instead of the sections above and below)
 
-- [ ] вывод `bootstrap.sh` содержит `Состав: lite`, в `manifest.json` поле `mode` равно `lite`
-- [ ] `<RULES_DIR>/ai-sdlc-lite.md` на месте, `sdlc-core.md` и `sdlc-gates.md` отсутствуют
-- [ ] managed-блок в `<AGENTS_FILE>` указывает на `ai-sdlc-lite.md`; особенности проекта — вне блока
-- [ ] MCP-конфиг содержит сервер `archcore`; для `generic`/`pi` он подключён вручную
-- [ ] `make drift REPO=<repo>` из каталога kit даёт rc=0; повторный прогон не меняет дерево
-- [ ] small-задача: агент объявляет `scope=small` и не создаёт спецификацию [V]
-- [ ] standard-задача: spec и plan в `draft` → согласие → `accepted` → падающий тест → код →
-      таблица критериев; до согласия код не меняется [V]
-- [ ] без сервера `archcore` агент останавливается до спецификации [V]
+- [ ] the `bootstrap.sh` output contains `Состав: lite`, and in `manifest.json` the `mode` field equals `lite`
+- [ ] `<RULES_DIR>/ai-sdlc-lite.md` is in place, `sdlc-core.md` and `sdlc-gates.md` are absent
+- [ ] the managed block in `<AGENTS_FILE>` points to `ai-sdlc-lite.md`; project specifics are outside the block
+- [ ] the MCP config contains the `archcore` server; for `generic`/`pi` it is connected manually
+- [ ] `make drift REPO=<repo>` from the kit directory yields rc=0; a repeated run does not change the tree
+- [ ] small task: the agent declares `scope=small` and does not create a specification [V]
+- [ ] standard task: spec and plan in `draft` → consent → `accepted` → failing test → code →
+      criteria table; before consent the code is not changed [V]
+- [ ] without the `archcore` server, the agent stops before the specification [V]
 
-## Поведение (smoke в сессии хост-агента)
+## Behavior (smoke in a host-agent session)
 
-- [ ] `archcore list_documents` отвечает в сессии хост-агента [V]; сервер активирован
-      хост-специфично: для `claude` — одобрен project-scope `archcore` (или
-      `enableAllProjectMcpServers`), для `opencode` — остановлен фоновый сервис, для
-      `gemini`/`codex` — перезапущена сессия (см. ONBOARDING, шаг 6; A16)
-- [ ] triage-процедура адаптера (`HOST_TRIAGE_SKILL`; при `none` — встроенная)
-      загружается; triage объявляет `scope=<x>, loading=<skills>` [V]
-- [ ] контекст собирается одним вызовом `context-pack.py`; объявлена строка
-      `context: scope=<x>, sources=[...], graph=on|off`
-- [ ] review-процедура (`HOST_REVIEW_SKILL`; при `none` — встроенная) и
-      `review-risk.py` маршрутизируют изменения перед review [V]
-- [ ] trivial-задача не создаёт лишних спецификаций
-- [ ] standard-задача: design → Goldfish-ревью spec → approval spec → plan → approval plan →
+- [ ] `archcore list_documents` responds in the host-agent session [V]; the server is activated
+      host-specifically: for `claude` — project-scope `archcore` is approved (or
+      `enableAllProjectMcpServers`), for `opencode` — the background service is stopped, for
+      `gemini`/`codex` — the session is restarted (see ONBOARDING, step 6; A16)
+- [ ] the adapter's triage procedure (`HOST_TRIAGE_SKILL`; if `none` — the built-in one)
+      is loaded; triage declares `scope=<x>, loading=<skills>` [V]
+- [ ] the context is assembled with a single `context-pack.py` call; the line
+      `context: scope=<x>, sources=[...], graph=on|off` is declared
+- [ ] the review procedure (`HOST_REVIEW_SKILL`; if `none` — the built-in one) and
+      `review-risk.py` route changes before review [V]
+- [ ] a trivial task does not create extra specifications
+- [ ] standard task: design → Goldfish review of spec → approval spec → plan → approval plan →
       tdd → convergence → review → ship [V]
-- [ ] design/plan пишут в `.archcore/`, НЕ в `docs/staging/` [V]
-- [ ] перед утверждением spec запускается Goldfish-ревью (skill `egm-review`),
-      findings формат `[BLOCK|FIX|NIT]`; при отсутствии subagent-инструмента работа
-      останавливается, а не подменяется рассуждением в общем контексте [V]
-- [ ] отчёт ревью записан в `.archcore/` через MCP (`research`, `process/reviews`),
-      субагенты писали только через Elephant [V]
-- [ ] конфликт кода и spec не разрешается молча (возврат на design)
-- [ ] пакет спецификации ведётся как единица: `SPEC`+`TRACE`, статус `lifecycle:` в секции
-      `# Meta` тела (MCP сохраняет из шапки только `title`/`status`) [V]
-- [ ] перед review пройдена стадия **convergence** (сведение кода и спеки; расхождения
-      `code-wrong`/`spec-wrong` закрыты) [V]
-- [ ] evidence bundle на гейт существует (тесты/линт/CI-run), доказательства проверяемы [V]
-- [ ] security/privacy/licensing gate пройден (секреты/PII/лицензии); секрет в диффе — `BLOCK` [V]
-- [ ] `commit`/`push`/`merge`/PR/deploy требуют явного разрешения
-- [ ] после выката observation loop замкнут: сигналы спеки проверены, дрейф оформлен пакетом [V]
-- [ ] прямой file-write в `.archcore/` не выполняется агентом (rule; hooks — Фаза 3)
-- [ ] ship/archive НЕ удаляет документы `.archcore/`
-- [ ] проведён один сквозной сценарий (trivial или small)
+- [ ] design/plan write to `.archcore/`, NOT to `docs/staging/` [V]
+- [ ] before spec approval, a Goldfish review (skill `egm-review`) is launched,
+      findings in the format `[BLOCK|FIX|NIT]`; if the subagent tool is absent, the work
+      stops rather than being substituted by reasoning in the shared context [V]
+- [ ] the review report is written to `.archcore/` via MCP (`research`, `process/reviews`),
+      and subagents wrote only via Elephant [V]
+- [ ] a conflict between code and spec is not resolved silently (return to design)
+- [ ] the specification package is maintained as a unit: `SPEC`+`TRACE`, the `lifecycle:` status in the section
+      `# Meta` of the body (MCP preserves only `title`/`status` from the header) [V]
+- [ ] before review, the **convergence** stage has been passed (reconciling code and spec; `code-wrong`/`spec-wrong`
+      discrepancies closed) [V]
+- [ ] an evidence bundle for the gate exists (tests/lint/CI run), and the evidence is verifiable [V]
+- [ ] the security/privacy/licensing gate has been passed (secrets/PII/licenses); a secret in the diff — `BLOCK` [V]
+- [ ] `commit`/`push`/`merge`/PR/deploy require explicit permission
+- [ ] after rollout the observation loop is closed: the spec signals are checked, and drift is formalized as a package [V]
+- [ ] direct file-write to `.archcore/` is not performed by the agent (rule; hooks — Phase 3)
+- [ ] ship/archive does NOT delete `.archcore/` documents
+- [ ] one end-to-end scenario has been run (trivial or small)
 
-## Фаза 2 (для полноты)
+## Phase 2 (for completeness)
 
-- [ ] Graphify project-установка использует `HOST_GRAPHIFY_PLATFORM` выбранного хоста;
-      `graphify query/path/explain` работают
-- [ ] `graphify-out/graph.json` собран; судьба файла в git решена
-- [ ] `archify doctor` без ошибок
-- [ ] после подключения реальных CI-проверок шаг `configuration-required` удалён,
-      runner соответствует стеку; CI green на тестовом PR
-- [ ] branch protection проверена на GitHub, required check совпадает с фактическим job
+- [ ] the Graphify project install uses `HOST_GRAPHIFY_PLATFORM` of the selected host;
+      `graphify query/path/explain` work
+- [ ] `graphify-out/graph.json` is built; the file's fate in git is decided
+- [ ] `archify doctor` reports no errors
+- [ ] after real CI checks are connected, the `configuration-required` step is removed,
+      the runner matches the stack; CI is green on a test PR
+- [ ] branch protection is checked on GitHub, the required check matches the actual job

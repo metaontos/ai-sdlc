@@ -1,71 +1,76 @@
-# Самопроверка — Модуль 03
+**English** | [Русский](quiz.ru.md)
 
-Ответьте, затем сверьтесь с разделом «Ответы».
+# Self Test - Module 03
 
-## Вопросы
+Answer, then check the Answers section.
 
-1. Перечислите состав канонического пакета спецификации и укажите тип каждого артефакта
-   в Archcore.
+## Questions
 
-2. Какие поля frontmatter обязательны в шапке `SPEC.md` по шаблону `SPEC.tmpl.md`?
+1. List the composition of the canonical specification package and indicate the type of each
+   artifact in Archcore.
 
-3. Что делает клаузу нормативной? Приведите пример клаузы с модальным глаголом.
+2. Which frontmatter fields are required in the `SPEC.md` header according to the `SPEC.tmpl.md`
+   template?
 
-4. Перечислите шкалу статусов пакета. Что значит статус `rejected` и откуда в него попадают?
+3. What makes a clause normative? Give an example of a clause with a modal verb.
 
-5. Чем `status` отличается от `lifecycle` и зачем нужны оба поля?
+4. List the package status scale. What does the status `rejected` mean and where do they get into
+   it?
 
-6. Назовите типы связей `TRACE` и укажите направление хотя бы для `implements` и `verifies`.
+5. How does `status` differ from `lifecycle` and why are both fields needed?
 
-7. Что такое orphan-требование, orphan-реализация и orphan-документ?
+6. Name the types of connections `TRACE` and indicate the direction for at least `implements` and
+   `verifies`.
 
-8. Что такое blast radius и для чего его считают перед изменением требования?
+7. What are an orphan requirement, an orphan implementation, and an orphan document?
 
-9. Как запустить read-only аудит трассируемости и какие корни документации используются
-   по умолчанию? Блокирует ли отчёт merge?
+8. What is blast radius and why is it considered before changing the requirement?
 
-10. Требование `R-002` присутствует в спеке, но покрытия нет. Какие два законных выхода
-    из этой ситуации?
+9. How to run a read-only traceability audit and what documentation roots are used by default? Does
+   the report block merge?
 
-## Ответы
+10. The requirement `R-002` is present in the spec, but there is no coverage. What are the two
+    legal ways out of this situation?
 
-1. Пакет: `SPEC.md` (`spec`), `PLAN.md` (`plan`), `DESIGN.md` / ADR (`adr`),
-   `RESEARCH.md` (`research`), `EVIDENCE.md` (`evidence`), `TRACE` (`relations`).
-   Пакет — единица управления: один владелец, один жизненный цикл, один набор доказательств.
+## Answers
 
-2. Шапка (frontmatter) содержит только `title` и `status` (Archcore MCP сохраняет именно
-   их); `id`, `lifecycle`, `owner`, `created`, `locus` ведутся в секции `# Meta` тела.
+1. Package: `SPEC.md` (`spec`), `PLAN.md` (`plan`), `DESIGN.md`/ADR (`adr`), `RESEARCH.md`
+   (`research`), `EVIDENCE.md` (`evidence`), `TRACE` (`relations`). A package is a unit of
+   management: one owner, one life cycle, one set of evidence.
 
-3. Клауза нормативна, если содержит модальный глагол **MUST/SHOULD/MAY**, проверяема и имеет
-   ID. Пример: `## R-001` → «Система MUST приводить email к нижнему регистру и обрезать
-   пробелы».
+2. The header (frontmatter) contains only `title` and `status` (Archcore MCP stores these); `id`,
+   `lifecycle`, `owner`, `created`, `locus` are maintained in the `# Meta` section of the body.
 
-4. Шкала: `draft → review → approved → implemented → verified → superseded`.
-   `rejected` — отклонение, в него можно попасть **из любого состояния** (в том числе из
+3. A clause is normative if it contains a modal verb **MUST/SHOULD/MAY**, is verifiable and has an
+   ID. Example: `## R-001` → “The system MUST convert email to lower case and trim spaces.”
+
+4. Scale: `draft → review → approved → implemented → verified → superseded`. `rejected` is a
+   deviation, you can get into it **from any state** (including from
    `approved`/`implemented`/`verified`).
 
-5. `status` — грубая шкала инструмента Archcore: `draft`/`accepted`/`rejected` (до `approved` —
-   `draft`, начиная с `approved` — `accepted`, отклонение — `rejected`). `lifecycle` — точный шаг
-   (`review`/`implemented`/`verified`/`superseded`) в секции `# Meta` тела документа. Оба нужны, чтобы
-   точная шкала не зависела от возможностей конкретного хоста.
+5. `status` - rough scale of the Archcore instrument: `draft`/`accepted`/`rejected` (up to
+   `approved` - `draft`, starting from `approved` - `accepted`, deviation - `rejected`).
+   `lifecycle` — exact step (`review`/`implemented`/`verified`/`superseded`) in the `# Meta`
+   section of the document body. Both are needed so that the exact scale does not depend on the
+   capabilities of a particular host.
 
-6. Типы: `satisfies`, `refines`, `implements`, `verifies`, `derives-from`, `depends-on`,
-   `mitigates`, `supersedes`. `implements` — код → требование; `verifies` — тест →
-   требование. Направление всегда фиксировано, пишем `A <тип> B` (от источника к цели).
+6. Types: `satisfies`, `refines`, `implements`, `verifies`, `derives-from`, `depends-on`,
+   `mitigates`, `supersedes`. `implements` - code → requirement; `verifies` - test → requirement.
+   The direction is always fixed, we write `A <type> B` (from source to target).
 
-7. Orphan-требование — требование без `implements` и/или без `verifies`; orphan-реализация —
-   существенная ветка кода без `implements` (код вне спеки); orphan-документ — документ без
-   входящих/исходящих связей.
+7. Orphan requirement - a requirement without `implements` and/or without `verifies`; orphan
+   implementation - a significant code branch without `implements` (code outside the spec); orphan
+   document - a document without incoming/outgoing connections.
 
-8. Blast radius (impact analysis) — обход графа от узла по рёбрам `implements`, `verifies`,
-   `refines`, `derives-from` и сбор затронутых артефактов. Считают, чтобы все затронутые
-   артефакты попали в scope изменения.
+8. Blast radius (impact analysis) - traversing the graph from a node along edges `implements`,
+   `verifies`, `refines`, `derives-from` and collecting affected artifacts. Consider all affected
+   artifacts to be within the scope of the change.
 
-9. `python3 template/tools/sdd_audit.py --repo <path> --trace` (и `--metrics`, `--json`,
-   `--docs-root`). Корни по умолчанию: `.archcore`, `docs/spec`, `docs`
-   (берутся существующие). Отчёт **рекомендательный** — сам merge не блокирует, но каждый
-   orphan закрывается или объясняется в evidence bundle.
+9. `python3 template/tools/sdd_audit.py --repo <path> --trace` (and `--metrics`, `--json`,
+   `--docs-root`). Default roots: `.archcore`, `docs/spec`, `docs` (existing ones are taken). The
+   report is **recommendatory** - merge itself does not block, but each orphan is closed or
+   explained in the evidence bundle.
 
-10. Либо **закрыть** orphan: добавить связи `implements` и `verifies` для `R-002`; либо
-    **явно отложить** требование с причиной и зафиксировать это в evidence bundle.
-    Молча оставлять orphan нельзя.
+10. Or **close** orphan: add links `implements` and `verifies` for `R-002`; or **explicitly defer**
+    the request with a reason and record it in the evidence bundle. You cannot leave orphan in
+    silence.

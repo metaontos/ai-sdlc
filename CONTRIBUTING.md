@@ -1,93 +1,104 @@
-# Как участвовать в ai-sdlc
+**English** | [Русский](CONTRIBUTING.ru.md)
 
-Спасибо за интерес к проекту. `ai-sdlc` — переносимый kit внедрения AI-SDLC: шаблоны
-процесса, правила хостов, пакет спецификации, гейты и read-only инструменты. Мы рады
-issue, обсуждениям и pull request.
+# How to contribute to ai-sdlc
 
-Участвуя в проекте, вы соглашаетесь с [Кодексом поведения](CODE_OF_CONDUCT.md).
+Thank you for your interest in the project. `ai-sdlc` is a portable AI-SDLC adoption kit:
+process templates, host rules, a specification package, gates, and read-only tools. We
+welcome issues, discussions, and pull requests.
 
-## С чего начать
+By participating in the project, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-1. Прочитайте [README.md](README.md) — что это за kit и из чего он состоит.
-2. Пройдите модуль курса
-   [docs/course/05-contribute](docs/course/05-contribute/README.md) — как безопасно менять kit.
-3. Загляните в [METHODOLOGY.md](METHODOLOGY.md) §9, §13 и [DECISIONS.md](DECISIONS.md) —
-   границы ядра и принятые решения (`D-kN`).
+## Getting started
 
-## Окружение
+1. Read [README.md](README.md) — what this kit is and what it consists of.
+2. Complete the course module
+   [docs/course/05-contribute](docs/course/05-contribute/README.md) — how to change the kit safely.
+3. Take a look at [METHODOLOGY.md](METHODOLOGY.md) §9, §13 and [DECISIONS.md](DECISIONS.md) —
+   the boundaries of the core and the accepted decisions (`D-kN`).
 
-- `python3` (stdlib; сторонних зависимостей нет);
-- `bash`, `git`, POSIX-утилиты (`grep`, `mktemp`);
-- опционально `shellcheck` (для `make lint`);
-- опционально `archcore` CLI в `PATH` (для `make verify`).
+## Environment
 
-## Локальная проверка перед PR
+- `python3` (stdlib; no third-party dependencies);
+- `bash`, `git`, POSIX utilities (`grep`, `mktemp`);
+- optionally `shellcheck` (for `make lint`);
+- optionally the `archcore` CLI in `PATH` (for `make verify`).
 
-Из корня репозитория:
+## Local check before a PR
+
+From the repository root:
 
 ```bash
-make test     # регрессионные тесты (stdlib, временные репозитории) — обязательны
-make lint      # shellcheck bootstrap.sh (если установлен)
-make verify    # идемпотентность установщика (требует archcore CLI в PATH)
+make test     # regression tests (stdlib, temporary repositories) — mandatory
+make lint      # shellcheck bootstrap.sh (if installed)
+make verify    # installer idempotency (requires the archcore CLI in PATH)
 ```
 
-`make test` должен быть зелёным. Если меняли `bootstrap.sh` — прогоните `make lint`
-и, при наличии `archcore`, `make verify`.
+`make test` must be green. If you changed `bootstrap.sh`, run `make lint`
+and, if `archcore` is available, `make verify`.
 
-## Как предложить изменение
+## How to propose a change
 
-1. Форкните репозиторий и создайте ветку от `main`:
-   `git switch -c fix/kit-short-topic` или `feat/kit-short-topic`.
-2. Внесите правку по правилам ниже.
-3. Прогоните проверки и убедитесь, что `git status` не содержит лишних файлов.
-4. Откройте pull request по шаблону; опишите **зачем** изменение, а не только **что**.
-5. Дождитесь зелёного CI и ревью мейнтейнера.
+1. Fork the repository and create a branch from `main`:
+   `git switch -c fix/kit-short-topic` or `feat/kit-short-topic`.
+2. Make your edit according to the rules below.
+3. Run the checks and make sure `git status` contains no extra files.
+4. Open a pull request using the template; describe **why** the change is needed, not just **what**.
+5. Wait for green CI and a maintainer review.
 
-Прямой push в `main` запрещён — изменения идут только через PR.
+Direct push to `main` is forbidden — changes go only through PRs.
 
-## Правила изменения ядра
+## Rules for changing the core
 
-- **`template/` — единственный владелец шаблонов процесса.** Правьте `template/`, а
-  не целевой репозиторий: следующий прогон `bootstrap.sh` затрёт правку в целевом репо.
-- **Host-нейтральные токены.** В правилах и managed-блоке используйте `{{NEUTRAL_ROOT}}`,
+- **`template/` is the sole owner of the process templates.** Edit `template/`, not the
+  target repository: the next run of `bootstrap.sh` will overwrite the edit in the target repo.
+- **Host-neutral tokens.** In rules and the managed block, use `{{NEUTRAL_ROOT}}`,
   `{{RULES_DIR}}`, `{{SKILLS_DIR}}`, `{{MAIN_RULE}}`, `{{AGENTS_FILE}}`, `{{DOC_ROOT}}`, `{{PROJECT_NAME}}`, `{{REPO_PATH}}`,
-  `{{ARCHCORE_BIN}}`, `{{BASELINE_TARGET}}`, `{{HOST}}`, `{{HOST_STATUS}}`. Host-специфичных
-  путей в ядре быть не должно — раскладку задаёт адаптер `template/hosts/<NAME>/`.
-- **Код — на русском** (комментарии, сообщения), **идентификаторы и пути — на английском**.
-- **Стиль** — как в существующем коде: POSIX-совместимость, stdlib, read-only инструменты,
-  никаких forward-compat заглушек «на будущее».
-- **Документация.** Решение ядра → [DECISIONS.md](DECISIONS.md) (`D-kN`); изменение
-  состава/поведения → [CHANGELOG.md](CHANGELOG.md) (Keep a Changelog / SemVer).
-  Добавили/переименовали артефакт — синхронизируйте «Состав» в [README.md](README.md) и,
-  при изменении обязательного комплекта, `required_groups` в `bootstrap.sh`.
-- **Идемпотентность — инвариант ядра.** Повторный прогон `bootstrap.sh` без изменений
-  источника не меняет дерево целевого репозитория. Не ломайте её (единый формат JSON при
-  `merge-json`, детерминированные записи, сохранение переводов строк).
+  `{{ARCHCORE_BIN}}`, `{{BASELINE_TARGET}}`, `{{HOST}}`, `{{HOST_STATUS}}`. There must be no
+  host-specific paths in the core — the layout is defined by the adapter `template/hosts/<NAME>/`.
+- **Code is in Russian** (comments, messages), **identifiers and paths are in English**.
+- **Style** — same as in the existing code: POSIX compatibility, stdlib, read-only tools,
+  no forward-compat stubs "for the future".
+- **Documentation.** A core decision → [DECISIONS.md](DECISIONS.md) (`D-kN`); a change to
+  the composition/behavior → [CHANGELOG.md](CHANGELOG.md) (Keep a Changelog / SemVer).
+  If you added/renamed an artifact, sync the "Contents" section in [README.md](README.md) and,
+  when the mandatory set changes, `required_groups` in `bootstrap.sh`.
+- **Idempotency is a core invariant.** A repeated run of `bootstrap.sh` without source
+  changes does not change the tree of the target repository. Do not break it (a single JSON
+  format for `merge-json`, deterministic writes, preservation of line endings).
 
-## Что мы не принимаем
+## Documentation languages
 
-- Правки целевых репозиториев вместо `template/`.
-- Новые сетевые/серверные зависимости (нарушение zero-dependency и host-agnostic).
-- Встраивание внешних слоёв (память, дизайн-скиллы) в `bootstrap.sh` — они описываются как
-  внешние опциональные слои (см. `D-k44`, `D-k45`).
-- Секреты, реальные пути машин и персональные данные в файлах и тестах.
+For bilingual documentation, `NAME.md` is the English default and `NAME.ru.md` is
+its Russian counterpart. Update both in the same PR. Keep the language switcher
+at the top of each page and link to the same language when a counterpart exists.
+Do not translate executable commands, flags, template tokens, or requirement IDs.
+The documentation convention does not change the language of installer output or
+of the files shipped from `template/`.
 
-## Стиль коммитов и PR
+## What we do not accept
 
-- Формат (Conventional Commits): `type(kit): краткое описание`.
-  Типы: `feat`, `fix`, `docs`, `chore`, `test`, `refactor`.
-  Пример: `fix(kit): закрыть дрейф manifest при втором хосте`.
-- Один PR — одна логическая правка. Не смешивайте рефакторинг и поведение.
+- Edits to target repositories instead of `template/`.
+- New network/server dependencies (a violation of zero-dependency and host-agnostic).
+- Embedding external layers (memory, design skills) into `bootstrap.sh` — they are described
+  as external optional layers (see `D-k44`, `D-k45`).
+- Secrets, real machine paths, and personal data in files and tests.
 
-## Шаблоны
+## Commit and PR style
 
-- [Issue](https://github.com/metaontos/ai-sdlc/issues/new/choose) — шаблоны bug report и
-  feature request.
-- [Форма PR](.github/PULL_REQUEST_TEMPLATE.md) — чек-лист готовности.
-- Вопросы и идеи — в
-  [Discussions](https://github.com/metaontos/ai-sdlc/discussions) или issue.
+- Format (Conventional Commits): `type(kit): short description`.
+  Types: `feat`, `fix`, `docs`, `chore`, `test`, `refactor`.
+  Example: `fix(kit): закрыть дрейф manifest при втором хосте`.
+- One PR — one logical edit. Do not mix refactoring and behavior.
 
-## Лицензия вклада
+## Templates
 
-Отправляя PR, вы соглашаетесь, что ваш вклад распространяется по лицензии проекта —
-[MIT](LICENSE).
+- [Issue](https://github.com/metaontos/ai-sdlc/issues/new/choose) — bug report and
+  feature request templates.
+- [PR form](.github/PULL_REQUEST_TEMPLATE.md) — readiness checklist.
+- Questions and ideas — in
+  [Discussions](https://github.com/metaontos/ai-sdlc/discussions) or an issue.
+
+## Contribution license
+
+By submitting a PR, you agree that your contribution is distributed under the project
+license — [MIT](LICENSE).

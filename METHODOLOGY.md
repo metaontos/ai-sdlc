@@ -1,239 +1,241 @@
-# Методичка AI-SDLC (переносимая)
+**English** | [Русский](METHODOLOGY.ru.md)
 
-Процесс разработки с участием агента: **правила хост-агента + Archcore MCP + процесс
-SDD**, опционально Graphify (карта кода) и Archify (визуализация). Документ не привязан
-к конкретному проекту, языку или стеку — это ядро kit `ai-sdlc`.
+# AI-SDLC Methodology (portable)
 
-Это **краткая операционная** методичка. Полная методология (теория SDD, обоснования,
-карта «концепт → артефакт kit») — в
+Agent-assisted development process: **host agent rules + Archcore MCP + SDD
+process**, optionally Graphify (code map) and Archify (visualization). This document is not tied
+to a specific project, language, or stack — it is the core of the `ai-sdlc` kit.
+
+This is the **concise operational** methodology. The full methodology (SDD theory, rationales,
+the "concept → kit artifact" map) is in
 [docs/methodology/sdd-methodology.md](docs/methodology/sdd-methodology.md).
 
-Термины: *контур* — набор правил и конфигов, применяемый к репозиторию; *kit* — этот
-репозиторий (`ai-sdlc`) с шаблонами и `bootstrap.sh`.
+Terms: *harness* — a set of rules and configs applied to a repository; *kit* — this
+repository (`ai-sdlc`) with templates and `bootstrap.sh`.
 
-## 1. Слои процесса
+## 1. Process layers
 
-| Слой | Что это | Где живёт |
+| Layer | What it is | Where it lives |
 |---|---|---|
-| **Хост агента** (адаптер) | раскладка контура под конкретный агент | `template/hosts/<NAME>/` → `--host` |
-| Правила хост-агента | всегда-активные и условные правила поведения агента | `<repo>/<HOST_RULES_DIR>/` |
-| MCP | сервер `archcore` для работы с каноническими документами | `<repo>/<HOST_MCP_PATH>` |
-| Archcore | спеки / ADR / правила / планы как структура | `<repo>/.archcore/` |
-| Workflow хоста | цикл `triage → design → plan → tdd/debug → review → ship` | средства хост-агента |
-| CI / gates | проверки на PR и branch protection | `<repo>/.github/` |
-| Graphify / Archify | структурная карта кода и визуализация (Фаза 2) | `graphify-out/` |
+| **Host agent** (adapter) | harness layout for a specific agent | `template/hosts/<NAME>/` → `--host` |
+| Host agent rules | always-on and conditional agent behavior rules | `<repo>/<HOST_RULES_DIR>/` |
+| MCP | `archcore` server for working with canonical documents | `<repo>/<HOST_MCP_PATH>` |
+| Archcore | specs / ADR / rules / plans as structure | `<repo>/.archcore/` |
+| Host workflow | cycle `triage → design → plan → tdd/debug → review → ship` | host agent facilities |
+| CI / gates | checks on PR and branch protection | `<repo>/.github/` |
+| Graphify / Archify | structural code map and visualization (Phase 2) | `graphify-out/` |
 
-Ключевая идея: **изменения планируются как документы** (Archcore), а не «на словах»,
-и подчиняются единому циклу SDD с явными gate-точками.
+Key idea: **changes are planned as documents** (Archcore), not "in words",
+and obey a single SDD cycle with explicit gate points.
 
-Ядро процесса **агент-агностично** (§13): то, что описано в §2–§10 и §14–§18, не зависит
-от хоста. Хост — адаптер, который задаёт, *куда* кладутся правила/skill и *как*
-объявляется MCP. Эталон — TRAE; `codex`/`opencode`/`pi`/`claude`/`gemini`/`generic` — статус `verify`.
+The process core is **agent-agnostic** (§13): what is described in §2–§10 and §14–§18 does not depend
+on the host. The host is an adapter that defines *where* rules/skills are placed and *how*
+MCP is declared. The reference is TRAE; `codex`/`opencode`/`pi`/`claude`/`gemini`/`generic` have status `verify`.
 
-## 2. Иерархия источников истины
+## 2. Hierarchy of sources of truth
 
-1. `.archcore/` — канонические спецификации, ADR, правила и планы для **новых** изменений.
-   Чтение и запись — только через MCP-инструменты Archcore.
-   Ограниченные raw read-only исключения: заданная спека Goldfish-персоны и
-   файловый `sdd_audit.py` в выбранных корнях. Запись вне MCP не разрешается.
-2. Каноническая документация проекта (`DOC_ROOT`; кандидаты авто-детекта задаёт адаптер
-   хоста, напр. `docs/spec`, `docs`) — существующая документация. Правь как есть;
-   **не дублируй** требования из `.archcore/`.
-3. `<AGENTS_FILE>` (корневой и локальные, напр. `AGENTS.md`) — инженерные правила репозитория.
-4. `README.md` — команды запуска и проверки.
-5. Существующие тесты и публичные контракты.
-6. `graphify-out/graph.json` — структурная карта кода (если собрана).
+1. `.archcore/` — canonical specifications, ADRs, rules, and plans for **new** changes.
+   Reading and writing — only via Archcore MCP tools.
+   Limited raw read-only exceptions: the given Goldfish persona spec and
+   the file-based `sdd_audit.py` in selected roots. Writing outside MCP is not allowed.
+2. Project canonical documentation (`DOC_ROOT`; auto-detect candidates are set by the host
+   adapter, e.g. `docs/spec`, `docs`) — existing documentation. Edit as is;
+   **do not duplicate** requirements from `.archcore/`.
+3. `<AGENTS_FILE>` (root and local, e.g. `AGENTS.md`) — repository engineering rules.
+4. `README.md` — run and check commands.
+5. Existing tests and public contracts.
+6. `graphify-out/graph.json` — structural code map (if built).
 
-Если документы противоречат коду — противоречие **не разрешается молча**: опиши его
-и запроси решение пользователя.
+If documents contradict the code — the contradiction is **not silently resolved**: describe it
+and request the user's decision.
 
-## 3. Обязательный workflow
+## 3. Mandatory workflow
 
-Перед задачей, меняющей код, агент загружает triage-skill хост-агента (имя задаёт адаптер
-хоста) и объявляет строку:
+Before a task that changes code, the agent loads the host agent triage skill (the name is set by the
+host adapter) and declares a line:
 
 ```text
 triage: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>
 ```
 
-(добавь `topology=multi-module`, если изменение затрагивает несколько модулей/репозиториев).
+(add `topology=multi-module` if the change affects several modules/repositories).
 
-Классификация (triage):
+Classification (triage):
 
-| scope | Сигнал | Что подключается |
+| scope | Signal | What is plugged in |
 |---|---|---|
-| `vague` | пространство задачи не определено | `design` |
-| `trivial` | опечатка, переименование, только docs, ≤1 строки, чистый вопрос | — |
-| `small` | одна функция, один файл, ≤50 LOC, или только тесты | `tdd` |
-| `standard` | фича или изменение исходного кода | `design`, `plan`, `tdd`, `review` |
-| `complex` | новая система, ≥5 задач, параллельные правки | `design`, `plan`, `worktree`, `subagents`, `review`, `ship` |
-| `debug` | сломано, регрессия, падающий тест | `debug` |
-| `onboard` | существующий проект без тех-спеки | `onboard` |
+| `vague` | the task space is undefined | `design` |
+| `trivial` | typo, rename, docs only, ≤1 line, pure question | — |
+| `small` | one function, one file, ≤50 LOC, or tests only | `tdd` |
+| `standard` | a feature or a change to source code | `design`, `plan`, `tdd`, `review` |
+| `complex` | new system, ≥5 tasks, parallel edits | `design`, `plan`, `worktree`, `subagents`, `review`, `ship` |
+| `debug` | broken, regression, failing test | `debug` |
+| `onboard` | existing project without a tech spec | `onboard` |
 
-Если подходят несколько — выбирай меньший. `feature change` = изменение публичного
-контракта; `source code` = код/схема/конфиг, меняющие поведение; docs, тесты, примеры,
-CI и тулинг в это не входят.
+If several fit — choose the smaller. `feature change` = a change to the public
+contract; `source code` = code/schema/config that change behavior; docs, tests, examples,
+CI, and tooling do not count.
 
-Дальше:
+Then:
 
-- `standard`/`complex`: design → **Goldfish-ревью спеки** → **утверждение спецификации** →
-  plan → **утверждение плана** → tdd/debug → **convergence** → review → ship.
-  Код не меняется до утверждения плана.
-- Goldfish-ревью — обязательный design gate (skill `egm-review`): рой read-only
-  субагентов-персон с нулевым контекстом даёт findings `BLOCK`/`FIX`/`NIT`; `BLOCK`
-  закрываются до утверждения спеки. Порт уникального слоя Elephant-Goldfish Model (см. §10).
-- `trivial`/`small`: сразу к tdd.
+- `standard`/`complex`: design → **Goldfish spec review** → **spec approval** →
+  plan → **plan approval** → tdd/debug → **convergence** → review → ship.
+  Code does not change until the plan is approved.
+- Goldfish review — a mandatory design gate (skill `egm-review`): a swarm of read-only
+  zero-context subagent personas gives findings `BLOCK`/`FIX`/`NIT`; `BLOCK`s
+  are closed before spec approval. A port of the unique layer of the Elephant-Goldfish Model (see §10).
+- `trivial`/`small`: straight to tdd.
 
 ## 4. Approval gates
 
-Процесс имеет девять gate-точек, на которых агент **обязан** остановиться (полные сценарии —
-в `template/rules/sdlc-gates.md`):
+The process has nine gate points at which the agent **must** stop (full scenarios are
+in `template/rules/sdlc-gates.md`):
 
-| # | Gate | Когда | Условие прохода |
+| # | Gate | When | Pass condition |
 |---|---|---|---|
-| 1 | design gate | до утверждения спецификации (`standard`/`complex`) | Goldfish-ревью проведено, отчёт в `.archcore/`, `BLOCK` закрыты |
-| 2 | spec approval gate | утверждение спецификации | статус пакета `review → approved` |
-| 3 | plan gate | после построения плана | план утверждён пользователем |
-| 4 | convergence gate | перед review | код и спека сведены (§15); расхождения закрыты |
-| 5 | review gate | после реализации | review пройден, findings закрыты |
-| 6 | security/privacy/licensing gate | перед merge | секреты/PII/лицензии проверены (§17) |
-| 7 | approval gate | перед любым `commit`/`push`/`merge`/PR/deploy | явное разрешение пользователя |
-| 8 | CI gate | на PR | обязательные проверки зелёные |
-| 9 | observation gate | после выката | сигналы спеки проверены, дрейф оформлен (§18) |
+| 1 | design gate | before spec approval (`standard`/`complex`) | Goldfish review conducted, report in `.archcore/`, `BLOCK`s closed |
+| 2 | spec approval gate | spec approval | package status `review → approved` |
+| 3 | plan gate | after the plan is built | plan approved by the user |
+| 4 | convergence gate | before review | code and spec reconciled (§15); discrepancies closed |
+| 5 | review gate | after implementation | review passed, findings closed |
+| 6 | security/privacy/licensing gate | before merge | secrets/PII/licenses checked (§17) |
+| 7 | approval gate | before any `commit`/`push`/`merge`/PR/deploy | explicit user permission |
+| 8 | CI gate | on PR | mandatory checks green |
+| 9 | observation gate | after rollout | spec signals checked, drift filed (§18) |
 
-Формат отчёта review: `BLOCK` (нельзя мержить) / `FIX` (исправить до мержа) / `NIT` (мелочь).
-На design/implement/review/security/release обязателен **evidence bundle** (§14).
+Review report format: `BLOCK` (must not merge) / `FIX` (fix before merge) / `NIT` (minor).
+At design/implement/review/security/release an **evidence bundle** is mandatory (§14).
 
-## 5. Routing документов
+## 5. Document routing
 
-- `design`/`plan` создают спецификацию и план через **Archcore MCP** (`create_document`)
-  в `.archcore/`. Прямой file-write в `.archcore/*.md` запрещён.
-- `archive`/`ship` **не удаляют** документы `.archcore/`; актуализируют их через
-  `update_document` (статус `accepted` — после подтверждения пользователя).
-- Новая запись создаётся как `draft`; `accepted` — только после подтверждения.
+- `design`/`plan` create the specification and plan via **Archcore MCP** (`create_document`)
+  in `.archcore/`. Direct file-write to `.archcore/*.md` is forbidden.
+- `archive`/`ship` **do not delete** `.archcore/` documents; they bring them up to date via
+  `update_document` (status `accepted` — after user confirmation).
+- A new entry is created as `draft`; `accepted` — only after confirmation.
 
-## 6. Разрешения и секреты
+## 6. Permissions and secrets
 
-- Никогда не выполнять `commit`, `push`, `merge`, PR или deploy без явного разрешения.
-- Изменения `.archcore/` — только через MCP.
-- Write-инструменты (production, БД, deploy) — только с явного разрешения.
-- Никогда не читать `.env` и файлы с секретами; не передавать секреты в промпты.
-- MCP-конфигурация и код не содержат секретов — только environment variables.
+- Never perform `commit`, `push`, `merge`, PR, or deploy without explicit permission.
+- Changes to `.archcore/` — only via MCP.
+- Write tools (production, DB, deploy) — only with explicit permission.
+- Never read `.env` and files with secrets; do not pass secrets into prompts.
+- MCP configuration and code contain no secrets — only environment variables.
 
-## 7. Фазы внедрения
+## 7. Adoption phases
 
-- **Фаза 0 — kit.** Подготовка переносимого ядра (этот репозиторий).
-- **Фаза 1 — rules + MCP + Archcore.** `bootstrap.sh` применяет контур к репозиторию
-  (опц. `--profile NAME`, см. §11), затем `archcore init` создаёт `.archcore/`.
-  Проверка — по `CHECKLIST.md`.
-- **Фаза 2 — карта кода и визуализация.** Graphify и Archify, CI и branch protection.
-- **Фаза 3 — автоматизация.** хуки хоста (`HOST_HOOKS`), multi-module topology, semantic pass.
+- **Phase 0 — kit.** Preparing the portable core (this repository).
+- **Phase 1 — rules + MCP + Archcore.** `bootstrap.sh` applies the harness to a repository
+  (opt. `--profile NAME`, see §11), then `archcore init` creates `.archcore/`.
+  Verification — per `CHECKLIST.md`.
+- **Phase 2 — code map and visualization.** Graphify and Archify, CI and branch protection.
+- **Phase 3 — automation.** host hooks (`HOST_HOOKS`), multi-module topology, semantic pass.
 
-## 8. Опционально: Graphify и Archify (Фаза 2)
+## 8. Optional: Graphify and Archify (Phase 2)
 
-- **Graphify** — структурная карта кода. Установка: `graphify install --platform <PLATFORM> --project`,
-  где `<PLATFORM>` — `HOST_GRAPHIFY_PLATFORM` выбранного адаптера (`trae` для TRAE);
-  запросы: `graphify query`, `graphify path`, `graphify explain`; артефакт `graphify-out/graph.json`.
-- **Archify** — визуализация архитектуры (Node.js CLI: `finalize`, `compare`).
-- Оба — **не обязательны** для Фазы 1. Если бинарник не установлен, контур работает без них;
-  ссылки на карту в правилах помечены как «если собран».
+- **Graphify** — structural code map. Installation: `graphify install --platform <PLATFORM> --project`,
+  where `<PLATFORM>` is `HOST_GRAPHIFY_PLATFORM` of the selected adapter (`trae` for TRAE);
+  queries: `graphify query`, `graphify path`, `graphify explain`; artifact `graphify-out/graph.json`.
+- **Archify** — architecture visualization (Node.js CLI: `finalize`, `compare`).
+- Both are **not mandatory** for Phase 1. If the binary is not installed, the harness works without them;
+  references to the map in the rules are marked as "if built".
 
-## 9. Что делать при изменении процесса
+## 9. What to do when the process changes
 
-1. Правь шаблоны в `template/`.
-2. Прогони `bootstrap.sh` по целевым репозиториям (идемпотентно).
-3. Обнови `DECISIONS.md`, если решение ядра менялось.
+1. Edit templates in `template/`.
+2. Run `bootstrap.sh` across target repositories (idempotent).
+3. Update `DECISIONS.md` if a core decision changed.
 
-## 10. Goldfish-ревью (design gate)
+## 10. Goldfish review (design gate)
 
-Порт уникального слоя Elephant-Goldfish Model (Google): **пре-код** дизайн-ревью
-спецификации роем изолированных read-only субагентов-персон.
+A port of the unique layer of the Elephant-Goldfish Model (Google): a **pre-code** design review
+of the specification by a swarm of isolated read-only subagent personas.
 
 - Skill: `<SKILLS_DIR>/egm-review/SKILL.md`.
-- Персоны: `{{NEUTRAL_ROOT}}/agents/egm-{zoom-out,comprehension,critic,readiness}.md`
-  (для TRAE — `.trae/skills/` и `.trae/ai-sdlc/agents/`).
-- Каждый субагент получает **только** путь к файлу спеки и свою персону — без истории
-  диалога, без кода, без других персон (нулевой контекст).
-- Субагенты читают только заданный raw-файл спеки `.archcore/**` **read-only**;
-  отчёт в `.archcore/` **пишет только** агент-Elephant через MCP. Второе ограниченное
-  исключение — файловый аудитор (§19), оно не расширяет контекст Goldfish-персоны.
-- Результат: findings `BLOCK` / `FIX` / `NIT`. `BLOCK` закрываются до plan gate.
-- Разграничение: `egm-review` — пре-код (спека); review-skill хост-агента — пост-код (перед merge).
+- Personas: `{{NEUTRAL_ROOT}}/agents/egm-{zoom-out,comprehension,critic,readiness}.md`
+  (for TRAE — `.trae/skills/` and `.trae/ai-sdlc/agents/`).
+- Each subagent receives **only** the path to the spec file and its own persona — no dialog
+  history, no code, no other personas (zero context).
+- Subagents read only the given raw spec file `.archcore/**` **read-only**;
+  the report in `.archcore/` is **written only** by the Elephant agent via MCP. The second limited
+  exception is the file auditor (§19); it does not extend the Goldfish persona context.
+- Result: findings `BLOCK` / `FIX` / `NIT`. `BLOCK`s are closed before the plan gate.
+- Distinction: `egm-review` — pre-code (spec); the host agent review skill — post-code (before merge).
 
-Полный EGM не портируется: `brainstorm`/`draft` пересекаются с фазами `design`/`plan`
-и Graphify, а `plugin install` не поддерживает TRAE.
+The full EGM is not ported: `brainstorm`/`draft` overlap with the `design`/`plan` phases
+and Graphify, and `plugin install` does not support TRAE.
 
-## 11. Профили (`--profile`)
+## 11. Profiles (`--profile`)
 
-Базовое ядро проект-агностично; специфика семейства проектов выражается **профилем** —
-флагом `bootstrap.sh --profile NAME`. Профиль накладывается поверх базовых правил:
+The base core is project-agnostic; the specifics of a project family are expressed by a **profile** —
+the `bootstrap.sh --profile NAME` flag. The profile is overlaid on top of the base rules:
 
-- `template/profiles/<NAME>/rules/*.md` — добавочный контекст: файлы с совпадающими
-  именами добавляются в конец базового правила, не заменяя общие инварианты;
-- `template/profiles/<NAME>/profile.conf` — дефолты `DOC_ROOT_DEFAULT`,
+- `template/profiles/<NAME>/rules/*.md` — additional context: files with matching
+  names are appended to the end of the base rule without replacing the common invariants;
+- `template/profiles/<NAME>/profile.conf` — defaults for `DOC_ROOT_DEFAULT`,
   `RUN_GRAPHIFY_INSTALL`.
 
-Неизвестный профиль — **fail-first**, до записи в целевой репозиторий. Пример:
-`algoinsight` (семейство bricks/prediction/engine) — locus `docs/spec/<slug>/README.md`,
-`topology=multi-module`, авто-`graphify install`.
-При `RUN_GRAPHIFY_INSTALL=1` адаптер обязан задать `HOST_GRAPHIFY_PLATFORM`.
+An unknown profile is **fail-first**, before any write to the target repository. Example:
+`algoinsight` (bricks/prediction/engine family) — locus `docs/spec/<slug>/README.md`,
+`topology=multi-module`, auto `graphify install`.
+When `RUN_GRAPHIFY_INSTALL=1`, the adapter must set `HOST_GRAPHIFY_PLATFORM`.
 
-### Режим `lite`
+### `lite` mode
 
-`--mode lite` — сокращённый состав того же контура, а не отдельная методология. Остаются
-спецификация в `.archcore/`, согласие владельца до кода, тесты и запрет публикации без
-разрешения. Нет Goldfish-ревью, evidence bundle, convergence и профилей. Размер задачи —
-`small`, `debug` или `standard`. Остальные разделы этого документа описывают `full`.
+`--mode lite` — a reduced composition of the same harness, not a separate methodology. It retains the
+specification in `.archcore/`, owner approval before code, tests, and the ban on publishing without
+permission. There is no Goldfish review, evidence bundle, convergence, or profiles. Task size —
+`small`, `debug`, or `standard`. The remaining sections of this document describe `full`.
 
-## 12. Опционально: Impeccable (UI-ревью перед мержем)
+## 12. Optional: Impeccable (UI review before merge)
 
-Дополнительный, **необязательный** слой ревью пользовательских UI-поверхностей (iOS/Android)
-перед мержем: чек-лист `audit → harden → adapt → clarify`. Не ядро процесса и не замена
-основному процессу/Archcore — источник истины по требованиям остаётся за Archcore.
+An additional, **optional** review layer for user-facing UI surfaces (iOS/Android)
+before merge: a checklist `audit → harden → adapt → clarify`. Not a core of the process and not a replacement
+for the main process/Archcore — the source of truth for requirements remains with Archcore.
 
-- Область — только UI (не backend, BLE, расчёты, менеджеры).
-- Условие ценности — реальный визуальный/runtime-gate (скриншоты, VoiceOver, Dynamic Type);
-  без UI-доказательств ценность близка к нулю.
-- Не вводит конкурирующие `PRODUCT.md`/`DESIGN.md`, hooks или глобальную установку.
+- Scope — UI only (not backend, BLE, calculations, managers).
+- Value condition — a real visual/runtime gate (screenshots, VoiceOver, Dynamic Type);
+  without UI evidence the value is close to zero.
+- Does not introduce competing `PRODUCT.md`/`DESIGN.md`, hooks, or a global installation.
 
-Итог пилота: полезное дополнение, преимущество над основным процессом/Archcore не подтверждено;
-раскатка — по отдельному решению на проект. Детали — D-k14.
+Pilot outcome: a useful addition; an advantage over the main process/Archcore was not confirmed;
+rollout — by a separate decision per project. Details — D-k14.
 
-## 13. Агент-агностичный слой (хосты)
+## 13. Agent-agnostic layer (hosts)
 
-Методология описывает *что* требуется от среды; конкретный агент реализует это своими
-средствами. Чтобы смена агента не переписывала процесс, контракт хоста вынесен в явный
-слой — `template/hosts/`.
+The methodology describes *what* is required of the environment; a specific agent implements it by its own
+means. So that changing the agent does not rewrite the process, the host contract is factored out into an explicit
+layer — `template/hosts/`.
 
-**Контракт хоста** — шесть возможностей (степень обязательности в скобках):
+**Host contract** — six capabilities (degree of obligation in parentheses):
 
-1. постоянные инструкции (обязательна);
-2. переиспользуемые процедуры (обязательна);
-3. инструменты/MCP (обязательна);
-4. изолированные субагенты (нужна для design gate);
-5. хуки/автоматизация (опциональна);
-6. внешний CI/CD (обязательна).
+1. persistent instructions (mandatory);
+2. reusable procedures (mandatory);
+3. tools/MCP (mandatory);
+4. isolated subagents (needed for the design gate);
+5. hooks/automation (optional);
+6. external CI/CD (mandatory).
 
-**Адаптер** — каталог `template/hosts/<NAME>/` c `host.conf` (`KEY=VALUE`): имя, статус
-(`reference`/`verify`), нейтральный корень, каталоги правил и skill, путь и режим MCP
-(`merge-json`/`merge-toml`/`write-file`/`none`), поддержка субагентов/хуков.
-`bootstrap.sh --host NAME` выбирает адаптер (`trae` по умолчанию); неизвестный хост —
-**fail-first**, до записи в целевой репозиторий.
+**Adapter** — a `template/hosts/<NAME>/` directory with `host.conf` (`KEY=VALUE`): name, status
+(`reference`/`verify`), neutral root, rules and skill directories, MCP path and mode
+(`merge-json`/`merge-toml`/`write-file`/`none`), subagent/hook support.
+`bootstrap.sh --host NAME` selects the adapter (`trae` by default); an unknown host is
+**fail-first**, before any write to the target repository.
 
-Правила вынесены в общий источник и не зависят от хоста: адаптер задаёт только *каталог*.
-Каноническое содержимое (`playbooks/`, `spec-package/`, `contracts/`, `context/`,
-`metrics/`, `tools/`, `agents/`, `hosts/`) кладётся в нейтральный корень хоста.
-Реестр — `template/hosts/hosts.conf`; таблица соответствия `trae`/`codex`/`opencode`/`pi`/
-`claude`/`gemini`/`generic` и порядок добавления нового хоста — в `template/hosts/README.md`.
+Rules are factored out into a common source and do not depend on the host: the adapter sets only the *directory*.
+Canonical content (`playbooks/`, `spec-package/`, `contracts/`, `context/`,
+`metrics/`, `tools/`, `agents/`, `hosts/`) is placed in the host neutral root.
+The registry is `template/hosts/hosts.conf`; the correspondence table for `trae`/`codex`/`opencode`/`pi`/
+`claude`/`gemini`/`generic` and the procedure for adding a new host — in `template/hosts/README.md`.
 
-## 14. Канонический пакет спецификации
+## 14. Canonical specification package
 
-Спецификация — не один файл, а **версионируемый пакет взаимосвязанных нормативных
-артефактов** с единым владельцем, жизненным циклом и набором доказательств на гейт.
-Состав: `SPEC.md`, `PLAN.md`, `DESIGN.md`/ADR, `RESEARCH.md`, `EVIDENCE.md`, `TRACE`
-(см. `template/spec-package/`).
+A specification is not a single file but a **versioned package of interrelated normative
+artifacts** with a single owner, lifecycle, and a set of evidence per gate.
+Composition: `SPEC.md`, `PLAN.md`, `DESIGN.md`/ADR, `RESEARCH.md`, `EVIDENCE.md`, `TRACE`
+(see `template/spec-package/`).
 
-**Шкала статусов** (жизненный цикл пакета и каждого документа):
+**Status scale** (lifecycle of the package and each document):
 
 ```text
 draft → review → approved → implemented → verified → superseded
@@ -241,87 +243,87 @@ draft → review → approved → implemented → verified → superseded
                      └────────────┴────────────┴──► rejected
 ```
 
-Правила перехода и обязательные доказательства — в `spec-package/README.md`. Инструмент
-Archcore оперирует грубой шкалой (`draft`/`accepted`/`rejected`); точный шаг (`review`/`implemented`/
-`verified`/`superseded`) фиксируется полем `lifecycle:` в секции `# Meta` тела документа
-и в `TRACE` — так шкала не зависит от возможностей конкретного хоста.
+Transition rules and mandatory evidence — in `spec-package/README.md`. The Archcore
+tool operates with a coarse scale (`draft`/`accepted`/`rejected`); the exact step (`review`/`implemented`/
+`verified`/`superseded`) is recorded by the `lifecycle:` field in the `# Meta` section of the document body
+and in `TRACE` — so the scale does not depend on the capabilities of a specific host.
 
-**Evidence bundle** — единый артефакт доказательств на гейт (тесты, логи, скриншоты,
-CI-run), хранится в `.archcore/` (`process/evidence`). Доказательство принимается, только
-если оно проверяемо и воспроизводимо («проверка проверяющего»); формат —
+**Evidence bundle** — a single evidence artifact per gate (tests, logs, screenshots,
+CI run), stored in `.archcore/` (`process/evidence`). Evidence is accepted only
+if it is verifiable and reproducible ("checking the checker"); format —
 `spec-package/evidence-bundle.md`.
 
-## 15. Трассируемость и Convergence
+## 15. Traceability and Convergence
 
-**Трассируемость** — типизированный граф связей между требованиями, решениями, кодом и
-тестами. Типы связей: `satisfies`, `refines`, `implements`, `verifies`, `derives-from`,
-`depends-on`, `mitigates`, `supersedes`. Матрица трассируемости и правила *orphan-детекта*
-(требование без реализации, реализация без требования) — в `spec-package/traceability.md`;
-blast radius связи используется, чтобы оценить влияние изменения.
+**Traceability** — a typed graph of links between requirements, decisions, code, and
+tests. Link types: `satisfies`, `refines`, `implements`, `verifies`, `derives-from`,
+`depends-on`, `mitigates`, `supersedes`. The traceability matrix and *orphan-detect* rules
+(a requirement without an implementation, an implementation without a requirement) — in `spec-package/traceability.md`;
+the link blast radius is used to estimate the impact of a change.
 
-**Convergence** — обязательный явный шаг между реализацией и review/merge: код и
-спецификация приводятся к взаимному соответствию *до* попадания в основную ветку.
-Проверки: каждая клауза `SPEC.md` реализована или отложена с причиной; нет «кода вне
-спеки»; связи `TRACE` восстановлены; расхождения разрешены по правилу `code-wrong`
-(правим код) или `spec-wrong` (правим спеку через MCP, с обоснованием). Результат —
-запись в evidence bundle. Молчаливое расхождение кода и спеки не допускается.
+**Convergence** — a mandatory explicit step between implementation and review/merge: code and
+specification are brought into mutual correspondence *before* reaching the main branch.
+Checks: every clause of `SPEC.md` is implemented or deferred with a reason; there is no "code outside
+the spec"; `TRACE` links are restored; discrepancies are resolved by the `code-wrong`
+rule (fix the code) or `spec-wrong` (fix the spec via MCP, with justification). The result is
+a record in the evidence bundle. A silent discrepancy between code and spec is not allowed.
 
-## 16. Контракты ролей и компиляция контекста
+## 16. Role contracts and context compilation
 
-**Контракт роли** — формальное описание роли/субагента: `input`, `output`, `reads`,
-`writes`, `may`, `must-not`, `failure behavior`, плоскость (Knowledge / Orchestration /
-Execution / Verification / Delivery). Контекст ролей: `orchestrator`, `designer`,
-`implementer`, `reviewer`, персона Goldfish. Форма и каталог — `template/contracts/`.
-Контракт делает поведение агента проверяемым, а рой субагентов — детерминированным.
+**Role contract** — a formal description of a role/subagent: `input`, `output`, `reads`,
+`writes`, `may`, `must-not`, `failure behavior`, plane (Knowledge / Orchestration /
+Execution / Verification / Delivery). Role contexts: `orchestrator`, `designer`,
+`implementer`, `reviewer`, Goldfish persona. Form and directory — `template/contracts/`.
+A contract makes the agent's behavior verifiable and the subagent swarm deterministic.
 
-**Компиляция контекста** — явная сборка рабочего контекста роли по scope задачи: какие
-документы грузить (`trivial … complex`), в каком порядке, что не грузить вовсе. Агент
-объявляет строку `context: scope=...`. Правила — `template/context/compilation.md`.
-Цель — не тащить в контекст лишнее и не терять нормативные источники.
+**Context compilation** — explicit assembly of a role's working context by task scope: which
+documents to load (`trivial … complex`), in what order, what not to load at all. The agent
+declares the line `context: scope=...`. Rules — `template/context/compilation.md`.
+The goal is not to drag excess into the context and not to lose normative sources.
 
-## 17. Безопасность, приватность и лицензии
+## 17. Security, privacy, and licensing
 
-Расширение authority boundaries и tech-enforcement (`spec-package/security-checklist.md`):
+Extension of authority boundaries and tech-enforcement (`spec-package/security-checklist.md`):
 
-- **Секреты** — никогда не читать `.env` и файлы с секретами, не передавать их в промпты;
-  найденный в диффе секрет — `BLOCK`. Конфиги содержат только env-ссылки.
-- **PII** — обработка персональных данных должна быть объявлена в спеке; незакрытая
-  PII-проблема — `BLOCK`.
-- **Лицензии и supply chain** — новые зависимости проверяются на совместимость лицензий
-  и происхождение; проверка входит в security gate (§4).
-- **Authority boundaries** — write-инструменты (production, БД, deploy) и операции
-  `commit`/`push`/`merge`/PR — только с явного разрешения пользователя.
+- **Secrets** — never read `.env` and files with secrets, do not pass them into prompts;
+  a secret found in the diff — `BLOCK`. Configs contain only env references.
+- **PII** — processing of personal data must be declared in the spec; an unresolved
+  PII issue — `BLOCK`.
+- **Licenses and supply chain** — new dependencies are checked for license compatibility
+  and provenance; the check is part of the security gate (§4).
+- **Authority boundaries** — write tools (production, DB, deploy) and operations
+  `commit`/`push`/`merge`/PR — only with explicit user permission.
 
-## 18. Delivery и observation loop (drift)
+## 18. Delivery and observation loop (drift)
 
-Жизненный цикл не заканчивается merge: эксплуатационные проверки **замыкаются обратно в
-спеку**. Схема `delivery → observe → feedback → drift` (`spec-package/observation-loop.md`):
+The lifecycle does not end at merge: operational checks **close back into the
+spec**. The `delivery → observe → feedback → drift` scheme (`spec-package/observation-loop.md`):
 
-- **spec-drift** — код разошёлся со спекой;
-- **observation-drift** — наблюдаемое поведение разошлось с заявленным в спеке;
-- **temporal-drift** — спека устарела со временем.
+- **spec-drift** — the code diverged from the spec;
+- **observation-drift** — the observed behavior diverged from what is claimed in the spec;
+- **temporal-drift** — the spec became stale over time.
 
-Дрейф оформляется как новый пакет спецификации (через MCP), а не «тихой» правкой кода.
-Observation gate (§4) проверяет, что сигналы, объявленные в спеке, действительно сняты.
+Drift is filed as a new specification package (via MCP), not a "quiet" code edit.
+The observation gate (§4) checks that the signals declared in the spec are actually captured.
 
-## 19. Метрики SDD
+## 19. SDD metrics
 
-Процесс измеряется, чтобы им управлять (`template/metrics/sdd-metrics.md`):
+The process is measured in order to manage it (`template/metrics/sdd-metrics.md`):
 
-- **trace completeness** — доля требований, у которых есть реализация и проверка;
-- **orphan count** — число требований без реализации и реализаций без требования;
-- **gate pass rate** — доля гейтов, пройденных с первого раза;
-- **spec churn** — частота изменения утверждённой спеки;
-- **rework rate** — доля работы, переделанной после review/convergence;
-- **lead time (approved → verified)** — время реализации после утверждения;
-  общий cycle time `draft → verified` — отдельный показатель, не эта метрика.
+- **trace completeness** — the share of requirements that have an implementation and a check;
+- **orphan count** — the number of requirements without an implementation and implementations without a requirement;
+- **gate pass rate** — the share of gates passed on the first try;
+- **spec churn** — the frequency of changes to an approved spec;
+- **rework rate** — the share of work redone after review/convergence;
+- **lead time (approved → verified)** — the implementation time after approval;
+  the overall cycle time `draft → verified` is a separate indicator, not this metric.
 
-Read-only аудит и снятие метрик — `make audit REPO=/abs/path` или
-`python3 template/tools/sdd_audit.py --repo . --trace --metrics`. Отчёт носит
-рекомендательный характер: каждый orphan либо закрывается, либо объясняется в evidence bundle.
-Файловый инструмент считает TRACE-связи, orphan-требования/документы и коммиты
-корней документации (`documentation_commits`), но не вычисляет Spec churn,
-gate pass rate, rework rate или lead time. Он не запрашивает граф MCP
-и не выполняет review orphan-реализаций.
-Коллизии ID документов, ошибки чтения/шапки и невалидные явные корни дают код `2`,
-без частичного отчёта. Отсутствующие необязательные авто-корни допустимы.
+Read-only audit and metric collection — `make audit REPO=/abs/path` or
+`python3 template/tools/sdd_audit.py --repo . --trace --metrics`. The report is
+advisory: every orphan is either closed or explained in the evidence bundle.
+The file-based tool counts TRACE links, orphan requirements/documents, and commits
+in documentation roots (`documentation_commits`), but does not compute spec churn,
+gate pass rate, rework rate, or lead time. It does not query the MCP graph
+and does not perform review of orphan implementations.
+Document ID collisions, read/header errors, and invalid explicit roots yield code `2`,
+without a partial report. Missing optional auto-roots are acceptable.

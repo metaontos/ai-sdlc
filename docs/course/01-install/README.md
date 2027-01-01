@@ -1,162 +1,169 @@
-# Модуль 01 — Установка контура
+**English** | [Русский](README.ru.md)
 
-Практический модуль: применение контура `ai-sdlc` к целевому git-репозиторию и его
-верификация. Опирается на [ONBOARDING.md](../../../ONBOARDING.md) и
+# Module 01: Install the harness
+
+Install the `ai-sdlc` harness in a target Git repository and verify the result. This
+module follows [ONBOARDING.md](../../../ONBOARDING.md) and
 [bootstrap.sh](../../../bootstrap.sh).
 
-## Цели обучения
+## Learning objectives
 
-- Освоить флаги `bootstrap.sh` и его fail-first preflight.
-- Понимать идемпотентность применения и назначение бэкапа состояния A.
-- Разбираться в слое хостов (`template/hosts/`): контракт, `host.conf`, реестр, токены.
-- Выполнить полный цикл: `--dry-run` → apply → `archcore init` → verify.
-- Знать, чего bootstrap **не делает**, и что проверяет [CHECKLIST.md](../../../CHECKLIST.md).
+- Use the `bootstrap.sh` flags and explain why its preflight fails before writing.
+- Explain idempotency and what the state A backup preserves.
+- Navigate the host layer (`template/hosts/`): the contract, `host.conf`, the registry, and tokens.
+- Complete the full sequence: `--dry-run`, apply, `archcore init`, and verify.
+- Explain what bootstrap **does not do** and what [CHECKLIST.md](../../../CHECKLIST.md) checks.
 
-## Предпосылки
+## Prerequisites
 
-- Пройден модуль [00-orientation](../00-orientation/README.md).
-- `archcore` CLI в `PATH` (проверено: v0.15.9), `python3`, `git`.
-- Целевой каталог — рабочий git-репозиторий.
-- Опционально: `shellcheck` (для `make lint`), `graphify` (Фаза 2).
+- Complete [Module 00](../00-orientation/README.md).
+- Have the `archcore` CLI on `PATH` (verified with v0.15.9), plus `python3` and `git`.
+- Use a working Git repository as the target directory.
+- Optional: `shellcheck` for `make lint` and `graphify` for Phase 2.
 
-## Урок 1. bootstrap.sh
+## Lesson 1: bootstrap.sh
 
-`bootstrap.sh` — идемпотентное применение контура. Обязательный флаг — `--repo PATH`
-(абсолютный путь к целевому git-репозиторию); без него скрипт падает.
+`bootstrap.sh` installs the harness idempotently. It exits with an error if you omit
+the required `--repo PATH`, which takes the absolute path to the target Git repository.
 
-**Флаги** (из заголовка скрипта):
+**Flags** (from the script header):
 
-| Флаг | Назначение |
+| Flag | Purpose |
 |---|---|
-| `--repo PATH` | целевой git-репозиторий (**обязателен**) |
-| `--host NAME` | адаптер из `template/hosts/` (по умолчанию `trae`) |
-| `--project-name NAME` | имя проекта (по умолчанию — basename репозитория) |
-| `--doc-root PATH` | каноническая документация (относительный путь; по умолчанию — авто-детект) |
-| `--baseline-target BL` | целевой Baseline MWG (токен `{{BASELINE_TARGET}}`; напр. `Newly available`) |
-| `--profile NAME` | профиль из `template/profiles/<NAME>` (один компонент пути; напр. `algoinsight`) |
-| `--with-ci` | дополнительно положить workflow в `.github/workflows/` |
-| `--dry-run` | показать план, ничего не записывать |
-| `--no-backup` | не сохранять состояние A в `.sdlc-backup-A/` |
+| `--repo PATH` | Target Git repository (**required**) |
+| `--host NAME` | Adapter from `template/hosts/` (default: `trae`) |
+| `--project-name NAME` | Project name (defaults to the repository basename) |
+| `--doc-root PATH` | Canonical documentation root (relative path; auto-detected by default) |
+| `--baseline-target BL` | Modern Web Guidance Baseline target (`{{BASELINE_TARGET}}`, e.g. `Newly available`) |
+| `--profile NAME` | Profile from `template/profiles/<NAME>` (one path component, e.g. `algoinsight`) |
+| `--with-ci` | Also install a workflow under `.github/workflows/` |
+| `--dry-run` | Print the plan without writing files |
+| `--no-backup` | Do not save state A in `.sdlc-backup-A/` |
 
-**Fail-first preflight** (до любых записей): нужен каталог `template/`, шаблоны
-`agents-sdlc-block.md`, `rules/sdlc-core.md`, `rules/sdlc-gates.md`, наличие `python3`,
-наличие `archcore` в `PATH`, существующий git-репозиторий. Неизвестный хост или профиль
-тоже дают fail-first — до записи в целевой репозиторий.
+**Fail-first preflight.** Before writing anything, bootstrap requires the `template/`
+directory, the `agents-sdlc-block.md`, `rules/sdlc-core.md`, and `rules/sdlc-gates.md`
+templates, `python3`, `archcore` on `PATH`, and an existing Git repository. It also rejects
+unknown hosts and profiles before writing to the target repository.
 
-**Авто-детект `DOC_ROOT`** — первый существующий из кандидатов адаптера хоста
-(`HOST_DOC_ROOT_CANDIDATES`; по умолчанию `docs/spec` → `docs`); если ничего нет —
-берётся `DOC_ROOT_DEFAULT` профиля или остаётся пустым (нейтральная формулировка в правилах).
+**Auto-detecting `DOC_ROOT`.** Bootstrap uses the first existing path listed by the host
+adapter (`HOST_DOC_ROOT_CANDIDATES`; by default it checks `docs/spec` before `docs`).
+If none exists, it uses the profile's `DOC_ROOT_DEFAULT` when set. Otherwise it leaves
+the value empty and renders the rules with neutral wording.
 
-**Идемпотентность.** Каждая запись возвращает `created` / `updated` / `unchanged`.
-Повторный прогон по неизменённому репозиторию не меняет дерево (`git status --porcelain` пуст).
+**Idempotency.** Each write reports `created`, `updated`, or `unchanged`. Rerunning
+bootstrap on an unchanged repository leaves the tree untouched (`git status --porcelain`
+produces no output).
 
-**Бэкап состояния A.** Исходные версии существующих управляемых файлов из плана
-сохраняются в `.sdlc-backup-A/` только при первом apply. Отсутствующий исходный файл
-остаётся отсутствующим в бэкапе. Повторный apply не перезаписывает A.
-Строка `.sdlc-backup-*/` добавляется в `.gitignore`; `--no-backup` пропускает бэкап.
-Управляемые пути, их родители и бэкап не могут быть симлинками — отказ до записи.
+**State A backup.** On the first apply, bootstrap saves the existing managed files from
+the plan in `.sdlc-backup-A/`. Files that did not exist before installation are absent
+from the backup. Later runs do not overwrite state A. Bootstrap adds `.sdlc-backup-*/`
+to `.gitignore`; `--no-backup` skips the backup. Managed paths, their parents, and the
+backup cannot be symlinks: bootstrap rejects them before writing.
 
-**Чего bootstrap НЕ делает** (из [README.md](../../../README.md)):
+**What bootstrap does not do** (see [README.md](../../../README.md)):
 
-- не создаёт `.archcore/` — это отдельный шаг `archcore init`;
-- не выполняет `commit` / `push` / `merge` / PR / deploy;
-- не ставит CI без `--with-ci`; branch protection автоматически не меняет;
-- не трогает пользовательские skills/specs/documents, кроме toolkit-managed
-  `<SKILLS_DIR>/egm-review/SKILL.md`, обновляемого из kit;
-- не читает и не пишет секреты (MCP-конфиг — только env-ссылки и абсолютные пути).
+- Create `.archcore/`; that is a separate `archcore init` step.
+- Commit, push, merge, open a PR, or deploy.
+- Install CI without `--with-ci` or change branch protection automatically.
+- Modify user skills, specs, or other documents. The kit updates its toolkit-managed
+  `<SKILLS_DIR>/egm-review/SKILL.md`.
+- Read or write secrets. The MCP configuration contains only environment variable
+  references and absolute paths.
 
-## Урок 2. Хосты (agent-agnostic)
+## Lesson 2: Agent-agnostic host adapters
 
-Ядро процесса агент-агностично. Раскладку задаёт адаптер `template/hosts/<NAME>/`
-([template/hosts/README.md](../../../template/hosts/README.md)).
+The process core is independent of the host. The `template/hosts/<NAME>/` adapter defines
+the layout (see [template/hosts/README.md](../../../template/hosts/README.md)).
 
-**Контракт хоста** — шесть возможностей (степень обязательности в скобках):
+**Host contract:** six capabilities, with requirements shown below.
 
-| # | Возможность | Обязательность |
+| # | Capability | Requirement |
 |---|---|---|
-| 1 | постоянные инструкции | обязательна |
-| 2 | переиспользуемые процедуры | обязательна |
-| 3 | инструменты/MCP | обязательна |
-| 4 | изолированные субагенты | нужна для design gate |
-| 5 | хуки/автоматизация | опциональна |
-| 6 | внешний CI/CD | обязательна |
+| 1 | Persistent instructions | Required |
+| 2 | Reusable procedures | Required |
+| 3 | Tools and MCP | Required |
+| 4 | Isolated subagents | Required for the design gate |
+| 5 | Hooks and automation | Optional |
+| 6 | External CI/CD | Required |
 
-**`host.conf`** (строки `KEY=VALUE`):
+**`host.conf`** (`KEY=VALUE` lines):
 
 ```text
-HOST_NAME            имя хоста (= имя каталога)
+HOST_NAME            Host name (same as the directory name)
 HOST_STATUS          reference | verify
-HOST_NEUTRAL_ROOT    куда класть каноническое содержимое
-HOST_RULES_DIR       каталог файлов правил
-HOST_SKILLS_DIR      каталог процедур/skill
-HOST_AGENTS_FILE     файл managed-блока правил (AGENTS.md | CLAUDE.md | …)
-HOST_RULE_FRONTMATTER  trae | claude | none — формат YAML-шапки правил
-HOST_DOC_ROOT_CANDIDATES  кандидаты авто-детекта DOC_ROOT
-HOST_MCP_PATH        путь MCP-конфига в целевом репозитории
-HOST_MCP_TEMPLATE    шаблон MCP-конфига (путь относительно template/)
+HOST_NEUTRAL_ROOT    Destination for canonical content
+HOST_RULES_DIR       Directory for rule files
+HOST_SKILLS_DIR      Directory for reusable procedures and skills
+HOST_AGENTS_FILE     File containing the managed rule block (AGENTS.md | CLAUDE.md | …)
+HOST_RULE_FRONTMATTER  trae | claude | none (rule YAML frontmatter format)
+HOST_DOC_ROOT_CANDIDATES  Candidate paths for DOC_ROOT auto-detection
+HOST_MCP_PATH        MCP configuration path in the target repository
+HOST_MCP_TEMPLATE    MCP configuration template (path relative to template/)
 HOST_MCP_MODE        merge-json | write-file | merge-toml | none
-HOST_MCP_JSON_KEY    ключ-контейнер серверов: mcpServers | mcp
-HOST_MCP_JSON_UNION  ключи-списки для объединения (опц.)
+HOST_MCP_JSON_KEY    Server container key: mcpServers | mcp
+HOST_MCP_JSON_UNION  List-valued keys to merge (optional)
 HOST_SUBAGENTS       yes | no | verify
-HOST_HOOKS           <фаза/механизм>
-HOST_GRAPHIFY_PLATFORM платформа project-установки Graphify
+HOST_HOOKS           <phase/mechanism>
+HOST_GRAPHIFY_PLATFORM  Platform for project-level Graphify installation
 ```
 
-**Реестр** `template/hosts/hosts.conf`:
-`HOSTS="trae codex opencode pi claude gemini generic"`; README и снимок
-реестра копируются в `<NEUTRAL_ROOT>/hosts/`. `trae` — эталон
-(`reference`), остальные — `verify`: их раскладка сверяется с документацией хоста.
+**Registry.** `template/hosts/hosts.conf` lists
+`HOSTS="trae codex opencode pi claude gemini generic"`. Bootstrap copies the README
+and a registry snapshot to `<NEUTRAL_ROOT>/hosts/`. `trae` is the reference adapter
+(`reference`). The others have status `verify`: check their layouts against the
+host documentation.
 
-**Токены рендера** (подставляются в шаблоны): `{{PROJECT_NAME}}`, `{{REPO_PATH}}`,
+**Template tokens:** `{{PROJECT_NAME}}`, `{{REPO_PATH}}`,
 `{{ARCHCORE_BIN}}`, `{{DOC_ROOT}}`, `{{BASELINE_TARGET}}`, `{{HOST}}`, `{{HOST_STATUS}}`,
-`{{NEUTRAL_ROOT}}`, `{{RULES_DIR}}`, `{{SKILLS_DIR}}`. Правила `sdlc-core.md`/`sdlc-gates.md` —
-общий источник для всех хостов; адаптер задаёт только **каталог**.
+`{{NEUTRAL_ROOT}}`, `{{RULES_DIR}}`, and `{{SKILLS_DIR}}`. All hosts share the source rules
+`sdlc-core.md` and `sdlc-gates.md`. The adapter determines where the rules are installed.
 
-## Урок 3. archcore init + MCP + верификация
+## Lesson 3: Archcore initialization, MCP, and verification
 
-После apply — отдельный шаг создания канонического корня:
-
-```bash
-cd "$SANDBOX" && archcore init      # создаёт .archcore/
-```
-
-**MCP.** В `.trae/mcp.json` появляется сервер `archcore` с абсолютными `command` и
-`--project <repo>` (режим `merge-json`: `mcpServers` дополняется, существующие ключи
-сохраняются). MCP-конфиг не содержит секретов.
-
-**Верификация** — по [CHECKLIST.md](../../../CHECKLIST.md), разделы «Установка» и
-«Поведение». Ключевые автоматические проверки:
+After installation, initialize the canonical documentation root separately:
 
 ```bash
-make -C "$KIT" test          # регрессии без запуска MCP-серверов
-make -C "$KIT" verify        # идемпотентность, Archcore CLI обязателен в PATH
-make -C "$KIT" lint          # shellcheck, если установлен
-make -C "$KIT" audit REPO="$SANDBOX"   # read-only аудит трассируемости
+cd "$SANDBOX" && archcore init      # creates .archcore/
 ```
 
-**Требуется перезапуск сессии хоста** для перечитывания `.trae/rules`, `.trae/skills/` и MCP.
+**MCP.** `.trae/mcp.json` contains an `archcore` server with absolute paths for `command`
+and `--project <repo>`. In `merge-json` mode, bootstrap extends `mcpServers` and preserves
+existing keys. The MCP configuration contains no secrets.
 
-## Ключевые артефакты и ссылки
+**Verification.** Follow the Installation and Behavior sections of
+[CHECKLIST.md](../../../CHECKLIST.md). Run the main automated checks:
 
-| Артефакт | Путь | Назначение |
+```bash
+make -C "$KIT" test          # regression tests without starting MCP servers
+make -C "$KIT" verify        # idempotency check; requires the Archcore CLI on PATH
+make -C "$KIT" lint          # shellcheck, if installed
+make -C "$KIT" audit REPO="$SANDBOX"   # read-only traceability audit
+```
+
+**Restart the host session** to reload `.trae/rules`, `.trae/skills/`, and the MCP configuration.
+
+## Key artifacts
+
+| Artifact | Path | Purpose |
 |---|---|---|
-| bootstrap | [bootstrap.sh](../../../bootstrap.sh) | применение контура |
-| Runbook | [ONBOARDING.md](../../../ONBOARDING.md) | порядок шагов |
-| Чек-лист | [CHECKLIST.md](../../../CHECKLIST.md) | приёмка установки |
-| Реестр хостов | [template/hosts/hosts.conf](../../../template/hosts/hosts.conf) | `HOSTS="trae codex opencode pi claude gemini generic"` |
-| Адаптер TRAE | [template/hosts/trae/host.conf](../../../template/hosts/trae/host.conf) | эталон |
-| Слой хостов | [template/hosts/README.md](../../../template/hosts/README.md) | контракт и интерфейс |
-| Правила ядра | [template/rules/sdlc-core.md](../../../template/rules/sdlc-core.md) | alwaysApply |
-| Предыдущий модуль | [../00-orientation/README.md](../00-orientation/README.md) | recon, модель |
+| Bootstrap | [bootstrap.sh](../../../bootstrap.sh) | Harness installation |
+| Runbook | [ONBOARDING.md](../../../ONBOARDING.md) | Installation sequence |
+| Checklist | [CHECKLIST.md](../../../CHECKLIST.md) | Installation acceptance |
+| Host registry | [template/hosts/hosts.conf](../../../template/hosts/hosts.conf) | `HOSTS="trae codex opencode pi claude gemini generic"` |
+| TRAE adapter | [template/hosts/trae/host.conf](../../../template/hosts/trae/host.conf) | Reference adapter |
+| Host layer | [template/hosts/README.md](../../../template/hosts/README.md) | Contract and interface |
+| Core rules | [template/rules/sdlc-core.md](../../../template/rules/sdlc-core.md) | `alwaysApply` |
+| Previous module | [Module 00](../00-orientation/README.md) | Recon and the AI-SDLC model |
 
-## Типичные ошибки
+## Common mistakes
 
-- **Запускать без `--repo`.** Флаг обязателен — скрипт остановится сразу.
-- **Ожидать создания `.archcore/` от bootstrap.** Это отдельный шаг `archcore init`.
-- **Забыть перезапустить сессию хоста.** Без перезапуска новые rules/skills/MCP не подхватятся.
-- **Игнорировать preflight-сбой.** Если `archcore`/`python3` недоступны — сначала поставь их.
-- **Путать идемпотентность с сохранением ручных правок ядра.** Неизменённое дерево
-  остаётся неизменным; правки managed-блока, управляемых правил и skill заменяются
-  шаблонами kit. Пользовательский контент вне управляемых областей сохраняется.
-- **Трогать пользовательские skills/specs/documents вручную.** Допустим только
-  согласованный apply управляемых файлов kit; `.archcore/` не удаляется.
+- **Omitting `--repo`.** The script exits immediately without this required flag.
+- **Expecting bootstrap to create `.archcore/`.** Run `archcore init` separately.
+- **Forgetting to restart the host session.** The host will not load the new rules, skills,
+  or MCP configuration until then.
+- **Ignoring a failed preflight.** Install `archcore` or `python3` first if either is unavailable.
+- **Assuming idempotency protects manual edits to managed files.** A rerun leaves an
+  unchanged installation untouched, but kit templates replace edits to the managed block,
+  rules, and skill. User content outside managed areas is preserved.
+- **Editing user skills, specs, or documentation as part of installation.** Apply only
+  the agreed managed files from the kit. Do not remove `.archcore/`.

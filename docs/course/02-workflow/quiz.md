@@ -1,74 +1,77 @@
-# Самопроверка — Модуль 02
+**English** | [Русский](quiz.ru.md)
 
-Ответьте, затем сверьтесь с разделом «Ответы». Формулировки — по
-[README.md](README.md) и [METHODOLOGY.md](../../../METHODOLOGY.md).
+# Quiz 02: The working cycle
 
-## Вопросы
+Answer the questions before consulting the Answers section. The questions follow
+[the module](README.md) and [METHODOLOGY.md](../../../METHODOLOGY.md).
 
-1. Какая строка объявляется перед задачей, меняющей код, и какие значения принимает `scope`?
+## Questions
 
-2. Опечатка в README и переименование локальной переменной — это `trivial` или `small`?
-   Что подключается в каждом случае?
+1. What line do you declare before a task that changes code? What values can `scope` take?
 
-3. Изменение меняет публичный контракт модуля в одном репозитории. Какой scope выбрать
-   и какие skills подключаются?
+2. Are fixing a typo in a README and renaming a local variable `trivial` or `small`
+   changes? Which skills are loaded in each case?
 
-4. Верно ли, что при затруднении в классификации нужно выбрать больший scope? Обоснуйте.
+3. A change affects a module's public contract in one repository. Which scope applies,
+   and which skills are loaded?
 
-5. Что такое Goldfish design gate, кто в нём участвует и что видит каждый субагент?
+4. Should you choose the larger scope when more than one classification fits? Explain why.
 
-6. Чем `egm-review` отличается от review-skill хост-агента? Укажите фазу и предмет каждого.
+5. What is the Goldfish design gate? Who participates, and what does each subagent see?
 
-7. Почему код нельзя менять до утверждения плана и что требует plan gate?
+6. How does `egm-review` differ from the host agent's review skill? When does each run,
+   and what does it review?
 
-8. Что проверяет convergence и чем он отличается от review? Как разрешаются расхождения?
+7. Why must the plan be approved before code changes, and what does the plan gate require?
 
-9. Что произойдёт, если инструмент изолированных субагентов недоступен в момент design gate?
+8. What does convergence check? How does it differ from review? How do you resolve discrepancies?
 
-10. Достаточно ли того, что «всё работает», чтобы считать гейт пройденным? Почему?
+9. What happens if the isolated subagent tool is unavailable at the design gate?
 
-## Ответы
+10. Is it enough to say that everything works to pass a gate? Why or why not?
 
-1. Строка `triage: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>`;
-   при нескольких модулях/репозиториях добавляется `topology=multi-module`. Значения
-   `scope` перечислены в объявлении строки. Дополнительно фиксируется
+## Answers
+
+1. Declare `triage: scope=<trivial|small|standard|complex|debug|vague|onboard>, loading=<skills>`;
+   add `topology=multi-module` for multiple modules or repositories. The declaration
+   lists the allowed `scope` values. Also record
    `context: scope=<x>, sources=[...]`.
 
-2. Оба случая — `trivial` (опечатка и переименование попадают в сигнал «переименование,
-   только docs, чистый вопрос»). Для `trivial` не подключается ничего; `small` — это одна
-   функция/один файл ≤50 LOC или только тесты, там подключается `tdd`.
+2. Both are `trivial`: renames, documentation-only edits, and standalone questions
+   fall into this category. `trivial` loads no skills. `small` covers a single function
+   or file of at most 50 lines, or tests only, and loads `tdd`.
 
-3. Это «feature change» (изменение публичного контракта) — класс `standard`. Подключаются
-   `design`, `plan`, `tdd`, `review`. Если бы правки шли параллельно в нескольких
-   модулях, это был бы `complex` (`+ worktree, subagents, ship`).
+3. A public contract change is a feature change in the `standard` scope. It loads
+   `design`, `plan`, `tdd`, and `review`. Parallel changes in multiple modules would
+   make it `complex`, which adds `worktree`, `subagents`, and `ship`.
 
-4. Нет. Правило triage: **если подходят несколько scope — выбирай меньший**. Больший scope
-   раздувает контекст и добавляет лишние гейты.
+4. No. Triage requires you to **choose the smaller scope when several fit**.
+   A larger scope loads unnecessary context and introduces extra gates.
 
-5. Goldfish design gate — обязательный пре-код design gate для `standard`/`complex`
-   (skill `egm-review`). Участвуют четыре read-only персоны-субагента: `egm-zoom-out`,
-   `egm-comprehension`, `egm-critic`, `egm-readiness`. Каждый субагент видит ровно два
-   артефакта — путь к файлу спеки и свою персону (нулевой контекст: без истории, кода и
-   других персон).
+5. Goldfish is a mandatory pre-code design gate for `standard` and `complex` changes.
+   The `egm-review` skill runs four read-only reviewer personas: `egm-zoom-out`,
+   `egm-comprehension`, `egm-critic`, and `egm-readiness`. Each receives exactly two
+   inputs: the path to the spec file and its own persona. It receives no history,
+   code, or other personas.
 
-6. `egm-review` — **пре-код**, ревью **спецификации** до её утверждения (design gate).
-   review-skill хост-агента — **пост-код**, ревью **реализации** против ветки перед merge
-   (review gate). Код в Goldfish-ревью не читается.
+6. `egm-review` runs **before coding** and reviews the **specification** before approval
+   (design gate). The host agent's review skill runs **after coding** and reviews the
+   **implementation** on the branch before merge (review gate). Goldfish does not read code.
 
-7. Plan gate требует: до изменения более одного файла должен существовать `PLAN.md` в
-   `.archcore/`, утверждённый пользователем. Правило цикла — **код не меняется до
-   утверждения плана**, чтобы реализация не расходилась с согласованным планом.
+7. Before changing more than one file, the plan gate requires a user-approved `PLAN.md`
+   in `.archcore/`. **Do not change code before plan approval** so that implementation
+   follows the agreed plan.
 
-8. Convergence — обязательный шаг между реализацией и review/merge. Проверяет: каждая
-   клауза `SPEC.md` реализована или отложена с причиной; нет «кода вне спеки»; связи
-   `TRACE` восстановлены; расхождения разрешены по правилу `code-wrong` (правим код) или
-   `spec-wrong` (правим спеку через MCP, с обоснованием); статусы → `implemented`.
-   Review независимо проверяет реализацию против ветки; convergence не заменяет review.
+8. Convergence is mandatory after implementation and before review or merge. Each
+   clause in `SPEC.md` must be implemented or explicitly deferred with a reason,
+   no code may fall outside the spec, and `TRACE` links must be restored. Resolve
+   discrepancies as `code-wrong` (fix the code) or `spec-wrong` (justify and update
+   the spec through MCP), then move the statuses to `implemented`. Review independently
+   checks the implementation against the branch. Convergence does not replace review.
 
-9. Работа **останавливается**: fail-first. Ревью **не подменяется** рассуждением в общем
-   контексте (см. `egm-review`, предусловия).
+9. **Stop work** under the fail-first rule. Do not substitute reasoning in the shared
+   context for the review (see the `egm-review` prerequisites).
 
-10. Нет. Завершение подтверждается **evidence bundle**, а не утверждением агента.
-    Отсутствие обязательного доказательства = гейт **не пройден**, даже если «всё работает».
-    Доказательство принимается, если оно воспроизводимо и получено не тем же действием,
-    что проверяется.
+10. No. An **evidence bundle**, not an agent's assertion, confirms completion. Missing
+    required evidence means **the gate has not passed**, even if everything appears to
+    work. Evidence must be reproducible and cannot come from the same action it checks.
