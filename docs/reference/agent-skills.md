@@ -1,68 +1,72 @@
-# Референс: `addyosmani/agent-skills`
+**English** | [Русский](agent-skills.ru.md)
 
-Внешний референс-материал (уровень документации — D-k24). **Не часть kit** и не его
-зависимость; документ фиксирует оценку и снимает повторяющийся вопрос «подключать ли этот
-пак к контуру». Решение — D-k32.
+# Reference: `addyosmani/agent-skills`
 
-- Источник: <https://github.com/addyosmani/agent-skills> (MIT, «production-grade
-  engineering skills for AI coding agents»).
-- Состав: 25 Markdown-скиллов (24 lifecycle + мета-скилл `using-agent-skills`) и девять
-  слэш-команд — `/spec`, `/plan`, `/build`, `/test`, `/constraints`, `/review`, `/webperf`,
+External reference material (documentation level — D-k24). **Not part of the kit** and not a
+dependency of it; this document records the assessment and preempts the recurring question
+“should this pack be wired into the harness?”. The decision is D-k32.
+
+- Source: <https://github.com/addyosmani/agent-skills> (MIT, “production-grade
+  engineering skills for AI coding agents”).
+- Composition: 25 Markdown skills (24 lifecycle + the meta-skill `using-agent-skills`) and nine
+  slash commands — `/spec`, `/plan`, `/build`, `/test`, `/constraints`, `/review`, `/webperf`,
   `/code-simplify`, `/ship`.
-- Поставка: `npx skills add addyosmani/agent-skills` (skills CLI, 70+ агентов) либо нативные
-  плагины/маркетплейсы хостов; инструкции по хостам — `docs/<host>-setup.md` в самом паке.
+- Delivery: `npx skills add addyosmani/agent-skills` (skills CLI, 70+ agents) or the native
+  plugins/marketplaces of hosts; host instructions live in `docs/<host>-setup.md` inside the
+  pack itself.
 
-## Слой, а не дубликат kit
+## A layer, not a duplicate of the kit
 
-`agent-skills` — **контент-пак знаний** («как делать хорошо»): скиллы, шаги, гейты,
-анти-рационализационные таблицы. Kit `ai-sdlc` — **установщик и governance контура**:
-рендер шаблонов с токенами, managed-блок `AGENTS.md`, адаптеры хостов (`template/hosts/`),
-канонические документы в Archcore, пакет спецификации, девять гейтов, evidence bundle,
-read-only инструменты, регрессионные тесты.
+`agent-skills` is a **content pack of knowledge** (“how to do it well”): skills, steps, gates,
+anti-rationalization tables. The `ai-sdlc` kit is the **installer and governance harness**:
+template rendering with tokens, the managed block of `AGENTS.md`, host adapters (`template/hosts/`),
+canonical documents in Archcore, the specification package, nine gates, the evidence bundle,
+read-only tools, regression tests.
 
-Совпадение — по темам, расхождение — по механике: почти все темы пака уже закрыты слоями
-контура или средой.
+Overlap — by topics; divergence — by mechanics: nearly every topic in the pack is already covered
+by harness layers or by the environment.
 
-## Карта «их скилл → наш слой»
+## Map “their skill → our layer”
 
-| `agent-skills` | Ближайший эквивалент | Статус |
+| `agent-skills` | Closest equivalent | Status |
 |---|---|---|
-| `using-agent-skills` (мета-роутер) | triage-skill хост-агента + triage-таблица в `rules/sdlc-core.md` | дублирует |
-| `interview-me`, `idea-refine` | triage-skill хост-агента (scope `vague`), skill `brainstorming` | дублирует |
-| `spec-driven-development` (PRD, `CONSTRAINTS.md`) | design-skill хост-агента + `spec-package/` + Archcore | дублирует; расходятся по locus |
-| `constraint-driven-development` | `rules/sdlc-core.md`, `CHECKLIST.md` | дублирует |
-| `planning-and-task-breakdown` | plan-skill хост-агента + `spec-package/` | дублирует |
-| `incremental-implementation`, `git-workflow-and-versioning` | tdd-skill хост-агента, atomic-commit-discipline | дублирует |
-| `test-driven-development` | tdd-skill хост-агента (+ одноимённый скилл среды) | дублирует |
-| `doubt-driven-development` (fresh-context ревью) | Goldfish / `egm-review` (D-k9) | дублирует; в kit строже (рой персон) |
-| `code-review-and-quality`, `code-simplification` | review-skill хост-агента, `TRAE-code-review`, coderabbit | дублирует (кроме `code-simplification`) |
-| `debugging-and-error-recovery` | debug-skill хост-агента, `TRAE-debugger` | дублирует |
-| `security-and-hardening` | `spec-package/security-checklist.md` (D-k23) | дублирует |
-| `documentation-and-adrs` | Archcore `create_document`, `DECISIONS.md` | дублирует |
-| `ci-cd-and-automation` | `template/ci/*`, CI gate №8 (`rules/sdlc-gates.md`) | дублирует |
-| `context-engineering` | `template/context/compilation.md` | дублирует |
-| `observability-and-instrumentation` | `spec-package/observation-loop.md` | частично: цикл дрейфа есть, телеметрии нет |
-| `performance-optimization`, `browser-testing-with-devtools` | плагин chrome-devtools, MWG (D-k31) | вне kit; покрыто средой |
-| `frontend-ui-engineering`, `api-and-interface-design`, `deprecation-and-migration` | — (Impeccable — смежное, D-k14) | **не покрыто** |
-| setup-док по хостам | `template/hosts/` | та же цель, другой механизм |
+| `using-agent-skills` (meta-router) | host agent's triage skill + triage table in `rules/sdlc-core.md` | duplicate |
+| `interview-me`, `idea-refine` | host agent's triage skill (scope `vague`), skill `brainstorming` | duplicate |
+| `spec-driven-development` (PRD, `CONSTRAINTS.md`) | host agent's design skill + `spec-package/` + Archcore | duplicate; diverges on locus |
+| `constraint-driven-development` | `rules/sdlc-core.md`, `CHECKLIST.md` | duplicate |
+| `planning-and-task-breakdown` | host agent's plan skill + `spec-package/` | duplicate |
+| `incremental-implementation`, `git-workflow-and-versioning` | host agent's tdd skill, atomic-commit-discipline | duplicate |
+| `test-driven-development` | host agent's tdd skill (+ the environment skill of the same name) | duplicate |
+| `doubt-driven-development` (fresh-context review) | Goldfish / `egm-review` (D-k9) | duplicate; stricter in the kit (swarm of personas) |
+| `code-review-and-quality`, `code-simplification` | host agent's review skill, `TRAE-code-review`, coderabbit | duplicate (except `code-simplification`) |
+| `debugging-and-error-recovery` | host agent's debug skill, `TRAE-debugger` | duplicate |
+| `security-and-hardening` | `spec-package/security-checklist.md` (D-k23) | duplicate |
+| `documentation-and-adrs` | Archcore `create_document`, `DECISIONS.md` | duplicate |
+| `ci-cd-and-automation` | `template/ci/*`, CI gate No. 8 (`rules/sdlc-gates.md`) | duplicate |
+| `context-engineering` | `template/context/compilation.md` | duplicate |
+| `observability-and-instrumentation` | `spec-package/observation-loop.md` | partial: the drift loop exists, telemetry does not |
+| `performance-optimization`, `browser-testing-with-devtools` | chrome-devtools plugin, MWG (D-k31) | outside the kit; covered by the environment |
+| `frontend-ui-engineering`, `api-and-interface-design`, `deprecation-and-migration` | — (Impeccable — adjacent, D-k14) | **not covered** |
+| host setup doc | `template/hosts/` | same goal, different mechanism |
 
-## Уникальные темы
+## Unique topics
 
-Покрытия нет у трёх **доменных** тем: UI-инжиниринг (компоненты, дизайн-системы, WCAG),
-API/interface-дизайн (contract-first, Hyrum's Law), упрощение и deprecation/миграция кода.
-Это доменные скиллы, а не процесс; kit их не поставляет осознанно.
+Three **domain** topics have no coverage: UI engineering (components, design systems, WCAG),
+API/interface design (contract-first, Hyrum's Law), and code simplification and deprecation/migration.
+These are domain skills, not process; the kit deliberately does not ship them.
 
-## Если тема нужна в конкретном проекте
+## If a topic is needed in a specific project
 
-Подключать точечно и вне шаблонов kit, на уровне проекта:
+Wire it in pointwise and outside the kit templates, at the project level:
 
 ```bash
 npx skills add addyosmani/agent-skills --skill frontend-ui-engineering
 ```
 
-Вендоринг всего пака в `template/` отвергнут (D-k32): расхождение по locus спецификации,
-две модели гейтов, второй мета-роутер, дублирование host-слоя, сопровождение чужого контента.
+Vendoring the entire pack into `template/` was rejected (D-k32): divergence on the specification
+locus, two gate models, a second meta-router, duplication of the host layer, and maintenance of
+third-party content.
 
-## См. также
+## See also
 
-- `DECISIONS.md` — D-k32 (решение), D-k24 (уровни документации), D-k9 (Goldfish), D-k14 (Impeccable).
+- `DECISIONS.md` — D-k32 (decision), D-k24 (documentation levels), D-k9 (Goldfish), D-k14 (Impeccable).

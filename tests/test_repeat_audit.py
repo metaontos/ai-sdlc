@@ -214,20 +214,54 @@ class AuditorInputTests(TemporaryRepoTest):
 
 
 class DocumentationAuditTests(TemporaryRepoTest):
-    def lab_blocks(self):
-        lab = (KIT / "docs/course/03-spec-trace/lab.md").read_text()
+    def test_documentation_language_switchers_are_reciprocal(self):
+        pages = {*KIT.glob("*.md"), *(KIT / "docs").rglob("*.md")}
+        defaults = {page for page in pages if not page.name.endswith(".ru.md")}
+        russian_pages = {page.with_suffix(".ru.md") for page in defaults}
+        self.assertEqual(pages - defaults, russian_pages)
+        self.assertIn(KIT / "README.md", defaults)
+        for default in sorted(defaults):
+            russian = default.with_suffix(".ru.md")
+            with self.subTest(page=default.relative_to(KIT)):
+                header = default.read_text().splitlines()[0]
+                russian_header = russian.read_text().splitlines()[0]
+                self.assertEqual(
+                    russian_header,
+                    f"[English]({default.name}) | **Русский**",
+                )
+                self.assertEqual(
+                    header,
+                    f"**English** | [Русский]({russian.name})",
+                )
+
+    def test_changelog_release_headings_match_between_languages(self):
+        def release_headings(name):
+            return re.findall(r"(?m)^## \[[^]]+\].*$", (KIT / name).read_text())
+
+        english = release_headings("CHANGELOG.md")
+        self.assertTrue(english)
+        self.assertEqual(english, release_headings("CHANGELOG.ru.md"))
+
+    def lab_blocks(self, name):
+        lab = (KIT / "docs/course/03-spec-trace" / name).read_text()
         return [textwrap.dedent(block) for block in
                 re.findall(r"(?ms)^   ```markdown\n(.*?)^   ```", lab)]
 
     def test_lab_finishes_with_no_orphans(self):
-        blocks = self.lab_blocks()
         spec = self.repo / "SPEC.md"
-        spec.write_text(blocks[0] + "\n" + blocks[1])
-        docs, edges, reqs = AUDIT.collect(self.repo, [self.repo])
-        self.assertEqual(AUDIT.trace_report(docs, edges, reqs)["orphan_requirements"], [])
+        for name in ("lab.md", "lab.ru.md"):
+            with self.subTest(name=name):
+                first, second = self.lab_blocks(name)
+                spec.write_text(first + "\n" + second)
+                docs, edges, reqs = AUDIT.collect(self.repo, [self.repo])
+                self.assertEqual(AUDIT.trace_report(docs, edges, reqs)["orphan_requirements"], [])
 
     def test_lab_metadata_matches_documented_review_lifecycle(self):
-        self.assertEqual(AUDIT.parse_frontmatter(self.lab_blocks()[0])["lifecycle"], "review")
+        for name in ("lab.md", "lab.ru.md"):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    AUDIT.parse_frontmatter(self.lab_blocks(name)[0])["lifecycle"], "review"
+                )
 
     def test_branch_protection_example_is_typed_and_matches_ci_job(self):
         guide = (KIT / "template/ci/branch-protection.md").read_text()
@@ -253,30 +287,34 @@ class DocumentationAuditTests(TemporaryRepoTest):
         self.assertIn("macos-latest", workflow)
 
     def test_verify_dependency_is_not_denied_in_course(self):
-        course = (KIT / "docs/course/05-contribute/README.md").read_text()
+        course = (KIT / "docs/course/05-contribute/README.ru.md").read_text()
         self.assertNotIn("`make verify` не требует `archcore`", course)
 
     def test_repeat_apply_does_not_promise_to_preserve_all_edits(self):
-        course = (KIT / "docs/course/01-install/README.md").read_text()
+        course = (KIT / "docs/course/01-install/README.ru.md").read_text()
         self.assertNotIn("он не перезаписывает пользовательские правки", " ".join(course.split()))
 
     def test_mcp_activation_is_host_specific_in_runbook(self):
-        onboarding = (KIT / "ONBOARDING.md").read_text()
-        self.assertIn("enableAllProjectMcpServers", onboarding)
-        self.assertIn("opencode", onboarding)
-        self.assertIn("service stop", onboarding)
-        checklist = (KIT / "CHECKLIST.md").read_text()
-        self.assertIn("enableAllProjectMcpServers", checklist)
-        self.assertIn("фоновый сервис", checklist)
+        for suffix, service in (("", "background service"), (".ru", "фоновый сервис")):
+            with self.subTest(suffix=suffix):
+                onboarding = (KIT / f"ONBOARDING{suffix}.md").read_text()
+                self.assertIn("enableAllProjectMcpServers", onboarding)
+                self.assertIn("opencode", onboarding)
+                self.assertIn("service stop", onboarding)
+                checklist = (KIT / f"CHECKLIST{suffix}.md").read_text()
+                self.assertIn("enableAllProjectMcpServers", checklist)
+                self.assertIn(service, checklist)
 
     def test_external_memory_layer_is_documented_as_out_of_scope(self):
         hosts = (KIT / "template/hosts/README.md").read_text()
         self.assertIn("Внешние опциональные слои", hosts)
         self.assertIn("Hindsight", hosts)
         self.assertIn("hindsight.ai/oss", hosts)
-        onboarding = (KIT / "ONBOARDING.md").read_text()
-        self.assertIn("Hindsight", onboarding)
-        self.assertIn("не встраивай", onboarding)
+        for suffix, prohibition in (("", "do not embed"), (".ru", "не встраивай")):
+            with self.subTest(suffix=suffix):
+                onboarding = (KIT / f"ONBOARDING{suffix}.md").read_text()
+                self.assertIn("Hindsight", onboarding)
+                self.assertIn(prohibition, onboarding)
 
     def test_external_design_skill_is_documented_as_out_of_scope(self):
         hosts = (KIT / "template/hosts/README.md").read_text()

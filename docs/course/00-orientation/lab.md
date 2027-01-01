@@ -1,27 +1,29 @@
-# Лабораторная 00 — Recon целевого репозитория
+**English** | [Русский](lab.ru.md)
 
-## Цель
+# Lab 00: Explore a target repository
 
-Создать песочницу-репозиторий и выполнить read-only recon — собрать факты о репозитории,
-**ничего в нём не меняя**. Записать результат recon как структурированный вывод.
+## Goal
 
-## Подготовка
+Create a sandbox repository and perform read-only recon: gather facts about the
+repository **without changing it**. Record the findings in a structured report.
 
-- Kit доступен по абсолютному пути: `<PATH_TO_AI_SDLC>`.
-- Установлен `git`.
-- Прочитан [ONBOARDING.md](../../../ONBOARDING.md), раздел «Шаг 1. Recon (только чтение)».
+## Setup
 
-Переменные, используемые в шагах:
+- The kit is available at the absolute path `<PATH_TO_AI_SDLC>`.
+- Git is installed.
+- Read the read-only recon section of [ONBOARDING.md](../../../ONBOARDING.md).
+
+Set the variables used in this lab:
 
 ```bash
 export SANDBOX=/tmp/ai-sdlc-sandbox
 export KIT=<PATH_TO_AI_SDLC>
 ```
 
-## Шаги
+## Steps
 
-1. Создай песочницу как обычный git-репозиторий и наполни её так, чтобы recon было что
-   находить (несколько стеков, DOC_ROOT, заготовка `.trae/`):
+1. Create a Git sandbox and add sample files for stack detection, `DOC_ROOT`, and `.trae/`.
+   The command deletes any existing sandbox at `$SANDBOX`, so use a disposable path:
 
    ```bash
    rm -rf "$SANDBOX" && mkdir -p "$SANDBOX" && cd "$SANDBOX"
@@ -33,21 +35,21 @@ export KIT=<PATH_TO_AI_SDLC>
    git add -A && git commit -qm "init sandbox"
    ```
 
-2. Зафиксируй редакцию ONBOARDING как источник процедуры recon (прочитай файл):
+2. Consult `ONBOARDING.md` as the authoritative source for the recon procedure:
 
    ```bash
    sed -n '26,48p' "$KIT/ONBOARDING.md"
    ```
 
-3. Определи стеки (recon, только чтение):
+3. Identify the technology stacks without changing any files:
 
    ```bash
    ls -A "$SANDBOX"
    ls "$SANDBOX"/package.json "$SANDBOX"/pyproject.toml "$SANDBOX"/Package.swift 2>/dev/null
    ```
 
-4. Определи `DOC_ROOT` — первый существующий из кандидатов адаптера хоста
-   (`HOST_DOC_ROOT_CANDIDATES`; по умолчанию `docs/spec` → `docs`):
+4. Determine `DOC_ROOT`: the first existing candidate from the host adapter's
+   `HOST_DOC_ROOT_CANDIDATES`. The default search order is `docs/spec`, then `docs`:
 
    ```bash
    for c in docs/spec docs; do
@@ -55,13 +57,13 @@ export KIT=<PATH_TO_AI_SDLC>
    done
    ```
 
-5. Проверь существующие `.trae/*` (их содержимое не трогаем):
+5. Inspect the existing `.trae/*` entries without modifying them:
 
    ```bash
    ls -A "$SANDBOX/.trae" 2>/dev/null
    ```
 
-6. Проверь `AGENTS.md` на маркеры managed-блока и наличие CI/Archcore:
+6. Look for managed block markers in `AGENTS.md`, and check whether CI and Archcore are present:
 
    ```bash
    grep -l "ai-sdlc-toolkit:start" "$SANDBOX/AGENTS.md" 2>/dev/null
@@ -69,14 +71,14 @@ export KIT=<PATH_TO_AI_SDLC>
    [ -d "$SANDBOX/.archcore" ] && echo "archcore: есть" || echo "archcore: нет"
    ```
 
-7. Убедись, что recon ничего не изменил (git-статус пуст):
+7. Confirm that recon did not change anything: Git status should produce no output.
 
    ```bash
    git -C "$SANDBOX" status --porcelain
    ```
 
-8. Запиши вывод recon в файл-отчёт внутри песочницы (единственная запись лабы; вне репо
-   контура она допустима):
+8. Write the recon report inside the sandbox. This is the only write during recon,
+   and it takes place outside the kit repository:
 
    ```bash
    cat > "$SANDBOX/RECON.md" <<EOF
@@ -92,21 +94,21 @@ export KIT=<PATH_TO_AI_SDLC>
    cat "$SANDBOX/RECON.md"
    ```
 
-## Ожидаемый результат
+## Expected result
 
-- Песочница `/tmp/ai-sdlc-sandbox` — рабочий git-репозиторий с одним коммитом.
-- Ни один файл kit в процессе не изменён.
-- Вывод recon фиксирует факты о стеках, `DOC_ROOT` (`docs/spec`), содержимом `.trae/*`,
-  `AGENTS.md`, CI и Archcore.
-- До шага 8 `git status --porcelain` пуст — recon read-only.
+- The sandbox at `/tmp/ai-sdlc-sandbox` is a Git repository with one commit.
+- No kit files have changed.
+- The report records the detected stacks, `DOC_ROOT` (`docs/spec`), `.trae/*` contents,
+  `AGENTS.md`, CI, and Archcore.
+- After sandbox setup and before step 8, `git status --porcelain` produces no output.
 
-## Критерии готовности
+## Completion criteria
 
-- [ ] `git -C "$SANDBOX" rev-parse --is-inside-work-tree` возвращает `true`.
-- [ ] `DOC_ROOT` определён как первый существующий кандидат (`docs/spec`).
-- [ ] Задокументированы существующие `.trae/*` и их содержимое **не изменено**.
-- [ ] Отсутствие маркеров `ai-sdlc-toolkit:start/end` в `AGENTS.md` зафиксировано.
-- [ ] Вывод recon содержит все ключи: `PROJECT_NAME`, `REPO_PATH`, `DOC_ROOT`, стеки,
+- [ ] `git -C "$SANDBOX" rev-parse --is-inside-work-tree` returns `true`.
+- [ ] `DOC_ROOT` is the first existing candidate, `docs/spec`.
+- [ ] Existing `.trae/*` entries are documented and their contents are **unchanged**.
+- [ ] The report notes that `AGENTS.md` has no `ai-sdlc-toolkit:start/end` markers.
+- [ ] The report includes all keys: `PROJECT_NAME`, `REPO_PATH`, `DOC_ROOT`, stacks,
       `.trae/*`, `AGENTS.md`, `CI`, `Archcore`.
-- [ ] На шаге 7 git-статус пуст (recon не порождает изменений).
-- [ ] Никакие файлы kit не изменены.
+- [ ] Git status at step 7 produces no output: recon made no changes.
+- [ ] No kit files have changed.

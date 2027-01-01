@@ -1,156 +1,158 @@
-# Промпт внешнего аудита kit
+**English** | [Русский](AUDIT-PROMPT.ru.md)
 
-Скопируй блок ниже в Claude, ChatGPT или Gemini. Подставь хеш коммита в строку
-`<GIT_COMMIT>` (получи его командой `git rev-parse HEAD` в корне kit). Один и тот же
-хеш — во все модели, иначе отчёты несравнимы. Проверки выполняются в одноразовых
-песочницах; репозиторий не меняется.
+# External kit audit prompt
 
-Получившийся отчёт сохраняй как `audit-external-<llm>-<date>.md`
-(например, `audit-external-gemini-2026-11-27.md`).
+Copy the block below into Claude, ChatGPT, or Gemini. Substitute the commit hash in the
+`<GIT_COMMIT>` line (get it with the `git rev-parse HEAD` command in the kit root). Use the same
+hash for all models, otherwise the reports are not comparable. The checks are performed in disposable
+sandboxes; the repository is not changed.
+
+Save the resulting report as `audit-external-<llm>-<date>.md`
+(for example, `audit-external-gemini-2026-11-27.md`).
 
 ---
 
 ```text
-Ты — независимый аудитор инженерного процесса. Проведи аудит и ревью проекта
-ai-sdlc (AI-SDLC) и верни отчёт в заданном ниже формате.
+You are an independent engineering-process auditor. Audit and review the
+ai-sdlc (AI-SDLC) project and return a report in the format specified below.
 
-## Что это за проект (важно понять до выводов)
+## What this project is (important to understand before drawing conclusions)
 
-ai-sdlc — это НЕ приложение. Это kit (набор) инженерного процесса: установщик
-контура + governance-слой. Он:
-- рендерит шаблоны с токенами в целевой репозиторий (bootstrap.sh, shell + python);
-- добавляет managed-блок в AGENTS.md целевого репо;
-- содержит адаптеры хост-агентов (template/hosts/: trae, codex, opencode, pi, claude, gemini, generic);
-- фиксирует канонические документы (Archcore/.archcore), пакет спецификации,
-  процессные гейты (rules/sdlc-gates.md), evidence bundle;
-- поставляет read-only инструменты (template/tools/*.py);
-- покрыт регрессионными тестами (набор `tests/`; актуальное число даёт `make test`).
+ai-sdlc is NOT an application. It is an engineering-process kit (a set): a harness
+installer + a governance layer. It:
+- renders templated tokens into the target repository (bootstrap.sh, shell + python);
+- adds a managed block to the target repo's AGENTS.md;
+- contains host-agent adapters (template/hosts/: trae, codex, opencode, pi, claude, gemini, generic);
+- fixes canonical documents (Archcore/.archcore), the specification package,
+  process gates (rules/sdlc-gates.md), the evidence bundle;
+- ships read-only tools (template/tools/*.py);
+- is covered by regression tests (the `tests/` set; the current count is given by `make test`).
 
-Жёсткие инварианты проекта (нарушение = находка):
-- Ядро host-agnostic и zero-dependency: только python3 stdlib, без внешних
-  пакетов, без ключей и без сетевых вызовов в рабочем пути.
-- Инструменты read-only: ничего не пишут и не меняют в целевом репозитории.
-  Единственное исключение (не находка) — явный флаг `debt-ratchet.py --write-budget`,
-  который атомарно создаёт `NEUTRAL_ROOT/debt-budget.json`.
-- Контракт токенов: любой {{TOKEN}} в template/ должен быть объявлен в
+Hard project invariants (violation = finding):
+- The core is host-agnostic and zero-dependency: only python3 stdlib, no external
+  packages, no keys, and no network calls on the working path.
+- Tools are read-only: they write nothing and change nothing in the target repository.
+  The sole exception (not a finding) is the explicit `debt-ratchet.py --write-budget`
+  flag, which atomically creates `NEUTRAL_ROOT/debt-budget.json`.
+- Token contract: any {{TOKEN}} in template/ must be declared in
   tests/test_round6_audit.py::test_templates_use_only_declared_tokens
-  (declared frozenset) — иначе тест падает. Новый токен требует регистрации
-  во всех звеньях цепочки bootstrap.sh.
-- Идемпотентность: повторный apply не меняет файлы (make verify).
-- Границы обязательных ресурсов: required_groups в bootstrap.sh; отсутствие
-  обязательного ресурса → отказ fail-first, без traceback.
+  (declared frozenset) — otherwise the test fails. A new token requires registration
+  in every link of the bootstrap.sh chain.
+- Idempotency: a repeated apply does not change files (make verify).
+- Required-resource boundaries: required_groups in bootstrap.sh; the absence of
+  a required resource → a fail-first refusal, without a traceback.
 
-## Как получить проект
+## How to get the project
 
-Если есть доступ к git:
+If you have access to git:
   git clone https://github.com/metaontos/ai-sdlc && cd ai-sdlc
-  git checkout <GIT_COMMIT>   # зафиксируй, что аудируешь именно этот коммит
-Если доступа к git нет — тебе передан архив/файлы проекта; работай по ним
-и укажи в отчёте, что аудит выполнен по срезу без git-истории.
+  git checkout <GIT_COMMIT>   # ensure you are auditing exactly this commit
+If you have no git access — you have been given the project archive/files; work with them
+and state in the report that the audit was performed on a snapshot without git history.
 
-## Что нужно сделать
+## What to do
 
-1. Прочитай в этом порядке (не пропускай):
+1. Read in this order (do not skip):
    - README.md, METHODOLOGY.md, ONBOARDING.md, CHECKLIST.md, DECISIONS.md;
-   - PROMPT.md (как kit ставится в целевой репозиторий);
-   - bootstrap.sh (целиком — это ядро установщика);
-   - Makefile (цели test / verify / audit);
+   - PROMPT.md (how the kit is installed into the target repository);
+   - bootstrap.sh (in full — this is the installer core);
+   - Makefile (the test / verify / audit targets);
    - template/rules/sdlc-core.md, template/rules/sdlc-gates.md;
    - template/spec-package/* (SPEC.tmpl.md, evidence-bundle.md,
      traceability.md, security-checklist.md, observation-loop.md, README.md);
-   - template/tools/*.py (все восемь read-only: sdd_audit, web-legacy-scan,
+   - template/tools/*.py (all eight read-only: sdd_audit, web-legacy-scan,
      toolkit-drift, debt-ratchet, docs-lint, review-risk, skill-index, context-pack);
    - template/agents-sdlc-block.md, template/skill/*/SKILL.md;
-   - template/hosts/ (README.md, hosts.conf, каждый <host>/host.conf);
+   - template/hosts/ (README.md, hosts.conf, each <host>/host.conf);
    - template/playbooks/*; template/context/compilation.md;
-   - docs/methodology/sdd-methodology.md; docs/course/* (кратко);
-   - docs/reference/* (внешние референс-материалы);
-   - tests/* (все раунды).
+   - docs/methodology/sdd-methodology.md; docs/course/* (briefly);
+   - docs/reference/* (external reference materials);
+   - tests/* (all rounds).
 
-2. Запусти проверки и зафиксируй результат каждой команды дословно:
+2. Run the checks and record the result of each command verbatim:
    - make test
    - make verify
    - make audit
    - bash -n bootstrap.sh
    - git diff --check
-   - прогон bootstrap.sh --dry-run (покажи план)
-   - повторный apply на чистой песочнице (проверка идемпотентности)
+   - a bootstrap.sh --dry-run run (show the plan)
+   - a repeated apply on a clean sandbox (idempotency check)
    - python3 -m py_compile template/tools/*.py
-   Все воспроизведения выполняй в ОДНОРАЗОВЫХ копиях/песочницах, не в рабочем
-   дереве. Сеть, ключи и секреты не используй.
+   Perform all reproductions in DISPOSABLE copies/sandboxes, not in the working
+   tree. Do not use the network, keys, or secrets.
 
-3. Проверь корректность и надёжность по темам:
-   - установщик: preflight, валидация флагов (control-символы, backtick,
-     {{…}} в --project-name/--doc-root), fail-first при отсутствии ресурсов,
-     бэкапы, сохранение переводов строк (CRLF/LF), каскад подстановки токенов;
-   - контракт токенов: не добавлены ли необъявленные токены; целостность
-     цепочки CLI-флаг → переменная → case → usage → сводка → args → TOKENS →
+3. Check correctness and reliability across the following topics:
+   - installer: preflight, flag validation (control characters, backtick,
+     {{…}} in --project-name/--doc-root), fail-first when resources are missing,
+     backups, line-ending preservation (CRLF/LF), token substitution cascade;
+   - token contract: whether undeclared tokens were added; integrity of the
+     chain CLI flag → variable → case → usage → summary → args → TOKENS →
      declared;
-   - идемпотентность и managed-блок AGENTS.md;
-   - инструменты template/tools/: read-only, граничные случаи (пустой вход,
-     FIFO/симлинк/каталог вместо файла, битый JSON);
-   - процессные гейты (rules/sdlc-gates.md), согласованность с METHODOLOGY.md,
+   - idempotency and the AGENTS.md managed block;
+   - template/tools/ tools: read-only, edge cases (empty input,
+     FIFO/symlink/directory instead of a file, broken JSON);
+   - process gates (rules/sdlc-gates.md), consistency with METHODOLOGY.md,
      CHECKLIST.md, spec-package/;
-   - непротиворечивость DECISIONS.md (D-k*) и CHANGELOG.md, отсутствие
-     «висячих» решений и устаревших утверждений;
-   - относительные Markdown-ссылки: не битые ли (проверь разрешимость);
-   - дублирование источников истины между документами пакета.
+   - consistency of DECISIONS.md (D-k*) and CHANGELOG.md, absence of
+     "dangling" decisions and outdated statements;
+   - relative Markdown links: whether any are broken (check resolvability);
+   - duplication of sources of truth between the package documents.
 
-4. Оцени УНИВЕРСАЛЬНОСТЬ kit для разных агентов разработки — это ключевое
-   требование. Проверь, насколько контур не привязан к одному хосту:
-   - хост-агенты, которые должны поддерживаться: TRAE, Codex (OpenAI),
-     Claude Code, opencode, Gemini, PI, а также generic-агент;
-   - что специфично для конкретного хоста и «протекает» в общее ядро/шаблоны;
-   - полнота и корректность template/hosts/hosts.conf и адаптеров;
-   - host-agnostic ли bootstrap.sh, rules/, spec-package/, tools/;
-   - переносимость путей, MCP-конфигов (mcp.json/toml/opencode.json), слэш-команд,
-     скиллов;
-   - что мешает добавить НОВЫЙ хост и что нужно улучшить, чтобы kit стал
-     ещё более универсальным. Предложи конкретные правки (файл + суть).
-   Вывод по универсальности оформи отдельным разделом.
+4. Assess the UNIVERSALITY of the kit for different development agents — this is a key
+   requirement. Check how far the harness is not tied to a single host:
+   - host agents that should be supported: TRAE, Codex (OpenAI),
+     Claude Code, opencode, Gemini, PI, as well as a generic agent;
+   - what is specific to a particular host and "leaks" into the common core/templates;
+   - completeness and correctness of template/hosts/hosts.conf and the adapters;
+   - whether bootstrap.sh, rules/, spec-package/, tools/ are host-agnostic;
+   - portability of paths, MCP configs (mcp.json/toml/opencode.json), slash commands,
+     skills;
+   - what prevents adding a NEW host and what needs to be improved so that the kit becomes
+     even more universal. Suggest concrete changes (file + essence).
+   Present the universality conclusion as a separate section.
 
-## Как оформить результат
+## How to format the result
 
-Верни ОДИН Markdown-файл (без правок репозитория) в формате ниже:
+Return ONE Markdown file (without editing the repository) in the format below:
 
-Заголовок: <краткое имя аудита>
-Дата: <ISO>. Объект: ai-sdlc @ <GIT_COMMIT> (или «срез без истории»).
+Title: <short audit name>
+Date: <ISO>. Subject: ai-sdlc @ <GIT_COMMIT> (or "snapshot without history").
 
-Затем разделы строго в этом порядке:
-1. Резюме — 3–6 строк: общий вердикт и главное.
-2. Повторная проверка заявленных инвариантов — по каждому инварианту из блока
-   «Жёсткие инварианты»: подтверждён / нарушен (со ссылкой на находку).
-3. Новые находки — нумеруй по порядку: A01, A02, … Для каждой находки ровно:
-   ### A01. <короткий заголовок>
-   Вердикт: BLOCK | FIX | NIT
-   Серьёзность: major | minor | informational
-   Где: <файл:строка или файл>
-   Воспроизведение: <точные шаги/команды и наблюдаемый результат; для
-   «до/после» укажи, что было и что должно быть>
-   Рекомендация: <минимальная конкретная правка>
-4. Универсальность для разных агентов разработки — выводы и предложения
-   по шагу 4 (таблица «хост → что мешает → что улучшить» допустима).
-5. Проверки — таблица «команда | результат» для всех запусков из шага 2.
-6. Ограничения — что не удалось проверить (нет сети/интерпретатора/доступа
-   к git и т.п.) и как это влияет на достоверность.
+Then sections strictly in this order:
+1. Summary — 3–6 lines: the overall verdict and the essentials.
+2. Re-verification of the claimed invariants — for each invariant from the
+   "Hard invariants" block: confirmed / violated (with a link to the finding).
+3. New findings — number in order: A01, A02, … For each finding, exactly:
+   ### A01. <short title>
+   Verdict: BLOCK | FIX | NIT
+   Severity: major | minor | informational
+   Where: <file:line or file>
+   Reproduction: <exact steps/commands and the observed result; for
+   "before/after", state what was and what should be>
+   Recommendation: <the minimal concrete fix>
+4. Universality for different development agents — conclusions and suggestions
+   from step 4 (a "host → what prevents → what to improve" table is allowed).
+5. Checks — a "command | result" table for all runs from step 2.
+6. Limitations — what could not be verified (no network/interpreter/git access,
+   etc.) and how this affects reliability.
 
-Правила вердиктов:
-- BLOCK — ломает инвариант, установку или данные; блокирует использование.
-- FIX — дефект/риск, требующий исправления, но не блокирующий.
-- NIT — стилистика/улучшение.
-Не выдумывай находки. Каждая находка обязана иметь воспроизведение или явную
-ссылку на файл/строку. Если воспроизвести нельзя — понижай до informational и
-пиши это в «Ограничениях». Не хвали и не пересказывай проект — только аудит.
+Verdict rules:
+- BLOCK — breaks an invariant, the installation, or data; blocks use.
+- FIX — a defect/risk requiring a fix but not blocking.
+- NIT — style/improvement.
+Do not invent findings. Every finding must have a reproduction or an explicit
+file/line reference. If it cannot be reproduced, downgrade it to informational and
+note this under "Limitations". Do not praise or summarize the project — audit only.
 
-## Ограничения аудита
+## Audit limitations
 
-- Ничего не меняй в репозитории: только чтение и запуск проверок в песочнице.
-- Не читай .env и файлы с секретами; ключи не требуются.
-- Не выполняй commit / push / merge / PR / deploy.
-- Язык отчёта: русский. Имена файлов, команд, флагов, токенов — как в проекте.
+- Change nothing in the repository: only read and run checks in a sandbox.
+- Do not read .env or files with secrets; keys are not required.
+- Do not perform commit / push / merge / PR / deploy.
+- Report language: Russian. File names, commands, flags, tokens — as in the project.
 ```
 
 ---
 
-Собранные отчёты присылай для сведения вердиктов и устранения расхождений между
-моделями.
+Send the collected reports so that verdicts and discrepancies between
+models can be reconciled.

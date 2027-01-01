@@ -1,65 +1,67 @@
-# Модуль 05 — самопроверка
+**English** | [Русский](quiz.ru.md)
 
-Ответьте до просмотра раздела `## Ответы`. Вопросы 1–8 покрывают уроки 1–4; формулировать
-ответы своими словами достаточно — сверьтесь с kit при сомнениях.
+# Module 05 - Self Test
 
-1. Где вносить изменение процесса AI-SDLC, что делать после правки и почему нельзя править
-   правила в целевом репозитории вместо `template/`?
+Answer the questions before reading the Answers section. Questions 1–8 cover lessons 1–4; Formulating answers
+in your own words is enough - check with kit if in doubt.
 
-2. Как `bootstrap.sh` обеспечивает идемпотентность? Какие статусы возвращает запись файла?
+1. Where to make a change to the AI-SDLC process, what to do after the edit, and why can’t you edit
+   the rules in the target repository instead of `template/`?
 
-3. Перечислите ключевые поля `host.conf` и объясните назначение `HOST_MCP_TEMPLATE` и
+2. How does `bootstrap.sh` achieve idempotency? What statuses does a file record return?
+
+3. List the key fields of `host.conf` and explain the purpose of `HOST_MCP_TEMPLATE` and
    `HOST_MCP_MODE`.
 
-4. Где должен лежать шаблон MCP-конфига хоста и как указывается путь в `HOST_MCP_TEMPLATE`?
+4. Where should the host MCP config template be located and how should the path in
+   `HOST_MCP_TEMPLATE` be specified?
 
-5. Какие два условия дают fail-first в `bootstrap.sh` при выборе хоста/раскладки?
+5. What two conditions give fail-first in `bootstrap.sh` when choosing a host/layout?
 
-6. Как работает профиль `--profile NAME`? Что происходит при неизвестном профиле?
+6. How does the `--profile NAME` profile work? What happens with an unknown profile?
 
-7. Что нужно сделать при изменении ядра (`sdlc-core.md`/`sdlc-gates.md`), чтобы не сломать
-   переносимость и историю решений?
+7. What needs to be done when changing the core (`sdlc-core.md`/`sdlc-gates.md`) so as not to
+   break portability and decision history?
 
-8. Могут ли плейбуки содержать «придуманные» команды, если маркер стека не найден?
+8. Can playbooks contain "made up" commands if the stack marker is not found?
 
-## Ответы
+## Answers
 
-1. Единственный владелец шаблонов — `template/`. Правьте шаблоны там, затем прогоните
-   `bootstrap.sh` по целевым репозиториям (идемпотентно); при изменении решения ядра обновите
-   `DECISIONS.md` (METHODOLOGY §9). Править целевой репозиторий нельзя: правка не попадёт в
-   шаблон, не разойдётся по другим репозиториям и будет затёрта следующим прогоном.
+1. The sole owner of the templates is `template/`. Edit the templates there, then run
+   `bootstrap.sh` against the target repositories (idempotently); if the core solution changes,
+   update `DECISIONS.md` (METHODOLOGY §9). You cannot edit the target repository: the edit will not
+   go into the template, will not be distributed to other repositories, and will be overwritten by
+   the next run.
 
-2. Через `write_text`, который сперва сравнивает содержимое и возвращает `created | updated |
-   unchanged`; при неизменном источнике повторный прогон не меняет дерево. На этом построен
-   `make verify`.
+2. Via `write_text`, which first compares the contents and returns `created | updated | unchanged`;
+   with a constant source, repeated runs do not change the tree. `make verify` is built on this.
 
 3. `HOST_NAME`, `HOST_STATUS`, `HOST_NEUTRAL_ROOT`, `HOST_RULES_DIR`, `HOST_SKILLS_DIR`,
    `HOST_MCP_PATH`, `HOST_MCP_TEMPLATE`, `HOST_MCP_MODE`, `HOST_MCP_JSON_KEY`,
-   `HOST_MCP_JSON_UNION`, а также `HOST_SUBAGENTS`, `HOST_HOOKS`,
-   `HOST_GRAPHIFY_PLATFORM` (если профиль включает Graphify). `HOST_MCP_TEMPLATE` задаёт
-   шаблон MCP-конфига (путь относительно `template/`); `HOST_MCP_MODE` выбирает способ объявления
-   MCP — `merge-json`, `write-file` или `none`.
+   `HOST_MCP_JSON_UNION`, as well as `HOST_SUBAGENTS`, `HOST_HOOKS`, `HOST_GRAPHIFY_PLATFORM` (if
+   the profile includes Graphify). `HOST_MCP_TEMPLATE` specifies the MCP config template (path
+   relative to `template/`); `HOST_MCP_MODE` selects the MCP announcement method - `merge-json`,
+   `write-file` or `none`.
 
-4. Шаблон MCP-конфига лежит **внутрь каталога хоста** (`template/hosts/<NAME>/…`), а в
-   `HOST_MCP_TEMPLATE` указывается путь **относительно `template/`** (например
+4. The MCP config template lies **inside the host directory** (`template/hosts/<NAME>/…`), and
+   `HOST_MCP_TEMPLATE` specifies the path **relative to `template/`** (for example
    `hosts/trae/mcp.json.tmpl`).
 
-5. Неизвестный хост (нет в `hosts.conf` или нет каталога `template/hosts/<NAME>/`); отсутствие
-   шаблона MCP при `HOST_MCP_MODE != none`. Оба — до записи в целевой репозиторий.
+5. Unknown host (not in `hosts.conf` or no `template/hosts/<NAME>/` directory); absence of MCP
+   template with `HOST_MCP_MODE != none`. Both - before writing to the target repository.
 
-6. Профиль активируется флагом `--profile NAME`: `template/profiles/<NAME>/rules/*.md`
-   дополняют базовые правила (одноимённые разделы добавляются без второй YAML-шапки),
-   а `profile.conf` задаёт
-   `DOC_ROOT_DEFAULT` и `RUN_GRAPHIFY_INSTALL`. Неизвестный профиль — fail-first, без записи.
+6. The profile is activated by the `--profile NAME` flag: `template/profiles/<NAME>/rules/*.md`
+   complements the basic rules (sections of the same name are added without a second YAML header),
+   and `profile.conf` specifies `DOC_ROOT_DEFAULT` and `RUN_GRAPHIFY_INSTALL`. Unknown profile -
+   fail-first, no entry.
 
-7. Использовать host-нейтральные токены (`{{NEUTRAL_ROOT}}`, `{{RULES_DIR}}`, `{{SKILLS_DIR}}` и
-   др.) вместо host-специфичных путей; обновить `DECISIONS.md` (решения ядра) и `CHANGELOG.md`;
-   прогнать `make test`, `make verify` и `make lint`, сохранив идемпотентность;
-   `make verify` требует Archcore CLI в `PATH`; не добавлять forward-compat
-   заглушки «на будущее».
+7. Use host-neutral tokens (`{{NEUTRAL_ROOT}}`, `{{RULES_DIR}}`, `{{SKILLS_DIR}}`, etc.) instead of
+   host-specific paths; update `DECISIONS.md` (core solutions) and `CHANGELOG.md`; drive away
+   `make test`, `make verify` and `make lint`, maintaining idempotency; `make verify` requires
+   Archcore CLI in `PATH`; do not add forward-compat stubs “for the future”.
 
-8. Нет. Правило плейбуков: не выдумывать команды — сначала определи стек по файлам-маркерам;
-   если маркер не найден, сообщи, что стек не определён.
+8. No. Playbook rule: do not invent commands - first determine the stack using marker files; if the
+   token is not found, report that the stack is undefined.
 
-Сверяйте ответы с kit: `bootstrap.sh`, `template/hosts/README.md`, `template/profiles/` и
-`DECISIONS.md` — в них источник фактов о раскладке, профилях и решениях ядра.
+Check the answers with kit: `bootstrap.sh`, `template/hosts/README.md`, `template/profiles/` and
+`DECISIONS.md` - they are a source of facts about the layout, profiles and core solutions.

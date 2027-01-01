@@ -1,67 +1,69 @@
-# Самопроверка 01 — Установка контура
+**English** | [Русский](quiz.ru.md)
 
-Восемь вопросов. Сначала ответь сам, затем сверься с разделом «Ответы».
+# Quiz 01: Install the harness
 
-Раздел охватывает: флаги `bootstrap.sh`, fail-first preflight, бэкап и идемпотентность,
-слой хостов (`host.conf`, реестр, токены) и порядок шагов внедрения из
+Answer the eight questions before reading the Answers section.
+
+Topics: `bootstrap.sh` flags, fail-first preflight, backups and idempotency, the host
+layer (`host.conf`, the registry, and tokens), and the installation sequence in
 [ONBOARDING.md](../../../ONBOARDING.md).
 
-## Вопросы
+## Questions
 
-1. Какой флаг `bootstrap.sh` обязателен и что произойдёт без него?
+1. Which `bootstrap.sh` flag is required, and what happens if you omit it?
 
-2. Что делает флаг `--dry-run`? Меняется ли git-статус целевого репозитория на этом шаге?
+2. What does `--dry-run` do? Does it change the target repository's Git status?
 
-3. Куда сохраняется состояние A и с помощью какого флага бэкап можно отключить?
-   Какая строка добавляется в `.gitignore`?
+3. Where is state A saved? Which flag skips the backup? What entry goes into `.gitignore`?
 
-4. Как bootstrap определяет `DOC_ROOT`, если флаг `--doc-root` не задан?
+4. How does bootstrap determine `DOC_ROOT` if `--doc-root` is not set?
 
-5. Назови любые четыре вещи из списка «Чего bootstrap НЕ делает».
+5. Name four things that bootstrap does not do.
 
-6. Какое из полей `host.conf` задаёт режим объявления MCP-сервера и какие значения оно
-   принимает? Какое поле задаёт статус хоста?
+6. Which `host.conf` field controls how the MCP server is declared, and what values
+   does it accept? Which field sets the host status?
 
-7. Что находится в реестре `template/hosts/hosts.conf` и какой хост является эталоном?
+7. What does `template/hosts/hosts.conf` contain, and which host is the reference?
 
-8. Восстанови порядок шагов внедрения из ONBOARDING и укажи, какой шаг создаёт `.archcore/`.
+8. Put the onboarding steps in order. Which one creates `.archcore/`?
 
-## Ответы
+## Answers
 
-1. **`--repo PATH`** (абсолютный путь к целевому git-репозиторию). Без него скрипт сразу
-   завершается с ошибкой «--repo обязателен» и печатает usage.
+1. **`--repo PATH`** takes the absolute path to the target Git repository. Without it,
+   the script exits immediately, reports `--repo обязателен` (`--repo is required`),
+   and prints usage information.
 
-2. **`--dry-run`** печатает план (список файлов с префиксом `[dry-run]`) и **ничего не
-   записывает**. Git-статус целевого репозитория не меняется.
+2. **`--dry-run`** prints the plan as a list of files prefixed with `[dry-run]` and
+   **writes nothing**. The target repository's Git status does not change.
 
-3. Состояние A сохраняется в **`.sdlc-backup-A/`**; отключить бэкап — флаг **`--no-backup`**.
-   Исходный бэкап создаётся один раз и не перезаписывается повторным apply.
-   В `.gitignore` добавляется строка **`.sdlc-backup-*/`**.
+3. State A is saved in **`.sdlc-backup-A/`**. Use **`--no-backup`** to skip it.
+   Bootstrap creates the original backup once and does not overwrite it on subsequent
+   runs. It adds **`.sdlc-backup-*/`** to `.gitignore`.
 
-4. Берётся **первый существующий** из кандидатов адаптера хоста
-   (`HOST_DOC_ROOT_CANDIDATES`; по умолчанию `docs/spec` → `docs`). Если ни одного
-   нет — используется `DOC_ROOT_DEFAULT` профиля, иначе параметр остаётся пустым.
+4. Bootstrap picks the **first existing directory** from the host adapter's
+   `HOST_DOC_ROOT_CANDIDATES` (by default, `docs/spec` before `docs`). If none exists,
+   it uses the profile's `DOC_ROOT_DEFAULT` when set, or leaves the value empty.
 
-5. Любые четыре из: не создаёт `.archcore/`; не выполняет `commit`/`push`/`merge`/PR/deploy;
-   не ставит CI без `--with-ci`; никогда не настраивает branch protection;
-   не трогает пользовательские skills, specs и documents (исключение —
-   toolkit-managed `egm-review/SKILL.md`); не читает и не пишет секреты.
+5. Any four: it does not create `.archcore/`; commit, push, merge, open a PR, or deploy;
+   install CI without `--with-ci`; configure branch protection; modify user skills,
+   specs, or documents (it updates its own toolkit-managed `egm-review/SKILL.md`);
+   or read or write secrets.
 
-6. Режим MCP — **`HOST_MCP_MODE`** со значениями `merge-json` | `write-file` | `merge-toml` | `none`.
-   Статус хоста — **`HOST_STATUS`** (`reference` | `verify`). При `merge-json` контейнер
-   серверов задаётся `HOST_MCP_JSON_KEY` (`mcpServers` | `mcp`).
+6. **`HOST_MCP_MODE`** accepts `merge-json`, `write-file`, `merge-toml`, or `none`.
+   **`HOST_STATUS`** is either `reference` or `verify`. For `merge-json`,
+   `HOST_MCP_JSON_KEY` specifies the server container (`mcpServers` or `mcp`).
 
-7. В `hosts.conf` указан список доступных хостов:
+7. `hosts.conf` lists the available hosts:
    **`HOSTS="trae codex opencode pi claude gemini generic"`**.
-   Эталонный хост — **`trae`** (`reference`), остальные — `verify`.
+   **`trae`** is the `reference` host; the others are marked `verify`.
 
-8. Порядок: **preflight → recon → params → dry-run → apply → archcore init → verify**.
-   Каталог `.archcore/` создаёт шаг **`archcore init`** (не bootstrap).
+8. The order is **preflight → recon → params → dry-run → apply → archcore init → verify**.
+   **`archcore init`** creates `.archcore/`; bootstrap does not.
 
-## Как проверять себя
+## How to check your answers
 
-- Если сомневаешься в флаге или поле — открой заголовок [bootstrap.sh](../../../bootstrap.sh)
-  или [template/hosts/README.md](../../../template/hosts/README.md); не полагайся на память.
-- На вопросы про «что делает / не делает bootstrap» сверяйся с [README.md](../../../README.md)
-  (раздел «Чего bootstrap НЕ делает») и [CHECKLIST.md](../../../CHECKLIST.md).
-- Практическое подтверждение всех ответов — [lab.md](lab.md) этого модуля.
+- Look up flags and fields in the [bootstrap.sh](../../../bootstrap.sh) header or
+  [template/hosts/README.md](../../../template/hosts/README.md).
+- Check what bootstrap does and does not do in [README.md](../../../README.md) and
+  [CHECKLIST.md](../../../CHECKLIST.md).
+- Run [the lab](lab.md) to verify the answers in practice.

@@ -1,93 +1,95 @@
-# Курс: внедрение AI-SDLC
+**English** | [Русский](README.ru.md)
 
-Практический курс по переносимому kit `ai-sdlc`: как применять контур к целевому
-репозиторию, вести изменение по стандартному циклу и развивать сам kit. Курс рассчитан
-на **две роли** и построен из **модулей, лабораторных и самопроверок**.
+# Course: adopting AI-SDLC
 
-Источник фактов — сам kit (`<PATH_TO_AI_SDLC>`), а не этот курс:
-материалы ссылаются на канонические файлы, а не дублируют их. Теория — в
-[docs/methodology/sdd-methodology.md](../methodology/sdd-methodology.md) и в краткой
+A hands-on course on the portable `ai-sdlc` kit: how to apply the harness to a target
+repository, run a change through the standard cycle, and evolve the kit itself. The course is aimed
+at **two roles** and is built from **modules, labs, and self-checks**.
+
+The source of facts is the kit itself (`<PATH_TO_AI_SDLC>`), not this course:
+the materials link to canonical files rather than duplicating them. The theory is in
+[docs/methodology/sdd-methodology.md](../methodology/sdd-methodology.md) and in the brief
 [METHODOLOGY.md](../../METHODOLOGY.md).
 
-## Кому это адресовано
+## Who this is for
 
-| Роль | Что делает | Что проходит |
+| Role | What they do | What they take |
 |---|---|---|
-| **Оператор** | применяет контур к целевым репозиториям, ведёт изменения по циклу SDD, соблюдает гейты | модули 00 → 01 → 02 → 03 → 04 + capstone |
-| **Контрибьютор** | развивает сам kit: правит шаблоны, добавляет хост-адаптер или профиль | модули 00 → 01 → 02 → 03 → 04 → 05 + capstone |
+| **Operator** | applies the harness to target repositories, runs changes through the SDD cycle, observes the gates | modules 00 → 01 → 02 → 03 → 04 + capstone |
+| **Contributor** | evolves the kit itself: edits templates, adds a host adapter or profile | modules 00 → 01 → 02 → 03 → 04 → 05 + capstone |
 
-Модули линейно зависимы: каждый следующий опирается на предыдущий. Минимальный маршрут
-оператора — 00–04; контрибьютор дополнительно проходит 05.
+The modules are linearly dependent: each next one builds on the previous. The operator's minimal
+route is 00–04; the contributor additionally completes 05.
 
-## Формат модуля
+## Module format
 
-Модули 00–05 — каталог `NN-<тема>/` из трёх файлов:
+Modules 00–05 are a `NN-<topic>/` directory of three files:
 
-- `README.md` — теория: цели обучения, предпосылки, уроки, ключевые артефакты, типичные ошибки;
-- `lab.md` — лабораторная: пошаговый сценарий на песочнице + критерии готовности;
-- `quiz.md` — самопроверка: вопросы с разделом «Ответы».
+- `README.md` — theory: learning objectives, prerequisites, lessons, key artifacts, typical mistakes;
+- `lab.md` — lab: a step-by-step scenario on the sandbox + readiness criteria;
+- `quiz.md` — self-check: questions with an “Answers” section.
 
-Модуль [06 Capstone](06-capstone/README.md) устроен иначе: это не урок, а сквозной
-проект, поэтому содержит единственный `README.md` с заданием, критериями готовности и
-рубрикой — без `lab.md` и `quiz.md`.
+The [06 Capstone](06-capstone/README.md) module is structured differently: it is not a lesson but an
+end-to-end project, so it contains a single `README.md` with the assignment, readiness criteria, and
+a rubric — without `lab.md` and `quiz.md`.
 
-Единая песочница курса — git-репозиторий `$SANDBOX=/tmp/ai-sdlc-sandbox`. Все лабы
-работают с ней; kit — `$KIT=<PATH_TO_AI_SDLC>`.
+The single course sandbox is the git repository `$SANDBOX=/tmp/ai-sdlc-sandbox`. All labs
+work with it; the kit is `$KIT=<PATH_TO_AI_SDLC>`.
 
-## Оглавление
+## Table of contents
 
-| # | Модуль | О чём | Роль |
+| # | Module | About | Role |
 |---|---|---|---|
-| 00 | [Ориентация](00-orientation/README.md) | зачем SDD, модель AI-SDLC (плоскости, стадии, гейты), анатомия kit, recon | обе |
-| 01 | [Установка контура](01-install/README.md) | `bootstrap.sh`, идемпотентность, слой хостов, `archcore init`, верификация | обе |
-| 02 | [Рабочий цикл](02-workflow/README.md) | жизненный цикл SDD (`intake → … → delivery`), design gate (Goldfish), plan gate, convergence, evidence | обе |
-| 03 | [Пакет спецификации и трассируемость](03-spec-trace/README.md) | пакет `SPEC/PLAN/DESIGN/RESEARCH/EVIDENCE/TRACE`, статусы, связи, `sdd_audit.py` | обе |
-| 04 | [Гейты, безопасность и наблюдаемость](04-governance/README.md) | девять гейтов, security/privacy/licensing, контракты ролей, observation loop, метрики | обе |
-| 05 | [Развитие kit](05-contribute/README.md) | единственный владелец шаблонов, новый хост-адаптер, профили и плейбуки, безопасная правка ядра | контрибьютор |
-| 06 | [Capstone](06-capstone/README.md) | сквозной проект: полный контур от recon до observation | обе |
+| 00 | [Orientation](00-orientation/README.md) | why SDD, the AI-SDLC model (planes, stages, gates), the anatomy of the kit, recon | both |
+| 01 | [Installing the harness](01-install/README.md) | `bootstrap.sh`, idempotency, the host layer, `archcore init`, verification | both |
+| 02 | [The working cycle](02-workflow/README.md) | the SDD lifecycle (`intake → … → delivery`), design gate (Goldfish), plan gate, convergence, evidence | both |
+| 03 | [Specification package and traceability](03-spec-trace/README.md) | the `SPEC/PLAN/DESIGN/RESEARCH/EVIDENCE/TRACE` package, statuses, relations, `sdd_audit.py` | both |
+| 04 | [Gates, security, and observability](04-governance/README.md) | nine gates, security/privacy/licensing, role contracts, the observation loop, metrics | both |
+| 05 | [Evolving the kit](05-contribute/README.md) | the single owner of templates, a new host adapter, profiles and playbooks, safely editing the core | contributor |
+| 06 | [Capstone](06-capstone/README.md) | an end-to-end project: the full harness from recon to observation | both |
 
-Одностраничная выжимка команд, токенов, полей и таблиц — [cheat-sheet.md](cheat-sheet.md).
+A one-page digest of commands, tokens, fields, and tables — [cheat-sheet.md](cheat-sheet.md).
 
-## Учебные маршруты
+## Learning routes
 
-### Маршрут «Оператор»
+### The “Operator” route
 
-Цель — уверенно внедрять контур и вести задачу до merge без нарушения гейтов.
+Goal — to confidently adopt the harness and run a task to merge without violating the gates.
 
-1. [00 Ориентация](00-orientation/README.md) + лаба recon.
-2. [01 Установка](01-install/README.md) + лаба установки контура.
-3. [02 Рабочий цикл](02-workflow/README.md) + лаба цикла.
-4. [03 Пакет и трассируемость](03-spec-trace/README.md) + лаба пакета.
-5. [04 Гейты и наблюдаемость](04-governance/README.md) + лаба гейтов.
-6. [06 Capstone](06-capstone/README.md) — часть A (сквозной прогон изменения).
+1. [00 Orientation](00-orientation/README.md) + the recon lab.
+2. [01 Install](01-install/README.md) + the harness installation lab.
+3. [02 Working cycle](02-workflow/README.md) + the cycle lab.
+4. [03 Package and traceability](03-spec-trace/README.md) + the package lab.
+5. [04 Gates and observability](04-governance/README.md) + the gates lab.
+6. [06 Capstone](06-capstone/README.md) — part A (an end-to-end run of a change).
 
-### Маршрут «Контрибьютор»
+### The “Contributor” route
 
-Цель — безопасно менять сами шаблоны процесса, сохраняя переносимость и идемпотентность.
+Goal — to safely change the process templates themselves while preserving portability and idempotency.
 
-1. Пройти маршрут оператора (00–04) — контрибьютор должен понимать процесс изнутри.
-2. [05 Развитие kit](05-contribute/README.md) + лаба хост-адаптера и профиля.
-3. [06 Capstone](06-capstone/README.md) — часть B (расширение kit).
+1. Complete the operator route (00–04) — a contributor must understand the process from the inside.
+2. [05 Evolving the kit](05-contribute/README.md) + the host adapter and profile lab.
+3. [06 Capstone](06-capstone/README.md) — part B (extending the kit).
 
-## Как проверять себя
+## How to check yourself
 
-- После каждого модуля — `quiz.md` (ответьте до просмотра раздела «Ответы»).
-- После каждой лабы — критерии готовности в конце `lab.md`.
-- Сквозная проверка качества контура и kit:
+- After each module — `quiz.md` (answer before looking at the “Answers” section).
+- After each lab — the readiness criteria at the end of `lab.md`.
+- An end-to-end quality check of the harness and the kit:
 
 ```bash
-make -C "$KIT" verify                       # идемпотентность раскатки
-make -C "$KIT" lint                         # shellcheck (если установлен)
-make -C "$KIT" audit REPO="$SANDBOX"        # read-only трассируемость/метрики
+make -C "$KIT" verify                       # idempotency of the rollout
+make -C "$KIT" lint                         # shellcheck (if installed)
+make -C "$KIT" audit REPO="$SANDBOX"        # read-only traceability/metrics
 ```
 
-## Инварианты, которые нельзя нарушать
+## Invariants that must not be violated
 
-- Правка процесса — только в `template/` kit; целевой репозиторий получает изменения
-  прогоном `bootstrap.sh` (идемпотентно).
-- Код не меняется до утверждения плана; до merge обязательна стадия **convergence**.
-- `commit` / `push` / `merge` / PR / deploy — только с явного разрешения пользователя.
-- Секреты и `.env` не читаются и не попадают в промпты, логи и MCP-конфиг.
+- Process edits — only in the kit's `template/`; the target repository receives the changes
+  by running `bootstrap.sh` (idempotently).
+- Code is not changed until the plan is approved; before merge the **convergence** stage is mandatory.
+- `commit` / `push` / `merge` / PR / deploy — only with explicit user permission.
+- Secrets and `.env` are not read and do not end up in prompts, logs, or the MCP config.
 
-Словарь и обоснования — в [METHODOLOGY.md](../../METHODOLOGY.md) и
-[методологии](../methodology/sdd-methodology.md).
+Glossary and rationale — in [METHODOLOGY.md](../../METHODOLOGY.md) and
+[the methodology](../methodology/sdd-methodology.md).

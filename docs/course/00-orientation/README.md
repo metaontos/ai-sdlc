@@ -1,75 +1,77 @@
-# Модуль 00 — Ориентация
+**English** | [Русский](README.ru.md)
 
-Вводный модуль курса по переносимому kit `ai-sdlc`. Задача модуля — дать общую картину:
-зачем нужен SDD, как устроена модель AI-SDLC и из чего состоит сам kit. Никакой установки
-контура здесь не выполняется: только теория и «разведка» (recon).
+# Module 00: Orientation
 
-## Цели обучения
+This module introduces the portable `ai-sdlc` kit: why SDD matters, how the AI-SDLC model
+works, and what the kit contains. It covers theory and read-only reconnaissance (recon).
+You will install the harness in the next module.
 
-- Понять проблему «агент без спецификации» и явление spec-drift.
-- Освоить модель AI-SDLC: пять плоскостей, девять стадий, шкала статусов, девять гейтов.
-- Различать понятия **kit** и **контур**.
-- Знать состав корня kit и каталога `template/`.
-- Знать три равнозначных входа в kit и понимать агент-агностичность (слой `template/hosts/`).
-- Уметь провести read-only recon целевого репозитория.
+## Learning objectives
 
-## Предпосылки
+- Explain what goes wrong when an agent works without a specification and recognize spec drift.
+- Describe the AI-SDLC model: five planes, nine stages, a lifecycle status scale, and nine gates.
+- Distinguish the **kit** from the **harness**.
+- Identify the contents of the kit root and `template/`.
+- Describe the three equivalent entry points and explain how `template/hosts/` keeps the kit agent-agnostic.
+- Perform read-only recon on a target repository.
 
-- Доступ на чтение к репозиторию kit: `<PATH_TO_AI_SDLC>`.
-- Установленный git и базовое владение командной строкой.
-- Понимание, что такое git-репозиторий, README и правила линтера/тестов.
-- Специальных зависимостей (`archcore`, `python3`) для этого модуля не требуется —
-  установка контура начинается в модуле [01-install](../01-install/README.md).
+## Prerequisites
 
-## Урок 1. Почему SDD
+- Read access to the kit repository at `<PATH_TO_AI_SDLC>`.
+- Git and basic command-line skills.
+- Familiarity with Git repositories, READMEs, and lint and test rules.
+- No additional dependencies such as `archcore` or `python3` are needed for this module.
+  Installation begins in [Module 01](../01-install/README.md).
 
-Агент без спецификации планирует изменения «на словах»: намерения не зафиксированы,
-границы задачи размыты, а результат нельзя проверить. Методичка kit описывает это как
-отсутствие иерархии источников истины: агент не знает, что является каноническим
-требованием, и потому не может обосновать, что именно он реализовал.
+## Lesson 1: Why SDD
 
-Спецификация (Specification-Driven Development, SDD) решает это, превращая замысел в
-**управляемый артефакт**. В AI-SDLC спецификация — не один файл, а **версионируемый пакет
-взаимосвязанных нормативных артефактов** с единым владельцем, жизненным циклом и набором
-доказательств на гейт. Состав пакета (`template/spec-package/`): `SPEC.md`, `PLAN.md`,
+Without a specification, the agent plans changes informally. The intent is undocumented,
+the scope is unclear, and there is nothing to verify the result against. The methodology
+describes this as a missing hierarchy of sources of truth: the agent cannot tell which
+requirement is authoritative or demonstrate which requirement the implementation satisfies.
+
+Specification-Driven Development (SDD) addresses this by turning intent into a
+**managed artifact**. In AI-SDLC, the specification is a **versioned package of related,
+authoritative artifacts**, not a single file. It has one owner, a shared lifecycle, and an
+evidence bundle for each gate. The package (`template/spec-package/`) contains `SPEC.md`, `PLAN.md`,
 `DESIGN.md`/ADR, `RESEARCH.md`, `EVIDENCE.md`, `TRACE`.
 
-Центральный риск — **spec-drift**, расхождение кода и спецификации. Методичка различает
-три вида ([METHODOLOGY.md](../../../METHODOLOGY.md), §18):
+The main risk is **spec drift**: the code and the specification no longer agree. The
+methodology distinguishes three kinds of drift ([METHODOLOGY.md](../../../METHODOLOGY.md), §18):
 
-- **spec-drift** — код разошёлся со спекой;
-- **observation-drift** — наблюдаемое поведение разошлось с заявленным в спеке;
-- **temporal-drift** — спека устарела со временем.
+- **spec-drift**: the code diverges from the specification.
+- **observation-drift**: observed behavior diverges from the behavior stated in the specification.
+- **temporal-drift**: the specification becomes outdated over time.
 
-Ключевое правило: дрейф **не устраняется «тихой» правкой кода** — он оформляется как новый
-пакет спецификации (через MCP), а расхождение документов и кода не разрешается молча.
+Do not fix drift with an unrecorded code change. Open a new specification package through
+MCP and address the discrepancy between documentation and code explicitly.
 
-Источник: [README.md](../../../README.md), [METHODOLOGY.md](../../../METHODOLOGY.md) (§14, §18).
+Sources: [README.md](../../../README.md), [METHODOLOGY.md](../../../METHODOLOGY.md) (§14, §18).
 
-## Урок 2. Модель AI-SDLC
+## Lesson 2: The AI-SDLC model
 
-**Пять плоскостей.** Контракт роли/субагента относится ровно к одной из пяти плоскостей
+**Five planes.** Every role or subagent contract belongs to exactly one of these planes
 ([METHODOLOGY.md](../../../METHODOLOGY.md), §16):
 
-| Плоскость | Смысл |
+| Plane | Responsibility |
 |---|---|
-| Knowledge | канонические знания: спеки, ADR, правила, контекст |
-| Orchestration | планирование, routing документов, triage |
-| Execution | реализация изменений |
-| Verification | ревью, гейты, доказательства, трассируемость |
-| Delivery | выкат, CI, наблюдение |
+| Knowledge | Authoritative knowledge: specifications, ADRs, rules, and context |
+| Orchestration | Planning, document routing, and triage |
+| Execution | Implementing changes |
+| Verification | Review, gates, evidence, and traceability |
+| Delivery | Rollout, CI, and observation |
 
-**Девять стадий жизненного цикла:**
+**Nine lifecycle stages:**
 
 ```text
 Intake → Discovery → Specification → Architecture & design → Planning →
 Implementation → Convergence → Verification → Delivery & observation
 ```
 
-Стадия **Convergence** обязательна перед review/merge: код и спецификация приводятся к
-взаимному соответствию до попадания в основную ветку (см. §15 методички).
+**Convergence** is mandatory before review or merge. Bring the code and specification
+into agreement before the change lands on the main branch (see §15 of the methodology).
 
-**Шкала статусов** пакета и каждого документа:
+**Lifecycle statuses** for the package and each document:
 
 ```text
 draft → review → approved → implemented → verified → superseded
@@ -77,69 +79,70 @@ draft → review → approved → implemented → verified → superseded
                      └────────────┴────────────┴──► rejected
 ```
 
-Инструмент Archcore оперирует грубой шкалой (`draft`/`accepted`/`rejected`); точный шаг
-фиксируется полем `lifecycle:` в секции `# Meta` тела документа и в `TRACE`.
+Archcore uses a coarser scale (`draft`/`accepted`/`rejected`). Record the exact stage in
+the `lifecycle:` field in the document's `# Meta` section and in `TRACE`.
 
-**Девять гейтов** — точки, где агент обязан остановиться. Здесь только перечень (подробно —
-в модуле [04-governance](../04-governance/README.md)):
+**Nine gates** mark points where the agent must stop. See
+[Module 04](../04-governance/README.md) for details:
 
 1. design gate; 2. spec approval gate; 3. plan gate; 4. convergence gate; 5. review gate;
 6. security/privacy/licensing gate; 7. approval gate (commit/push/merge/PR/deploy);
 8. CI gate; 9. observation gate.
 
-Источник: [METHODOLOGY.md](../../../METHODOLOGY.md) (§4, §14–§18).
+Source: [METHODOLOGY.md](../../../METHODOLOGY.md) (§4, §14–§18).
 
-## Урок 3. Анатомия kit
+## Lesson 3: What the kit contains
 
-**kit vs контур.** *kit* — это репозиторий `ai-sdlc` с шаблонами и `bootstrap.sh`.
-*контур* — набор правил и конфигов, уже применённый к конкретному репозиторию
-([METHODOLOGY.md](../../../METHODOLOGY.md), вводные термины).
+**Kit and harness.** The *kit* is the `ai-sdlc` repository with its templates and
+`bootstrap.sh`. The *harness* is the set of rules and configuration installed in a
+specific repository (see the terminology in [METHODOLOGY.md](../../../METHODOLOGY.md)).
 
-**Состав корня kit** ([README.md](../../../README.md), раздел «Состав»):
+**Kit root** (see the inventory in [README.md](../../../README.md)):
 
 ```text
-README.md         обзор kit
-METHODOLOGY.md    методичка процесса (RU, переносимая)
-ONBOARDING.md     runbook агента: recon → params → apply → archcore init → verify
-PROMPT.md         готовый промпт для нового чата
-CHECKLIST.md      критерии приёмки установки на репозиторий
-DECISIONS.md      baseline-решения ядра
-bootstrap.sh      идемпотентное применение контура
-Makefile          обёртки: help / bootstrap / dry-run / verify / audit / lint
-template/         шаблоны: rules, hosts, spec-package, contracts, context, metrics, …
+README.md         Kit overview
+METHODOLOGY.md    Portable process handbook
+ONBOARDING.md     Agent runbook: recon → params → apply → archcore init → verify
+PROMPT.md         Ready-to-use prompt for a new chat
+CHECKLIST.md      Acceptance criteria for a repository installation
+DECISIONS.md      Baseline decisions for the process core
+bootstrap.sh      Idempotent harness installation
+Makefile          Wrappers: help / bootstrap / dry-run / verify / audit / lint
+template/         Templates: rules, hosts, spec-package, contracts, context, metrics, …
 ```
 
-**Агент-агностичность.** Ядро процесса не зависит от хоста; раскладку задаёт слой
-`template/hosts/<NAME>/` (`--host`). TRAE — эталонный адаптер, `codex`/`opencode`/`pi` —
-статус `verify` ([template/hosts/README.md](../../../template/hosts/README.md)).
+**Agent-agnostic design.** The process core is independent of the host. The adapter in
+`template/hosts/<NAME>/`, selected with `--host`, determines the layout. TRAE is the
+reference adapter; `codex`, `opencode`, and `pi` have status `verify` (see
+[template/hosts/README.md](../../../template/hosts/README.md)).
 
-**Три равнозначных входа в kit** ([README.md](../../../README.md), «Быстрый старт»):
+**Three equivalent entry points** (see Quick Start in [README.md](../../../README.md)):
 
-1. **Промпт** — вставить [PROMPT.md](../../../PROMPT.md) в новый чат, открытый в целевом репо.
-2. **bootstrap.sh** — запустить скрипт с `--repo`.
-3. **TRAE-skill** — скопировать `template/skill/ai-sdlc-bootstrap` в `~/.trae/skills/`.
+1. **Prompt:** paste [PROMPT.md](../../../PROMPT.md) into a new chat in the target repository.
+2. **Script:** run `bootstrap.sh` with `--repo`.
+3. **TRAE skill:** copy `template/skill/ai-sdlc-bootstrap` to `~/.trae/skills/`.
 
-Все три входа ведут к одному runbook — [ONBOARDING.md](../../../ONBOARDING.md).
+All three entry points follow the same runbook, [ONBOARDING.md](../../../ONBOARDING.md).
 
-## Ключевые артефакты и ссылки
+## Key artifacts
 
-| Артефакт | Путь | Назначение |
+| Artifact | Path | Purpose |
 |---|---|---|
-| Обзор kit | [README.md](../../../README.md) | состав, входы, фазы |
-| Методичка | [METHODOLOGY.md](../../../METHODOLOGY.md) | плоскости, стадии, гейты, слои |
-| Runbook | [ONBOARDING.md](../../../ONBOARDING.md) | порядок внедрения |
-| Промпт | [PROMPT.md](../../../PROMPT.md) | вход №1 |
-| Чек-лист | [CHECKLIST.md](../../../CHECKLIST.md) | критерии приёмки |
-| bootstrap | [bootstrap.sh](../../../bootstrap.sh) | вход №2 |
-| Хосты | [template/hosts/README.md](../../../template/hosts/README.md) | агент-агностичность |
-| Правила ядра | [template/rules/sdlc-core.md](../../../template/rules/sdlc-core.md) | alwaysApply-правило |
+| Kit overview | [README.md](../../../README.md) | Contents, entry points, and phases |
+| Handbook | [METHODOLOGY.md](../../../METHODOLOGY.md) | Planes, stages, gates, and layers |
+| Runbook | [ONBOARDING.md](../../../ONBOARDING.md) | Adoption steps |
+| Prompt | [PROMPT.md](../../../PROMPT.md) | Entry point 1 |
+| Checklist | [CHECKLIST.md](../../../CHECKLIST.md) | Acceptance criteria |
+| Bootstrap | [bootstrap.sh](../../../bootstrap.sh) | Entry point 2 |
+| Hosts | [template/hosts/README.md](../../../template/hosts/README.md) | Agent-agnostic design |
+| Core rules | [template/rules/sdlc-core.md](../../../template/rules/sdlc-core.md) | `alwaysApply` rule |
 
-## Типичные ошибки
+## Common mistakes
 
-- **Путать kit и контур.** Правка `template/` не меняет уже установленные репозитории —
-  нужен повторный прогон `bootstrap.sh`.
-- **Считать спецификацию одним файлом.** Это пакет артефактов с общим жизненным циклом.
-- **Разрешать spec-drift молча.** Расхождение кода и спеки оформляется пакетом, а не
-  правкой кода «по факту».
-- **Привязывать процесс к TRAE.** Раскладка — задача адаптера хоста, ядро агент-агностично.
-- **Начинать с установки.** Сначала recon (этот модуль), потом внедрение (модуль 01).
+- **Confusing the kit with the harness.** Changes to `template/` do not update existing
+  installations. Run `bootstrap.sh` again.
+- **Treating the specification as one file.** It is a package of artifacts with a shared lifecycle.
+- **Resolving spec drift silently.** Record discrepancies in a specification package
+  instead of patching the code without documenting the change.
+- **Tying the process to TRAE.** The host adapter owns the layout; the core is agent-agnostic.
+- **Starting with installation.** Do recon in this module, then install in Module 01.

@@ -1,452 +1,457 @@
-# Spec-Driven Development: агент-агностичная методология AI-управляемой разработки
+**English** | [Русский](sdd-methodology.ru.md)
 
-> **Статус документа.** Это рабочая методология (не черновик-обзор). Она описывает
-> Spec-Driven Development как инженерную дисциплину и опирается на **референс-реализацию** —
-> переносимый kit [`ai-sdlc`](../../README.md). Методология намеренно **агент-агностична**:
-> она не привязана к конкретному хосту (TRAE, Codex, opencode, Claude Code, Gemini, generic и др.), а фиксирует
-> контракт, который хост реализует своими средствами.
+# Spec-Driven Development: An Agent-Agnostic Methodology for AI-Driven Development
 
-## Аннотация
+> **Document status.** This is a working methodology, not a draft overview. It describes
+> Spec-Driven Development as an engineering discipline and uses the portable
+> [`ai-sdlc`](../../README.md) kit as its **reference implementation**. The methodology is
+> deliberately **agent-agnostic**: it defines a contract that each host implements with
+> its own tools, whether that host is TRAE, Codex, opencode, Claude Code, Gemini, or another.
 
-Spec-Driven Development (SDD) — это способ разработки, при котором спецификация становится
-не предварительным документом, а главным управляющим артефактом жизненного цикла: она связывает
-намерения, требования, архитектурные решения, план реализации, тесты, код, эксплуатационные
-проверки и последующую эволюцию системы. В AI-native разработке значение этой идеи возрастает:
-языковая модель быстро производит большие объёмы кода, но не располагает самостоятельным
-пониманием целей, ограничений и допустимых компромиссов. Поэтому основной инженерной проблемой
-становится не генерация текста программы, а управление интерпретацией, контекстом,
-доказательствами соответствия и изменениями.
+## Abstract
 
-Документ вводит рабочее определение SDD, многослойную модель спецификации, типизированный граф
-трассируемости, жизненный цикл, quality gates, роли и полномочия агентов, контуры верификации,
-метрики и уровни зрелости. Отдельные разделы описывают **агент-агностичную архитектуру** и
-**референс-реализацию `ai-sdlc`**, в которой методология доведена до исполняемых артефактов:
-постоянные правила, пре-код ревью спецификации роем изолированных субагентов, постановка
-документов через канонический источник истины, постановка CI-гейтов и переносимые профили.
+Spec-Driven Development (SDD) makes the specification the primary artifact throughout the
+development lifecycle. It connects intent, requirements, architecture decisions, implementation
+plans, tests, code, operational checks, and the system's later evolution. This matters even more
+in AI-native development: a language model can produce large volumes of code quickly, but it
+does not independently understand goals, constraints, or acceptable trade-offs. The main
+engineering challenge is therefore managing interpretation, context, evidence of conformance, and
+change, rather than generating code.
 
-**Ключевые слова:** Spec-Driven Development, SDD, AI-SDLC, агент-агностичность, инженерия
-требований, трассируемость, quality gates, evidence bundle, architecture decision records,
-LLM, субагенты.
+This document defines SDD and introduces a layered specification model, a typed traceability
+graph, the lifecycle, quality gates, agent roles and permissions, verification workflows, metrics,
+and maturity levels. It also describes the **agent-agnostic architecture** and the
+**`ai-sdlc` reference implementation**: persistent rules, pre-code specification review by
+isolated subagents, document authoring through a canonical source of truth, CI gates, and
+portable profiles.
 
----
-
-## 1. Назначение и контекст
-
-### 1.1. Кому и зачем
-
-Документ адресован инженерным командам и отдельным разработчикам, которые используют
-кодирующих агентов и хотят управляемости результата: предсказуемости, проверяемости,
-сохраняемости причинности решений. Он также служит спецификацией для самого kit `ai-sdlc`:
-каждый раздел методологии имеет соответствие в артефактах референс-реализации (§14).
-
-### 1.2. Референс-реализация
-
-Методология проверяема: её ядро реализовано в переносимом ките `ai-sdlc` — наборе шаблонов и
-скрипта, который идемпотентно применяется к любому git-репозиторию. Кит — **пример реализации**,
-а не единственная форма. Любой агентный хост, реализующий контракт §4.2, может использовать ту
-же методологию.
-
-### 1.3. Терминология
-
-- **Хост (agent host)** — среда исполнения агента: IDE-агент, CLI-агент или оркестратор,
-  предоставляющий инструкции, процедуры, инструменты, субагентов и хуки.
-- **Контур** — набор правил и конфигураций процесса, применяемый к репозиторию.
-- **Кит (kit)** — переносимый репозиторий с шаблонами и скриптом установки контура.
-- **Locus** — каноническая документация конкретного проекта (`DOC_ROOT`).
-- **Спецификация (spec package)** — версионируемый набор взаимосвязанных нормативных
-  артефактов, а не один файл (§5.3).
+**Key words:** Spec-Driven Development, SDD, AI-SDLC, agent-agnostic, requirements engineering,
+traceability, quality gates, evidence bundle, architecture decision records, LLM, subagents.
 
 ---
 
-## 2. Проблема управляемой генерации
+## 1. Purpose and context
 
-### 2.1. От дефицита кода к дефициту определённости
+### 1.1. Audience and purpose
 
-Традиционная инженерия ПО формировалась в условиях дорогой реализации: проектирование снижало
-вероятность потратить усилия на неправильную систему. Генеративный ИИ снижает стоимость первого
-варианта реализации, но не устраняет стоимость ошибки; более того, дешёвая генерация позволяет
-быстро накапливать локально правдоподобные и глобально несовместимые решения.
+This document is for engineering teams and individual developers who use coding agents and want
+predictable, verifiable results and a record of why decisions were made. It also serves as the
+specification for `ai-sdlc`: each section maps to artifacts in the reference implementation (§14).
 
-Неоднозначность требований устойчиво снижает качество LLM-кодогенерации: модели создают
-функционально расходящиеся реализации одного неясного требования и не всегда распознают источник
-неоднозначности [1][2]. Следовательно, AI-assisted разработка не отменяет инженерную
-определённость, а повышает её ценность.
+### 1.2. Reference implementation
 
-### 2.2. Код как гипотеза
+The methodology is testable. Its core is implemented in `ai-sdlc`, a portable set of templates
+and an installation script that can be applied idempotently to any Git repository. The kit is
+an **implementation example**, not the only way to use SDD. Any agent host that implements the
+contract in §4.2 can use the same methodology.
 
-Код агента следует трактовать не как готовое решение, а как **проверяемую гипотезу** о реализации
-спецификации. Гипотеза проходит независимые проверки: семантическую (нужное ли поведение),
-контрактную (сохранены ли интерфейсы и инварианты), архитектурную (границы и зависимости),
-эмпирическую (тесты и эксплуатация), нормативную (безопасность, приватность, соответствие) и
-эволюционную (не ухудшена ли изменяемость). Исследования фиксируют синтаксические ошибки,
-недействительные ссылки и конфликты с реальными API; насыщенный контекст улучшает результат, но
-не устраняет необходимость проверки [3][4]. Поэтому архитектура AI-SDLC оптимизирует не объём
-генерации, а скорость получения **проверенного соответствия**.
+### 1.3. Terminology
 
-### 2.3. Центральный объект SDD
+- **Host (agent host)** - agent execution environment: IDE agent, CLI agent or orchestrator that
+  provides instructions, procedures, tools, subagents and hooks.
+- **Harness** means the process rules and configuration applied to a repository.
+- **Kit** - portable repository with templates and harness installation script.
+- **Locus** is the canonical documentation of a specific project (`DOC_ROOT`).
+- **Spec package** is a versionable set of interrelated normative artifacts, rather than a single
+  file (§5.3).
 
-Главный объект SDD — не текст спецификации, а **отношение соответствия**:
+---
+
+## 2. The problem of controlled generation
+
+### 2.1. From scarce code to scarce certainty
+
+Traditional software engineering was built around expensive implementations: design made it less
+likely to waste effort on the wrong system. Generative AI reduces the cost of the first
+implementation, but does not eliminate the cost of error; Moreover, cheap generation allows the
+rapid accumulation of locally plausible and globally incompatible solutions.
+
+Ambiguity of requirements steadily reduces the quality of LLM code generation: models create
+functionally divergent implementations of one unclear requirement and do not always recognize the
+source of ambiguity [1][2]. Therefore, AI-assisted development does not cancel engineering
+certainty, but increases its value.
+
+### 2.2. Code as a hypothesis
+
+The agent code should not be treated as a ready-made solution, but as a **testable hypothesis**
+about the implementation of the specification. The hypothesis undergoes independent tests: semantic
+(whether the behavior is desired), contractual (whether interfaces and invariants are preserved),
+architectural (boundaries and dependencies), empirical (tests and operation), normative (security,
+privacy, compliance) and evolutionary (whether mutability is degraded). Studies document syntax
+errors, invalid references, and conflicts with real APIs; rich context improves the result, but
+does not eliminate the need to check [3][4]. Therefore, the AI-SDLC architecture optimizes not the
+amount of generation, but the speed of obtaining **verified compliance**.
+
+### 2.3. What SDD keeps in agreement
+
+The main object of SDD is not the specification text, but the **matching relation**:
 
 ```text
 C = <I, S, A, P, K, T, O, E>
 ```
 
-где `I` — намерение и ценность; `S` — система требований и ограничений; `A` — архитектура и
-решения; `P` — план преобразований; `K` — код и конфигурация; `T` — тесты и проверки;
-`O` — наблюдаемое эксплуатационное поведение; `E` — доказательства соответствия.
+where `I` is intent and value; `S` - system of requirements and restrictions; `A` - architecture
+and solutions; `P` - transformation plan; `K` - code and configuration; `T` - tests and checks; `O`
+- observed operational behavior; `E` - proof of compliance.
 
-Разработка управляема, если между элементами поддерживаются явные связи, а изменение любого
-значимого элемента инициирует анализ затронутых связей.
-
----
-
-## 3. Определение Spec-Driven Development
-
-### 3.1. Рабочее определение
-
-> **Spec-Driven Development — метод разработки и эволюции программных систем, при котором
-> проверяемая, версионируемая и трассируемая спецификация управляет переходами от намерения
-> к архитектуре, плану, реализации, проверке и эксплуатации, а изменения допускаются через явно
-> определённые контракты и quality gates.**
-
-### 3.2. Шесть признаков
-
-1. **Проверяемость.** Утверждения переводятся в критерии приёмки, тесты, инварианты,
-   анализаторы или ручные процедуры.
-2. **Версионируемость.** Изменение спецификации — наблюдаемое инженерное событие.
-3. **Трассируемость.** Устанавливается происхождение требования и связанные с ним решения,
-   код и доказательства.
-4. **Управляющая роль.** Спецификация ограничивает реализацию, а не ретроспективно её описывает.
-5. **Цикличность.** Обнаруженное расхождение возвращает процесс к нужному уровню, а не
-   маскируется правкой теста.
-6. **Соразмерность.** Строгость процесса зависит от риска и необратимости изменения.
-
-### 3.3. Чем SDD не является
-
-SDD не тождественен: waterfall (спецификация развивается итеративно); «документации прежде кода»
-(документация может быть неточной и непроверяемой); prompt engineering (спецификация долговечнее
-диалога); автогенерации кода (реализация — лишь один переход); формальным методам (допускается
-несколько степеней формальности); BDD/TDD (они покрывают лишь часть исполнимых контрактов);
-архитектуре (спецификация охватывает и problem space, и solution space); бюрократии
-(процесс масштабируется по риску).
-
-### 3.4. Три режима
-
-| Режим | Основной объект | Типичные средства | Область |
-|---|---|---|---|
-| Документальный | требования, критерии, ADR, планы | Markdown, review, трекер | большинство продуктовых изменений |
-| Исполнимый | примеры, контракты, схемы, свойства | BDD, contract tests, JSON Schema, OpenAPI, property-based | API, интеграции, бизнес-правила |
-| Формальный | инварианты и переходные системы | TLA+, Alloy, model checking | распределённые, safety-, mission-critical |
-
-Зрелая организация комбинирует режимы. Ошибка — как неформальный текст для критического протокола,
-так и дорогая формализация низкорискового изменения.
+Development is manageable if explicit relationships are maintained between elements, and a change
+to any significant element triggers an analysis of the affected relationships.
 
 ---
 
-## 4. Агент-агностичная архитектура
+## 3. Definition of Spec-Driven Development
 
-### 4.1. Пять плоскостей
+### 3.1. Working definition
 
-Целевая архитектура разделяет плоскости, чтобы не концентрировать все полномочия у одного агента:
+> **Spec-Driven Development is a method for the development and evolution of software systems in
+> which a verifiable, versioned and traceable specification drives the transitions from intent to
+> architecture, plan, implementation, verification and operation, and changes are allowed through
+> explicitly defined contracts and quality gates.**
 
-1. **Knowledge plane** — спецификации, ADR, policies, модели, словарь (канонический источник истины).
-2. **Orchestration plane** — workflow, состояния, gates, маршрутизация ролей.
-3. **Execution plane** — агенты, генерация кода, терминал, worktrees.
-4. **Verification plane** — тесты, анализаторы, ревьюеры, evaluators.
-5. **Delivery plane** — Git, CI/CD, реестр артефактов, окружения, observability.
+### 3.2. Six signs
 
-Агент, способный одновременно менять требования, код, тесты и production, не проверяет собственную
-работу, а лишь подтверждает собственную интерпретацию.
+1. **Verifiability.** Assertions are translated into acceptance criteria, tests, invariants,
+   analyzers, or manual procedures.
+2. **Versionability.** A specification change is an observable engineering event.
+3. **Traceability** Establishes the origin of the requirement and its associated solutions, code,
+   and evidence.
+4. **Managing role.** The specification constrains the implementation rather than retrospectively
+   describing it.
+5. **Cyclicity.** A detected discrepancy returns the process to the desired level, and is not
+   masked by editing the test.
+6. **Proportionality.** The rigor of the process depends on the risk and irreversibility of the
+   change.
 
-### 4.2. Модель хоста агента
+### 3.3. What SDD is not
 
-Чтобы методология была переносимой, вводится абстрактный **контракт хоста**. Любой хост, реализующий
-эти возможности, поддерживает SDD. Названия файлов и команд вторичны.
+SDD is not identical: waterfall (the specification is developed iteratively); “documentation before
+code” (documentation may be inaccurate and unverifiable); prompt engineering (specification is more
+durable than dialogue); automatic code generation (implementation is just one transition); formal
+methods (several degrees of formality are allowed); BDD/TDD (they cover only part of the executable
+contracts); architecture (the specification covers both problem space and solution space);
+bureaucracy (the process is scaled by risk).
 
-| Возможность | Назначение в SDD | Обязательность |
-|---|---|---|
-| Постоянные инструкции | язык, иерархия источников истины, границы полномочий, запреты | обязательна |
-| Переиспользуемые процедуры | спецификация, дизайн, план, реализация, ревью, релиз | обязательна |
-| Инструменты (MCP/tool) | доступ к каноническим документам и структуре кода | обязательна |
-| Изолированные субагенты | независимое ревью с нулевым контекстом (рой) | нужна для design gate |
-| Хуки/автоматизация | принуждение инвариантов вне промпта | опциональна |
-| Внешний CI/CD | жёсткие проверки, branch protection, approvals | обязательна |
+### 3.4. Three modes
 
-**Принцип:** контракт переносим, хост — адаптер. Методология описывает *что* требуется, а не
-*каким файлом* это выражено.
+| Mode | Main object | Typical remedies | Region |
+| --- | --- | --- | --- |
+| Documentary | requirements, criteria, ADR, plans | Markdown, review, tracker | most product changes |
+| Executable | examples, contracts, diagrams, properties | BDD, contract tests, JSON Schema, OpenAPI, property-based | API, integrations, business rules |
+| Formal | invariants and transition systems | TLA+, Alloy, model checking | distributed, safety-, mission-critical |
 
-### 4.3. Таблица соответствия агентов
+A mature organization combines modes. A mistake is both informal text for a critical protocol and
+an expensive formalization of a low-risk change.
 
-Ячейки приведены как ориентир; для не-TRAE хостов конкретные механизмы **сверяются с документацией
-хоста** перед внедрением (помечено «сверить»).
+---
 
-| Возможность | TRAE (референс) | Codex | opencode | pi agent |
-|---|---|---|---|---|
-| Постоянные инструкции | `.trae/rules/*.md` (`alwaysApply` / `globs`) | `AGENTS.md` + конфиг хоста (сверить) | `AGENTS.md` + `opencode.json` (сверить) | `AGENTS.md` (сверить) |
-| Процедуры (skills/commands) | `.trae/skills/<name>/SKILL.md`, слэш-команды | custom prompts (сверить) | `.opencode/command/` (сверить) | сверить |
-| Инструменты / MCP | `.trae/mcp.json` (сервер `archcore`) | конфиг MCP хоста (сверить) | секция MCP в конфиге (сверить) | сверить |
-| Изолированные субагенты | инструмент запуска субагентов (Task) | сверить | агенты/субагенты в конфиге (сверить) | сверить |
-| Хуки | Фаза 3 (план) | сверить | плагины (сверить) | сверить |
+## 4. agent-agnostic architecture
+
+### 4.1. Five planes
+
+The target architecture separates the planes so as not to concentrate all powers in one agent:
+
+1. **Knowledge plane** - specifications, ADR, policies, models, dictionary (canonical source of
+   truth).
+2. **Orchestration plane** - workflow, states, gates, role routing.
+3. **Execution plane** — agents, code generation, terminal, worktrees.
+4. **Verification plane** - tests, analyzers, reviewers, evaluators.
+5. **Delivery plane** - Git, CI/CD, registry of artifacts, environments, observability.
+
+An agent that can simultaneously change requirements, code, tests and production does not check its
+own work, but only confirms its own interpretation.
+
+### 4.2. Agent Host Model
+
+To make the methodology portable, an abstract **host contract** is introduced. Any host that
+implements these capabilities supports SDD. File and command names are secondary.
+
+| Opportunity | Assignment to SDD | Mandatory |
+| --- | --- | --- |
+| Standing instructions | language, hierarchy of sources of truth, boundaries of authority, prohibitions | required |
+| Reused procedures | specification, design, plan, implementation, review, release | required |
+| Tools (MCP/tool) | access to canonical documents and code structure | required |
+| Isolated subagents | independent review with zero context (group) | needed for design gate |
+| Hooks/automation | forcing invariants outside the prompt | optional |
+| External CI/CD | strict checks, branch protection, approvals | required |
+
+**Principle:** the contract is portable, the host is an adapter. The methodology describes *what*
+is required, not *what file* expresses it.
+
+### 4.3. Agent matching table
+
+The cells are provided as a guide; for non-TRAE hosts, specific mechanisms are **checked with the
+host documentation** before implementation (marked “check”).
+
+| Opportunity | TRAE (reference) | Codex | opencode | pi agent |
+| --- | --- | --- | --- | --- |
+| Standing instructions | `.trae/rules/*.md` (`alwaysApply` / `globs`) | `AGENTS.md` + host config (check) | `AGENTS.md` + `opencode.json` (check) | `AGENTS.md` (check) |
+| Procedures (skills/commands) | `.trae/skills/<name>/SKILL.md`, slash commands | custom prompts (check) | `.opencode/command/` (check) | check |
+| Tools/MCP | `.trae/mcp.json` (server `archcore`) | host MCP config (check) | MCP section in the config (check) | check |
+| Isolated subagents | subagent launch tool (Task) | check | agents/subagents in the config (check) | check |
+| Hooks | Phase 3 (plan) | check | plugins (check) | check |
 | CI/CD | GitHub Actions / branch protection | GitHub Actions | GitHub Actions | GitHub Actions |
 
-Практический вывод: **ядро контура переносимо** — канонический источник истины через MCP,
-постоянные правила, пре-код ревью роем и CI-гейты. Различается лишь способ объявления правил,
-процедур и точек подключения инструментов.
+Practical conclusion: **harness core is portable** - canonical source of truth through MCP,
+persistent rules, pre-code review group and CI-gate. The only difference is the way in which rules,
+procedures, and tool connection points are declared.
 
-### 4.4. Источник истины как плоскость знаний
+### 4.4. The source of truth as a plane of knowledge
 
-Knowledge plane должен иметь **repository-backed** канонический источник. Markdown удобен людям и
-LLM; структурированный frontmatter — инструментам; граф — связям; исполнимые схемы — автопроверке.
-Эти формы не конкурируют: это проекции одного инженерного знания. Рекомендуемая структура (имена
-вторичны; существенны version control, reviewability, типизированные связи и однозначный жизненный
-цикл статусов):
+The knowledge plane must have a **repository-backed** canonical source. Markdown is human and LLM
+friendly; structured frontmatter - tools; graph - connections; executable schemes - auto-check.
+These forms do not compete: they are projections of one engineering knowledge. Recommended
+structure (names are secondary; version control, reviewability, typed connections and an
+unambiguous status lifecycle are essential):
 
 ```text
 project/
-├── AGENTS.md                  # инженерные правила репозитория
-├── <DOC_ROOT>/                # существующая каноническая документация (locus)
-├── .archcore/                 # канонические спеки/ADR/правила/планы (через MCP)
-├── contracts/                 # схемы, контракты, политики
+├── AGENTS.md                  # repository engineering rules
+├── <DOC_ROOT>/                # existing canonical documentation (locus)
+├── .archcore/                 # canonical specs, ADRs, rules, and plans (through MCP)
+├── contracts/                 # schemas, contracts, and policies
 ├── src/
 └── tests/
 ```
 
 ---
 
-## 5. Знание: нормативность и слои
+## 5. Knowledge: normativity and layers
 
-### 5.1. Иерархия источников истины
+### 5.1. Hierarchy of sources of truth
 
-Перед изменением кода агент изучает по порядку:
+Before changing the code, the agent studies in order:
 
-1. `.archcore/` — канонические спецификации, ADR, правила и планы для **новых** изменений
-   (чтение и запись — только через MCP-инструменты).
-2. Locus (`DOC_ROOT`) — существующая каноническая документация проекта; **не дублировать**
-   требования между `.archcore/` и ней.
-3. `AGENTS.md` (корневой и локальные) — инженерные правила репозитория.
-4. `README.md` — команды запуска и проверки.
-5. Существующие тесты и публичные контракты.
-6. Структурная карта кода (Graphify MCP/CLI), если собрана.
+1. `.archcore/` - canonical specifications, ADR, rules and plans for **new** changes (read and
+   write - only through MCP tools).
+2. Locus (`DOC_ROOT`) - existing canonical project documentation; **do not duplicate** requirements
+   between `.archcore/` and her.
+3. `AGENTS.md` (root and local) - repository engineering rules.
+4. `README.md` - launch and test commands.
+5. Existing tests and public contracts.
+6. Code structure map (Graphify MCP/CLI), if compiled.
 
-Если документы противоречат коду — противоречие **не разрешается молча**: оно описывается и
-выносится на решение пользователя.
+If documents contradict the code, the contradiction **is not resolved silently**: it is described
+and submitted to the user for decision.
 
-### 5.2. Иерархия нормативности
+### 5.2. Hierarchy of normativity
 
-1. законодательные, договорные и safety-ограничения;
-2. project constitution и организационные policies;
-3. утверждённые требования и инварианты;
-4. принятые ADR и публичные контракты;
-5. план изменения;
-6. тесты и проверки;
-7. реализация;
-8. пояснительная документация.
+1. legislative, contractual and safety restrictions;
+2. project constitution and organizational policies;
+3. approved requirements and invariants;
+4. accepted ADR and public contracts;
+5. change plan;
+6. tests and inspections;
+7. implementation;
+8. explanatory documentation.
 
-Если код противоречит утверждённой спецификации — по умолчанию подозревается код. Если
-действительность показывает, что спецификация ошибочна, сначала меняется спецификация через
-решение, затем реализация. Это предотвращает скрытую легитимацию случайного поведения.
+If the code contradicts the approved specification, the code is suspected by default. If reality
+shows that the specification is wrong, the specification is changed first through a solution, then
+the implementation. This prevents the hidden legitimation of random behavior.
 
-### 5.3. Канонический пакет спецификации
+### 5.3. Canonical spec package
 
-Минимальный spec package содержит: идентификатор и **состояние**; проблему и ожидаемую ценность;
-заинтересованные стороны; словарь; функциональные требования; quality attributes и ограничения;
-сценарии и критерии приёмки; non-goals; предположения и открытые вопросы; архитектурные
-последствия; план проверки; rollback; ссылки (trace links). Шаблон — в Приложении A.
+The minimum spec package contains: identifier and **state**; problem and expected value;
+stakeholders; dictionary; functional requirements; quality attributes and restrictions; scenarios
+and acceptance criteria; non-goals; assumptions and open questions; architectural implications;
+inspection plan; rollback; trace links. The template is in Appendix A.
 
-Состояния: `draft → review → approved → implemented → verified → superseded` (+ `rejected`).
-Новая запись создаётся как `draft`; переход к `approved` — только после явного подтверждения
-пользователя. Инструмент может оперировать грубой шкалой (`draft`/`accepted`/`rejected`);
-точный шаг фиксируется полем `lifecycle:` в секции `# Meta` тела документа
-(см. `template/spec-package/SPEC.tmpl.md`) и в графе трассируемости (§6).
+States: `draft → review → approved → implemented → verified → superseded` (+ `rejected`). A new
+entry is created as `draft`; transition to `approved` - only after explicit confirmation by the
+user. The instrument can operate with a coarse scale (`draft`/`accepted`/`rejected`); the exact
+step is recorded by the `lifecycle:` field in the `# Meta` section of the document body (see
+`template/spec-package/SPEC.tmpl.md`) and in the traceability column (§6).
 
-### 5.4. Многослойная модель
+### 5.4. Multilayer model
 
-| Слой | Назначение | Артефакты |
-|---|---|---|
-| Намерение | чья проблема, почему, что ценно, что при бездействии | problem statement, outcome, stakeholders, business rules, non-goals |
-| Поведение | наблюдаемое поведение без преждевременной реализации | use cases, journeys, события/реакции, pre/postconditions, acceptance criteria, негативные сценарии |
-| Качество | проверяемые quality attributes | сценарии с источником, стимулом, средой, артефактом, реакцией, мерой |
-| Контракты | машиночитаемые границы | OpenAPI/AsyncAPI/GraphQL, JSON Schema, Protobuf, DB constraints, events, state machines, authz, версионирование |
-| Архитектура | ограничение пространства решений | views, границы, data ownership, зависимости/запреты, topology, threat model, ADR, fitness functions |
-| Верификация | метод проверки для каждого утверждения | см. §9 |
+| Layer | Purpose | Artifacts |
+| --- | --- | --- |
+| Intent | whose problem, why, what is valuable, what happens if there is no action | problem statement, outcome, stakeholders, business rules, non-goals |
+| Behavior | observable behavior without premature implementation | use cases, journeys, events/reactions, pre/postconditions, acceptance criteria, negative scenarios |
+| Quality | verifiable quality attributes | scenarios with source, stimulus, environment, artifact, reaction, measure |
+| Contracts | machine readable boundaries | OpenAPI/AsyncAPI/GraphQL, JSON Schema, Protobuf, DB constraints, events, state machines, authz, versioning |
+| Architecture | solution space limitation | views, boundaries, data ownership, dependencies/prohibitions, topology, threat model, ADR, fitness functions |
+| Verification | verification method for each statement | see §9 |
 
-Формулировка «система должна быть быстрой» непригодна: quality attribute scenario обязан задавать
-измеримую меру. Исследования фиксируют разрыв между теоретическими моделями качества и фактической
-документацией, особенно для NFR [20]; поэтому SDD запрещает «неявные NFR».
+The formulation “the system must be fast” is unsuitable: the quality attribute scenario must
+specify a measurable measure. Research documents a gap between theoretical quality models and
+actual documentation, especially for NFR [20]; therefore, SDD prohibits “implicit NFRs.”
 
-### 5.5. Контрактный слой как ограничитель генерации
+### 5.5. Contract layer as a generation limiter
 
-Контракт не описывает всю систему, но резко уменьшает пространство допустимых интерпретаций. Для
-AI-агента схема — не справка, а синтаксический и семантический ограничитель генерации.
+The contract does not describe the entire system, but it sharply reduces the space of permissible
+interpretations. For an AI agent, a schema is not a reference, but a syntactic and semantic
+generation limiter.
 
 ---
 
-## 6. Трассируемость
+## 6. Traceability
 
-### 6.1. Типизированный граф
+### 6.1. Typed graph
 
-Пусть `G = (V, E, τV, τE)` — граф инженерных артефактов: цели, требования, решения, компоненты,
-задачи, коммиты, тесты, эксплуатационные сигналы. Одного отношения «trace» недостаточно: нужны
-семантически различимые связи, объясняющие происхождение и последствия решений [10].
+Let `G = (V, E, τV, τE)` be a graph of engineering artifacts: goals, requirements, solutions,
+components, tasks, commits, tests, operational signals. The trace relationship alone is not enough:
+we need semantically distinct relationships that explain the origin and consequences of [10]
+decisions.
 
-Полезный словарь типов связей (канонический набор из `traceability.md`, тот же, что читает
-`tools/sdd_audit.py`):
+A useful dictionary of link types (the canonical set of `traceability.md`, the same one that
+`tools/sdd_audit.py` reads):
 
-- `satisfies` — удовлетворяет (требование → цель/ограничение);
-- `refines` — уточняет;
-- `implements` — реализует;
-- `verifies` — проверяет;
-- `derives-from` — выведен из;
-- `depends-on` — зависит;
-- `mitigates` — снимает риск;
-- `supersedes` — заменяет.
+- `satisfies` - satisfies (requirement → goal/constraint);
+- `refines` — clarifies;
+- `implements` - implements;
+- `verifies` - checks;
+- `derives-from` - removed from;
+- `depends-on` - depends;
+- `mitigates` - removes risk;
+- `supersedes` - replaces.
 
-В файловом `TRACE` допустимы оба написания имени: каноническое дефисное (`depends-on`) и
-архкоровское подчёркнутое (`depends_on`); аудитор нормализует их к одному типу. Префикс `rel:`
-(`R-004 rel:derives-from R-001`) эквивалентен записи без префикса.
+In the file `TRACE`, both spellings of the name are allowed: the canonical hyphen (`depends-on`)
+and the archcore underscore (`depends_on`); the auditor normalizes them to one type. The prefix
+`rel:` (`R-004 rel:derives-from R-001`) is equivalent to an entry without a prefix.
 
-### 6.2. Матрица соответствия
+### 6.2. Correspondence matrix
 
-Traceability matrix — удобная проекция графа и **генерируется** из связей, а не поддерживается
-вручную как второй источник истины:
+Traceability matrix is a convenient graph projection and is **generated** from connections rather
+than manually maintained as a second source of truth:
 
 | Requirement | Design/ADR | Code | Test | Production evidence | Status |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | R-01 | ADR-012 | `auth/service.py` | `test_lockout` | metric `auth_lockout_total` | Verified |
 | Q-03 | ADR-015 | cache config | load test LT-2 | p95 dashboard | Conditional |
 
-### 6.3. Orphan-связи и impact analysis
+### 6.3. Orphan connections and impact analysis
 
-Трассируемость ценна как механизм impact analysis, аудита и доверия. Систематические обзоры
-связывают её проблемы с точностью, усилием, поддержкой и достоверностью [17][18][19]. Полезно
-вычислять blast radius изменения: риск зависит не только от LOC, а от семантической связанности
-(`BR(c) = Σ w_type(v)·w_criticality(v)·d(c,v)⁻¹` над достижимыми артефактами). Отслеживаются
-orphan code changes, orphan tests и broken links.
+Traceability is valuable as a mechanism for impact analysis, auditing and trust. Systematic reviews
+link its problems to accuracy, effort, support and validity [17][18][19]. It is useful to calculate
+the blast radius of change: the risk depends not only on LOC, but on semantic relatedness (`BR(c) =
+Σ w_type(v)·w_criticality(v)·d(c,v)⁻¹` over reachable artifacts). Orphan code changes, orphan tests
+and broken links are tracked.
 
 ---
 
-## 7. Жизненный цикл SDD
+## 7. SDD Life Cycle
 
 ### 7.1. Intake
 
-Процесс начинается с классификации изменения: тип (feature, bug, refactoring, migration, incident,
-compliance), масштаб (trivial, small, standard, complex), риск (обратимость, blast radius,
-чувствительность данных, критичность), затрагиваемые контракты и требуемая формальность.
-Right-sized governance предотвращает две крайности: церемонию для каждой строки и бесконтрольную
-генерацию для системно значимых изменений.
+The process begins by classifying the change: type (feature, bug, refactoring, migration, incident,
+compliance), scale (trivial, small, standard, complex), risk (reversibility, blast radius, data
+sensitivity, criticality), contracts affected, and formality required. Right-sized governance
+prevents two extremes: ceremony for each line and uncontrolled generation for systemically
+significant changes.
 
 ### 7.2. Discovery
 
-Discovery превращает запрос в проблему для инженерного анализа. AI помогает формировать вопросы,
-группировать интервью, искать противоречия, строить словарь, но **не выдумывает** stakeholder
-intent. Неустановленные факты маркируются как гипотезы. Результат: problem statement, outcomes,
-scope, non-goals, ограничения, список неизвестных. Gate требует, чтобы существенные неизвестные
-были разрешены либо получили владельца и план проверки.
+Discovery turns a query into a problem for engineering analysis. AI helps formulate questions,
+group interviews, look for contradictions, build a dictionary, but **does not invent** stakeholder
+intent. Unestablished facts are labeled as hypotheses. Result: problem statement, outcomes, scope,
+non-goals, restrictions, list of unknowns. Gate requires that significant unknowns be resolved or
+given an owner and a verification plan.
 
 ### 7.3. Specification
 
-Формируются функциональные требования, quality attributes, бизнес-правила, сценарии, acceptance
-criteria и trace IDs. Полезный шаблон атомарного требования:
+Functional requirements, quality attributes, business rules, scenarios, acceptance criteria and
+trace IDs are formed. A useful atomic requirement pattern:
 
-> При [условии/событии] система [обязательная реакция] для [актора/объекта], соблюдая
-> [ограничение], что проверяется посредством [метода].
+> Under [condition/event], the system [obligatory response] for [actor/object], respecting
+> [constraint], which is verified by [method].
 
-Критерии готовности spec: термины определены; требования атомарны и проверяемы; happy path
-дополнен ошибками и границами; NFR измеримы; non-goals исключают очевидные расширения; отмечены
-предположения; каждому критическому требованию назначен метод проверки.
+Readiness criteria spec: terms defined; requirements are atomic and verifiable; happy path is
+supplemented with errors and boundaries; NFRs are measurable; non-goals exclude obvious extensions;
+assumptions are noted; Each critical requirement is assigned a verification method.
 
 ### 7.4. Architecture and design
 
-Проектирование начинается с impact analysis существующей системы: затронутые компоненты, данные,
-контракты, потоки, угрозы, эксплуатационные процедуры. Затем рассматриваются альтернативы и
-фиксируются решения (ADR). LLM создаёт варианты и выявляет trade-offs, но не назначает
-бизнес-приоритеты. Design gate проверяет не красоту диаграммы, а соответствие требованиям и
-полноту последствий [21].
+Design begins with an impact analysis of the existing system: affected components, data, contracts,
+flows, threats, operational procedures. Alternatives are then considered and decisions recorded
+(ADR). LLM creates options and identifies trade-offs, but does not assign business priorities.
+Design gate does not check the beauty of the diagram, but the compliance with the requirements and
+the completeness of the consequences of [21].
 
 ### 7.5. Planning
 
-План декомпозирует изменение на проверяемые вертикальные срезы. Хорошая задача содержит: цель;
-входные зависимости; точный scope файлов/компонентов; требование и критерий, которому служит;
-тест или команду проверки; условие завершения; rollback. Dependency graph позволяет параллелить
-независимые задачи, но параллелизм безопасен лишь при непересекающихся write scopes и
-стабилизированных контрактах.
+The plan decomposes the change into verifiable vertical slices. A good task contains: a goal; input
+dependencies; exact scope of files/components; requirement and criterion served; test or
+verification command; termination condition; rollback. Dependency graph allows you to parallelize
+independent tasks, but parallelism is safe only with non-overlapping write scopes and stabilized
+contracts.
 
 ### 7.6. Implementation
 
-Принцип **minimal sufficient change**. Агенту передаются: релевантный фрагмент спецификации,
-архитектурные ограничения, контрактные схемы, затрагиваемый код, тестовая стратегия, список
-запрещённых действий. Контекст селективен: полная загрузка репозитория повышает шум, стоимость и
-риск смешения устаревших указаний.
+The principle of **minimal sufficient change**. The agent is sent: a relevant fragment of the
+specification, architectural restrictions, contractual schemes, affected code, test strategy, and a
+list of prohibited actions. Context is selective: Fully loading a repository increases noise, cost,
+and the risk of confusing outdated guidance.
 
 ### 7.7. Verification
 
-Верификация независима от авторства реализации. Минимальный контур: formatter/linter → type
-checking → unit и contract tests → integration tests → security scanning → conformance review
-спецификации → architecture conformance review → ручные проверки неавтоматизируемых свойств.
-Исследования LLM-review показывают качество, сопоставимое с человеческим, но не превосходящее его;
-наличие спецификации влияет на результат [22]. Поэтому AI-review — дополнительный независимый
-канал, а не единственный gate.
+Verification is independent of the authorship of the implementation. Minimum harness:
+formatter/linter → type checking → unit and contract tests → integration tests → security scanning
+→ conformance review specifications → architecture conformance review → manual checks of
+non-automated properties. LLM-review studies show quality comparable to human quality, but not
+superior to it; the presence of the specification affects the result of [22]. Therefore, AI-review
+is an additional independent channel, and not the only gate.
 
 ### 7.8. Convergence
 
-Convergence — повторяемая процедура устранения расхождений между spec, implementation и evidence.
-Четыре исхода: реализация неверна → меняется код; spec неверна → change control; проверка неверна
-→ исправляется test/evaluator; расхождение допустимо → фиксируется явное решение. Однократная
-генерация кода не завершает SDD.
+Convergence is a repeatable process for resolving discrepancies among the specification,
+implementation, and evidence. There are four outcomes: if the implementation is wrong, fix the
+code; if the specification is wrong, follow change control; if the check is wrong, fix the test
+or evaluator; if the discrepancy is acceptable, record that decision explicitly. Generating code
+once does not complete SDD.
 
 ### 7.9. Delivery and observation
 
-Перед delivery проверяются миграции, configuration changes, secrets, release notes, rollback,
-telemetry, smoke tests. Production deployment — не неявное продолжение агентской сессии, а
-отдельная authority boundary с CI/CD gates и human approval для значимых систем. После выпуска
-данные observability сопоставляются с success metrics и NFR; если требование не имеет production
-measure там, где оно необходимо, спецификация неполна. Это замыкает контур:
-`Intent → Spec → Design → Code → Verification → Observation → Spec'`.
+Before delivery, migrations, configuration changes, secrets, release notes, rollback, telemetry,
+smoke tests are checked. Production deployment is not an implicit continuation of the agent
+session, but a separate authority boundary with CI/CD gates and human approval for significant
+systems. Once released, observability data is compared with success metrics and NFR; if a
+requirement does not have a production measure where it is needed, the specification is incomplete.
+This closes the feedback loop: `Intent → Spec → Design → Code → Verification → Observation → Spec'`.
 
 ---
 
-## 8. Гейты, роли и полномочия
+## 8. Gates, roles, and authority
 
 ### 8.1. Quality gates
 
-Процесс имеет явные точки остановки (канонический перечень — `rules/sdlc-gates.md`):
+The process has obvious breakpoints (the canonical list is `rules/sdlc-gates.md`):
 
-| Gate | Когда | Условие прохода |
-|---|---|---|
-| Design gate | до утверждения спецификации (`standard`/`complex`) | пре-код ревью спеки проведено, отчёт сохранён в каноническом источнике, `BLOCK` закрыты |
-| Spec approval gate | при утверждении спецификации | пакет переведён `review → approved` пользователем |
-| Plan gate | после построения плана | план утверждён пользователем |
-| Convergence gate | перед review | код и спека сведены: клаузы реализованы либо отложены с причиной, orphan-связей нет |
-| Review gate | после реализации | пост-код ревью пройдено, findings закрыты |
-| Security/privacy/licensing gate | на review | секреты/PII/лицензии проверены; найденное — `BLOCK` |
-| Approval gate | перед `commit`/`push`/`merge`/PR/deploy | явное разрешение пользователя |
-| CI gate | на PR | обязательные проверки зелёные, branch protection активна |
-| Observation gate | после выката | сигналы из спеки проверены, дрейф оформлен новым пакетом |
+| Gate | When | Pass condition |
+| --- | --- | --- |
+| Design gate | before specification approval (`standard`/`complex`) | pre-code spec review is complete, the report is saved in the canonical source, and all `BLOCK` findings are resolved |
+| Spec approval gate | upon approval of the specification | the user moves the package from `review` to `approved` |
+| Plan gate | after drafting the plan | the user approves the plan |
+| Convergence gate | before review | code and spec agree: each clause is implemented or deferred with a reason, and there are no orphaned requirements or implementations |
+| Review gate | after implementation | post-code review passed, findings closed |
+| Security/privacy/licensing gate | on review | secrets/PII/licenses verified; found – `BLOCK` |
+| Approval gate | before `commit`/`push`/`merge`/PR/deploy | explicit user permission |
+| CI gate | on PR | mandatory checks are green, branch protection is active |
+| Observation gate | after rollout | signals from spec have been checked, drift is issued with a new package |
 
-Разграничение: пре-код ревью — ревью **спецификации** (design gate); пост-код ревью — ревью
-**реализации** перед merge (review gate). Формат отчёта: `BLOCK` (мержить нельзя) / `FIX`
-(исправить до merge) / `NIT` (мелкое). `BLOCK` закрываются до перехода дальше.
+Distinction: pre-code review - review **specifications** (design gate); post-code review - review
+of **implementation** before merge (review gate). Report format: `BLOCK` (cannot merge) / `FIX`
+(fix to merge) / `NIT` (small). `BLOCK` are closed before moving on.
 
-### 8.2. Роли агентов
+### 8.2. Agent Roles
 
-| Роль | Ответственность | Запрещённое совмещение |
-|---|---|---|
-| Analyst | уточнение intent, требований, неопределённости | не утверждает собственные гипотезы |
-| Architect | альтернативы, ADR, quality attributes | не меняет production без плана |
-| Planner | декомпозиция и dependency graph | не расширяет scope |
-| Implementer | код и тесты в утверждённом scope | не меняет spec постфактум |
-| Reviewer | conformance, дефекты, безопасность | не одобряет собственную реализацию |
-| Evaluator | проверки и evidence | не ослабляет критерии ради pass |
-| Release agent | подготовка release evidence | не делает production deploy без gate |
+| Role | Responsibility | Prohibited combination |
+| --- | --- | --- |
+| Analyst | clarification of intent, requirements, uncertainty | does not assert his own hypotheses |
+| Architect | alternatives, ADR, quality attributes | does not change production without a plan |
+| Planner | decomposition and dependency graph | does not expand scope |
+| Implementer | code and tests in the approved scope | does not change spec after the fact |
+| Reviewer | conformance, defects, safety | does not approve of its own implementation |
+| Evaluator | checks and evidence | does not weaken criteria for the sake of pass |
+| Release agent | preparing release evidence | doesn't do production deploy without gate |
 
-Роли могут исполняться одним человеком или несколькими моделями, но их контекст и полномочия
-должны логически различаться. Рой изолированных субагентов — техническая форма разделения ролей
-(§9.2, §14.2).
+Roles can be filled by one person or by multiple models, but their context and authority must be
+logically distinct. group of isolated subagents is a technical form of role separation (§9.2,
+§14.2).
 
 ### 8.3. Agent contract
 
-Каждая роль описывается контрактом: входы, разрешённые действия, действия с подтверждением,
-запрещённые действия, выходы. Пример:
+Each role is described by a contract: inputs, allowed actions, actions with confirmation,
+prohibited actions, outputs. Example:
 
 ```yaml
 role: implementer
@@ -459,333 +464,341 @@ outputs: [diff, command_log, verification_evidence, residual_risks]
 
 ### 8.4. Authority boundaries
 
-Агент автономно читает, анализирует, формирует draft, запускает безопасные тесты и предлагает
-изменения. Подтверждение требуется для: изменения утверждённой спецификации; принятия ADR;
-добавления зависимости; изменения публичного контракта; data migration; `commit`/`push`/`merge`;
-secrets и infrastructure; release и deploy. Границы обеспечиваются не только инструкциями, но и
-техническими средствами: filesystem permissions, MCP scopes, protected branches, required checks,
-environment protection, IAM. **Hard controls важнее обещаний в промпте.**
+The agent autonomously reads, analyzes, drafts, runs secure tests, and suggests changes.
+Confirmation is required for: changes to an approved specification; adoption of ADR; adding a
+dependency; changes to the public contract; data migration; `commit`/`push`/`merge`; secrets and
+infrastructure; release and deploy. Boundaries are provided not only by instructions, but also by
+technical means: filesystem permissions, MCP scopes, protected branches, required checks,
+environment protection, IAM. **Hard controls are more important than promises in the prompt.**
 
 ### 8.5. Context compilation
 
-Перед действием агента собирается context bundle:
+Before the agent action, the context bundle is assembled:
 
 ```text
 B_r = S_r ∪ A_r ∪ C_r ∪ K_n ∪ P_r
 ```
 
-где `S_r` — релевантные требования, `A_r` — архитектурные решения, `C_r` — контракты,
-`K_n` — локальное окружение кода, `P_r` — применимые policies. Bundle минимален, но достаточен:
-вместо неизбирательного RAG применяется policy-aware retrieval (нормативный статус, версия, scope
-и противоречия важнее простой семантической близости).
+where `S_r` is the relevant requirements, `A_r` is the architectural decisions, `C_r` is the
+contracts, `K_n` is the local code environment, `P_r` is the applicable policies. Bundle is
+minimal, but sufficient: instead of an indiscriminate RAG, policy-aware retrieval is used
+(regulatory status, version, scope and contradictions are more important than simple semantic
+proximity).
 
 ---
 
-## 9. Верификация и доказательства
+## 9. Verification and evidence
 
 ### 9.1. Evidence-based completion
 
-Задача не завершена по заявлению агента. Требуется evidence bundle: diff; traceability report;
-результаты formatter/linter/type checker; отчёты тестов и coverage; security scan; architecture
-checks; запись ручных проверок; нерешённые риски; вердикт ревьюера. Evidence воспроизводим:
-указаны команды, версии инструментов и допущения окружения.
+The task was not completed as stated by the agent. Required evidence bundle: diff; traceability
+report; formatter/linter/type checker results; test reports and coverage; security scan;
+architecture checks; recording manual checks; unresolved risks; reviewer's verdict. Evidence is
+reproducible: commands, tool versions, and environment assumptions are specified.
 
-### 9.2. Negative space и рой ролей
+### 9.2. Negative space and group roles
 
-Большинство дефектов возникает не в описанном happy path, а в пропущенном пространстве: отсутствие
-данных, повтор запроса, timeout, частичный отказ, гонка, смена версии, отзыв разрешения. Ревью
-спецификации обязано задавать вопросы: что не должно происходить никогда; что остаётся неизменным;
-как ведёт себя система при повторе; какие операции атомарны; какова деградация; где граница
-доверия; как обнаруживается нарушение. Obstacle analysis формализует нежелательные ситуации,
-нарушающие цель, предположение среды или требование [23].
+Most defects occur not in the described happy path, but in the missing space: missing data, request
+retry, timeout, partial failure, race, version change, permission revoked. A specification review
+must ask questions: what should never happen; what remains unchanged; how the system behaves when
+repeated; which operations are atomic; what is the degradation; where is the limit of trust; How is
+the violation detected? Obstacle analysis formalizes undesirable situations that violate a goal, an
+environmental assumption, or a [23] requirement.
 
-Техническая форма этого принципа — **рой изолированных субагентов с нулевым контекстом**: каждая
-персона видит только текст спеки и свою инструкцию, без истории, кода и других персон. Это
-устраняет конформизм общего контекста и разделяет роли (§14.2).
+The technical form of this principle is **group of isolated subagents with zero context**: each
+person sees only the spec text and their instructions, without history, code and other personas.
+This eliminates the conformity of the general context and separates the roles (§14.2).
 
-### 9.3. Проверка проверяющего
+### 9.3. Inspector's check
 
-LLM-evaluator может ошибаться, поэтому порядок доверия: детерминированные проверки → формальные
-проверки → исполнимые тесты → статический анализ → rule-based evaluation → LLM-review с
-цитированием evidence → неструктурированная оценка модели. Модель не просят «проверить качество»;
-ей выдают rubric и требуют для каждого finding указать requirement ID, файл, строку, последствие и
-способ воспроизведения.
+LLM-evaluator can make mistakes, so the order of trust is: deterministic checks → formal checks →
+executable tests → static analysis → rule-based evaluation → LLM-review with citing evidence →
+unstructured model evaluation. The model is not asked to “check quality”; it is given a rubric and
+for each finding it is required to indicate the requirement ID, file, line, consequence and method
+of reproduction.
 
 ---
 
-## 10. Управление изменениями и brownfield
+## 10. Change management and brownfield
 
-### 10.1. Спецификация не является неизменной
+### 10.1. The specification is not immutable
 
-Цикл изменения: change request → impact analysis → обновление draft spec → пересмотр design/ADR →
-обновление verification plan → approval → implementation → convergence → superseding старой
-версии. Перезаписывание требования без истории разрушает причинность: фиксируется, почему
-изменилось обязательство, кто принял решение и какие артефакты затронуты.
+Change cycle: change request → impact analysis → draft spec update → design/ADR revision →
+verification plan update → approval → implementation → convergence → superseding the old version.
+Rewriting a requirement without history destroys causality: it records why the commitment changed,
+who made the decision, and what artifacts are affected.
 
-### 10.2. Volatility и архитектурный дрейф
+### 10.2. Volatility and architectural drift
 
-Опасен не сам факт изменений, а потеря связей между ними и архитектурой: деградация
-requirements–architecture traceability ухудшает impact analysis и способствует дрейфу [24].
+What is dangerous is not the fact of changes, but the loss of connections between them and the
+architecture: degradation of requirements–architecture traceability worsens impact analysis and
+contributes to the drift of [24].
 
 ### 10.3. Brownfield SDD
 
-В существующей системе нельзя честно объявить документацию источником истины, пока она не сверена
-с кодом и эксплуатацией. Onboarding включает: repository reconnaissance; выделение публичных
-контрактов; восстановление архитектурных границ; инвентаризацию тестов и CI; сравнение docs с
-фактическим поведением; маркировку фактов/гипотез/proposed state; создание baseline spec. Baseline
-не обязан описывать всё: достаточно покрыть затрагиваемые области и постепенно расширять
-verified knowledge surface.
+In the current system, documentation cannot be honestly declared to be the source of truth until it
+is verified against code and operations. Onboarding includes: repository reconnaissance;
+highlighting public contracts; restoration of architectural boundaries; inventory of tests and CI;
+comparison of docs with actual behavior; labeling facts/hypotheses/proposed state; creating a
+baseline spec. Baseline does not have to describe everything: it is enough to cover the affected
+areas and gradually expand the verified knowledge surface.
 
 ---
 
-## 11. Безопасность, приватность, лицензии
+## 11. Security, privacy, licenses
 
-- **Security by specification.** Безопасность появляется на уровне требований и дизайна, а не
-  только в scanner после реализации. Threat modeling связывает активы, trust boundaries, угрозы,
-  security requirements и проверки; model-based STRIDE позволяет задавать угрозы как свойства
-  архитектурной модели [25]. Каждый security requirement имеет owner, метод проверки и residual
-  risk. Агенту запрещено компенсировать failing security check отключением правила или расширением
-  исключения.
-- **Privacy и compliance.** Нормативное требование проходит уровни абстракции: правовая норма →
-  системное обязательство → архитектурное решение → data control → evidence [26][27]. Нормативные
-  источники представляются как traceable upstream artifacts, а не вставляются в промпт без
+- **Security by specification.** Security appears at the requirements and design level, and not
+  just in the scanner after implementation. Threat modeling links assets, trust boundaries,
+  threats, security requirements and audits; model-based STRIDE allows you to specify threats as
+  properties of the [25] architectural model. Each security requirement has an owner, a
+  verification method, and a residual risk. An agent is prohibited from compensating for a failing
+  security check by disabling a rule or expanding an exception.
+- **Privacy and compliance.** A regulatory requirement goes through levels of abstraction: legal
+  norm → system obligation → architectural solution → data control → evidence [26][27]. Regulatory
+  sources are presented as traceable upstream artifacts, and are not inserted into prompts without
   provenance.
-- **ИС и данные.** Spec package может содержать коммерческую тайну и персональные данные.
-  Требуются: data classification; allowlist контента для внешних моделей; redaction; учёт policy
-  провайдера; audit log; проверки лицензий зависимостей; запрет отправки secrets; разделение
-  production и development credentials.
-- **Ответственность.** AI не носитель организационной ответственности: acceptance существенного
-  риска принадлежит уполномоченному человеку, и это фиксируется в evidence bundle как human
-  decision point.
+- **IP and data.** Spec package may contain trade secrets and personal information. Required: data
+  classification; allowlist content for external models; redaction; accounting of the policy
+  provider; audit log; checking dependency licenses; prohibition of sending secrets; separation of
+  production and development credentials.
+- **Responsibility.** AI is not a bearer of organizational responsibility: acceptance of a
+  significant risk belongs to an authorized person, and this is recorded in the evidence bundle as
+  a human decision point.
 
 ---
 
-## 12. Метрики SDD
+## 12. SDD Metrics
 
-LOC и скорость генерации недостаточны: они не измеряют ценность и могут отрицательно
-коррелировать с поддерживаемостью. SDD измеряет поток соответствия:
+LOC and generation rate are insufficient: they do not measure value and may be negatively
+correlated with maintainability. SDD measures compliance flow:
 
-- **Спецификация:** requirement testability ratio; ambiguity density; NFR coverage; decision
-  coverage (доля архитектурно значимых изменений с ADR); unknown closure rate.
-- **Трассируемость:** `TC = |R_linked| / |R_approved|` (доля утверждённых требований, связанных
-  минимум с реализацией и проверкой); orphan code changes; orphan tests; broken links; mean time
-  to impact analysis.
-- **Конвергенция:** число итераций до `Converged`; defect escape rate; доля findings по категориям
-  spec/code/test; время от расхождения до решения; rework ratio; число spec changes после начала
-  реализации. Высокое число поздних изменений не всегда плохо (эффективное обучение); негативен
-  сигнал — изменение без сохранённого rationale.
-- **AI:** acceptance rate изменений после review; hallucinated API rate; unauthorized action
-  attempts; context retrieval precision; findings, подтверждённые детерминированным evidence;
-  cost per verified change; human review time per risk class.
+- **Specification:** requirement testability ratio; ambiguity density NFR coverage; decision
+  coverage (share of architecturally significant changes with ADR); unknown closure rate.
+- **Traceability:** `TC = |R_linked| / |R_approved|` (proportion of approved requirements
+  associated with a minimum of implementation and verification); orphan code changes; orphan tests;
+  broken links; mean time to impact analysis.
+- **Convergence:** number of iterations up to `Converged`; defect escape rate; share of findings by
+  spec/code/test categories; time from disagreement to decision; rework ratio; number of spec
+  changes since implementation began. A high number of late changes is not always bad (effective
+  learning); negative signal - change without preserved rationale.
+- **AI:** acceptance rate of changes after review; hallucinated API rate; unauthorized action
+  attempts; context retrieval precision; findings confirmed by deterministic evidence; cost per
+  verified change; human review time per risk class.
 
-Метрики сегментируются по типу задачи и модели: среднее по всем работам скрывает различия между
-документацией, рефакторингом и критической логикой.
-
----
-
-## 13. Уровни зрелости
-
-| Уровень | Название | Признаки |
-|---|---|---|
-| 0 | Prompt-driven | задача в чате, кода-артефакта нет, проверка ручная |
-| 1 | Documented | есть requirements и acceptance criteria, связи не системны |
-| 2 | Traceable | требования, ADR, задачи, коммиты и тесты связаны ID; доступен impact analysis; review gates |
-| 3 | Executable | часть спецификации — схемы, contract tests, BDD, property tests, fitness functions; evidence автоматизирован |
-| 4 | Agent-governed | специализированные агенты по ролям и permissions; orchestrator компилирует контекст; независимые evaluators; CI hard gates |
-| 5 | Adaptive | production telemetry связана с требованиями и инициирует анализ отклонений; оптимизация по метрикам verified change |
-
-Переход последователен: multi-agent orchestration без базовой трассируемости лишь масштабирует хаос.
-Референс-реализация `ai-sdlc` покрывает уровни **2–3** и значительную часть уровня **4**:
-типизированный граф трассируемости с orphan-детектом, канонический пакет спецификации с полным
-жизненным циклом статусов, evidence bundle на гейт, контракты ролей и компиляция контекста,
-роли через рой (пре-код и пост-код ревью), security/privacy/licensing-гейт и CI-гейты.
-Элементы уровня 5 (замыкание production telemetry в спеку) реализованы как observation loop
-(§14.2); их наполнение конкретной телеметрией — по мере внедрения в целевых проектах.
+Metrics are segmented by task type and model: the average across all jobs hides the differences
+between documentation, refactoring, and critical logic.
 
 ---
 
-## 14. Референс-реализация kit `ai-sdlc`
+## 13. Levels of maturity
 
-### 14.1. Что такое kit и как он устанавливается
+| Level | Title | Signs |
+| --- | --- | --- |
+| 0 | Prompt-driven | task in chat, no artifact code, manual check |
+| 1 | Documented | there are requirements and acceptance criteria, the connections are not systematic |
+| 2 | Traceable | requirements, ADRs, tasks, commits and tests are associated with ID; impact analysis available; review gates |
+| 3 | Executable | part of the specification - diagrams, contract tests, BDD, property tests, fitness functions; evidence is automated |
+| 4 | Agent-governed | specialized agents for roles and permissions; orchestrator compiles the context; independent evaluators; CI hard gates |
+| 5 | Adaptive | production telemetry is linked to requirements and initiates variance analysis; optimization based on verified change metrics |
 
-`ai-sdlc` — переносимый набор шаблонов и скрипта `bootstrap.sh`, который **идемпотентно** применяет
-контур к любому git-репозиторию. Три равнозначных входа: `bootstrap.sh`, промпт для нового чата и
-TRAE-skill. Установка описана в `ONBOARDING.md`, критерии приёмки — в `CHECKLIST.md`.
+The transition is consistent: multi-agent orchestration without basic traceability only scales
+chaos. The `ai-sdlc` reference implementation covers levels **2–3** and a significant part of level
+**4**: a typed traceability graph with orphan detection, a canonical specification package with a
+full life cycle of statuses, an evidence bundle on the gate, role contracts and context
+compilation, roles through group (pre-code and post-code reviews), security/privacy/licensing-gate
+and CI-gate. Level 5 elements (closure of production telemetry in spec) are implemented as
+observation loop (§14.2); filling them with specific telemetry as they are implemented in target
+projects.
 
-Контур **агент-агностичен**: флаг `bootstrap.sh --host NAME` (default `trae`) выбирает адаптер
-раскладки из `template/hosts/<NAME>/host.conf`. Каноническое содержимое кладётся в **нейтральный
-корень** хоста (`HOST_NEUTRAL_ROOT`), правила — в каталог правил, skill — в каталог skill хоста; так
-ядро процесса не зависит от агента, а `sdlc-core.md`/`sdlc-gates.md` адресуются через токены
-(`{{NEUTRAL_ROOT}}` и др.). Неизвестный хост — fail-first, до записи в целевой репозиторий.
+---
 
-Состав контура выбирает флаг `--mode full|lite`: `full` — по умолчанию, `lite` — сокращённый набор
-для небольшого проекта с одним владельцем (§14.6).
+## 14. Reference implementation kit `ai-sdlc`
 
-Раскладка для эталонного хоста `trae`:
+### 14.1. What is a kit and how is it installed?
+
+`ai-sdlc` is a portable set of templates and `bootstrap.sh` script that **idempotently** applies
+harness to any git repository. Three equivalent inputs: `bootstrap.sh`, prompt for a new chat and
+TRAE-skill. The installation is described in `ONBOARDING.md`, acceptance criteria in
+`CHECKLIST.md`.
+
+harness **agent-agnostic**: flag `bootstrap.sh --host NAME` (default `trae`) selects the harness
+adapter from `template/hosts/<NAME>/host.conf`. Canonical content is placed in the **neutral root**
+of the host (`HOST_NEUTRAL_ROOT`), rules - in the rules directory, skills - in the skill directory
+of the host; so the process core does not depend on the agent, and `sdlc-core.md`/`sdlc-gates.md`
+are addressed through tokens (`{{NEUTRAL_ROOT}}`, etc.). Unknown host - fail-first, before writing
+to the target repository.
+
+The harness composition selects the `--mode full|lite` flag: `full` is the default, `lite` is a
+shorthand set for a small single-owner project (§14.6).
+
+Layout for reference host `trae`:
 
 ```text
-.trae/rules/sdlc-core.md        alwaysApply-правила (иерархия истины, workflow, gates, secrets)
-.trae/rules/sdlc-gates.md       conditional-правила (сценарии гейтов)
-.trae/mcp.json                  merge/create MCP-сервера archcore
-AGENTS.md                       managed-блок (маркеры ai-sdlc-toolkit:start/end)
-.trae/ai-sdlc/playbooks/*.md    polyglot-команды test/lint/build по стекам
-.trae/ai-sdlc/agents/egm-*.md   персоны пре-код ревью (read-only)
-.trae/ai-sdlc/spec-package/*.md пакет спецификации, трассируемость, evidence, security, observation
-.trae/ai-sdlc/contracts/*.md    контракты ролей/субагентов (input/output/permission)
-.trae/ai-sdlc/context/*.md      компиляция контекста роли по scope
-.trae/ai-sdlc/metrics/*.md      метрики SDD
-.trae/ai-sdlc/tools/sdd_audit.py read-only аудит трассируемости/метрик
-.trae/skills/egm-review/        skill пре-код ревью спецификации
-.gitignore                      строка .sdlc-backup-*/
-.sdlc-backup-A/                 бэкап затронутых файлов (состояние A)
+.trae/rules/sdlc-core.md        alwaysApply rules (source-of-truth hierarchy, workflow, gates, secrets)
+.trae/rules/sdlc-gates.md       conditional rules (gate scenarios)
+.trae/mcp.json                  merge/create the archcore MCP server entry
+AGENTS.md                       managed block (ai-sdlc-toolkit:start/end markers)
+.trae/ai-sdlc/playbooks/*.md    polyglot test/lint/build commands by stack
+.trae/ai-sdlc/agents/egm-*.md   pre-code review personas (read-only)
+.trae/ai-sdlc/spec-package/*.md specification package, traceability, evidence, security, observation
+.trae/ai-sdlc/contracts/*.md    role and subagent contracts (input/output/permission)
+.trae/ai-sdlc/context/*.md      context compilation for each role by scope
+.trae/ai-sdlc/metrics/*.md      SDD metrics
+.trae/ai-sdlc/tools/sdd_audit.py read-only traceability and metrics audit
+.trae/skills/egm-review/        pre-code specification review skill
+.gitignore                      .sdlc-backup-*/ entry
+.sdlc-backup-A/                 backup of affected files (state A)
 ```
 
-С `--with-ci` добавляется шаблон workflow; шаблон **не даёт «пустой» зелёный гейт**: пока шаги не
-настроены под стек, job сообщает о необходимости настройки и падает.
+With `--with-ci` a workflow template is added; the template **does not give an “empty” green
+gate**: while the steps are not configured for the stack, the job reports the need for
+configuration and crashes.
 
-### 14.2. Карта «концепт SDD → артефакт kit»
+### 14.2. Map “SDD concept → artifact kit”
 
-| Концепт методологии | Артефакт kit |
-|---|---|
-| Хост как адаптер (§4.2) | `template/hosts/<NAME>/host.conf` + реестр `hosts.conf`; `bootstrap.sh --host` |
-| Постоянные инструкции (хост) | правила хоста: `sdlc-core.md` (always), `sdlc-gates.md` (conditional) |
-| Knowledge plane, канонический источник | Archcore `MCP` — `.archcore/` (specs/ADR/rules/plans) |
-| Канонический пакет спецификации (§5.3) | `template/spec-package/` — `SPEC`/`PLAN`/`DESIGN`/`RESEARCH`/`EVIDENCE`/`TRACE`, шаблон `SPEC.tmpl.md` |
-| Жизненный цикл статусов | `draft → review → approved → implemented → verified → superseded` (+`rejected`); кодирование `status` (инструмент) + поле `lifecycle:` (§5.3) |
-| Типизированный граф трассируемости (§6.1) | `spec-package/traceability.md` — типы `satisfies`/`refines`/`implements`/`verifies`/…, матрица, orphan-детект, blast radius |
-| Источник истины и locus | иерархия в правилах; `DOC_ROOT` подставляется в шаблон |
-| Orchestration plane | жизненный цикл SDD: `intake → discovery → spec → design → plan → implementation → convergence → verification → delivery` |
-| Design gate, роли, negative space, проверка проверяющего (§9.2–9.3) | `egm-review` + 4 персоны `egm-{zoom-out,comprehension,critic,readiness}` |
-| Convergence (§7.8) | стадия/гейт в `spec-package/README.md` и `sdlc-gates.md`; запись в evidence bundle |
-| Review gate | review-skill хост-агента (post-code) |
-| Evidence-based completion (§9.1) | `spec-package/evidence-bundle.md` («проверка проверяющего»), хранение в `.archcore/` (`process/evidence`) |
-| Verification plane | playbooks (`playbooks/*.md`) + CI-шаблон |
-| Agent contract (§8.3) | `template/contracts/README.md` — `input`/`output`/`reads`/`writes`/`may`/`must-not`/`failure` + плоскости |
-| Context compilation (§8.5) | `template/context/compilation.md` — сборка контекста по scope |
-| Authority boundaries (§8.4) | approval gates в правилах; запреты `commit/push/merge/PR/deploy`, secrets |
+| Methodology concept | Artifact kit |
+| --- | --- |
+| Host as Adapter (§4.2) | `template/hosts/<NAME>/host.conf` + registry `hosts.conf`; `bootstrap.sh --host` |
+| Standing instructions (host) | host rules: `sdlc-core.md` (always), `sdlc-gates.md` (conditional) |
+| Knowledge plane, canonical source | Archcore `MCP` — `.archcore/` (specs/ADR/rules/plans) |
+| Canonical specification package (§5.3) | `template/spec-package/` - `SPEC`/`PLAN`/`DESIGN`/`RESEARCH`/`EVIDENCE`/`TRACE`, template `SPEC.tmpl.md` |
+| Life cycle of statuses | `draft → review → approved → implemented → verified → superseded` (+`rejected`); encoding `status` (instrument) + field `lifecycle:` (§5.3) |
+| Typed traceability graph (§6.1) | `spec-package/traceability.md` — types `satisfies`/`refines`/`implements`/`verifies`/…, matrix, orphan detector, blast radius |
+| Source of truth and locus | hierarchy in rules; `DOC_ROOT` is substituted into the template |
+| Orchestration plane | SDD life cycle: `intake → discovery → spec → design → plan → implementation → convergence → verification → delivery` |
+| Design gate, roles, negative space, reviewer check (§9.2–9.3) | `egm-review` + 4 personas `egm-{zoom-out,comprehension,critic,readiness}` |
+| Convergence (§7.8) | stage/gate in `spec-package/README.md` and `sdlc-gates.md`; record in evidence bundle |
+| Review gate | review-skill of host agent (post-code) |
+| Evidence-based completion (§9.1) | `spec-package/evidence-bundle.md` (“verifier check”), stored in `.archcore/` (`process/evidence`) |
+| Verification plane | playbooks (`playbooks/*.md`) + CI template |
+| Agent contract (§8.3) | `template/contracts/README.md` - `input`/`output`/`reads`/`writes`/`may`/`must-not`/`failure` + planes |
+| Context compilation (§8.5) | `template/context/compilation.md` — context assembly by scope |
+| Authority boundaries (§8.4) | approval gates in the rules; prohibitions `commit/push/merge/PR/deploy`, secrets |
 | Security/privacy/licensing (§11) | `spec-package/security-checklist.md` + security gate (`sdlc-gates.md`) |
 | Delivery / observation loop (§7.9) | `spec-package/observation-loop.md` — `delivery → observe → feedback → drift` |
-| Метрики SDD (§12) | `template/metrics/sdd-metrics.md` + read-only `template/tools/sdd_audit.py` (`make audit REPO=…`) |
-| Gate-сценарии | `template/rules/sdlc-gates.md` (9 гейтов) |
+| SDD Metrics (§12) | `template/metrics/sdd-metrics.md` + read-only `template/tools/sdd_audit.py` (`make audit REPO=…`) |
+| Gate scripts | `template/rules/sdlc-gates.md` (9 gate) |
 | Delivery plane (hard controls) | `template/ci/sdlc-gates.yml.tmpl`, `branch-protection.md` |
-| Проект-специфика без форка ядра | профили `template/profiles/<name>/` |
-| Масштабирование процесса по риску (§3.3) | режим установки `--mode full|lite`: `lite` — сокращённый состав (§14.6), решение `D-k47` |
-| Причинность решений ядра | `DECISIONS.md`, `CHANGELOG.md` |
-| Идемпотентность и целостность | `bootstrap.sh`, `Makefile verify` |
+| Project-specific without core fork | profiles `template/profiles/<name>/` |
+| Scaling the process by risk (§3.3) | installation mode `--mode full|lite`: `lite` - reduced composition (§14.6), solution `D-k47` |
+| Causality of core decisions | `DECISIONS.md`, `CHANGELOG.md` |
+| Idempotency and integrity | `bootstrap.sh`, `Makefile verify` |
 | Onboarding/brownfield | `ONBOARDING.md` (recon → params → apply → archcore init → verify) |
 
-### 14.3. Пре-код ревью спецификации (design gate)
+### 14.3. Pre-code review of the specification (design gate)
 
-Реализует §8.2 и §9.2: skill `egm-review` запускает **рой read-only субагентов**, каждый из которых
-получает только путь к файлу спеки и свою персону — без истории, кода и других персон. Четыре
-персоны покрывают разные оси риска:
+As described in §8.2 and §9.2, `egm-review` launches a **group of read-only subagents**. Each receives
+only the path to the spec file and its assigned persona, with no conversation history, code, or
+other personas. The four personas look for different kinds of risk:
 
-| Персона | Фокус |
-|---|---|
-| `zoom-out` | место в системе, инварианты, границы scope, зависимости |
-| `comprehension` | однозначность и полнота контракта, скрытые допущения |
-| `critic` | ложные допущения, контрпримеры, краевые случаи, противоречия |
-| `readiness` | проверяемость, failure behavior, готовность к плану; вердикт `GO/GO-WITH-FIX/NO-GO` |
+| Persona | Focus |
+| --- | --- |
+| `zoom-out` | place in the system, invariants, scope boundaries, dependencies |
+| `comprehension` | unambiguity and completeness of the contract, hidden assumptions |
+| `critic` | false assumptions, counterexamples, edge cases, contradictions |
+| `readiness` | verifiability, failure behavior, readiness for plan; verdict `GO/GO-WITH-FIX/NO-GO` |
 
-Findings формата `[BLOCK|FIX|NIT] раздел — суть — почему`. Субагенты читают spec **read-only**;
-отчёт в каноническом источнике **пишет единственный агент-оркестратор** (роль writer-of-record).
-Failure behavior задан явно: нет инструмента субагентов — стоп (ревью не подменяется рассуждением
-в общем контексте); нет файла спеки или персон — стоп.
+Findings format `[BLOCK|FIX|NIT] <section> - <finding> - <rationale>`. Subagents read spec **read-only**; report
+in the canonical source **written by a single orchestrating agent** (writer-of-record role).
+Failure behavior is specified explicitly: there is no subagent tool - stop (the review is not
+replaced by reasoning in the general context); no spec file or personas - stop.
 
-### 14.4. Профили, фазы и масштабирование
+### 14.4. Profiles, phases and scaling
 
-- **Профили.** Специфика семейства проектов выражается профилем `--profile NAME`: профиль
-  **дополняет** ядро (additive), а не подменяет его — он добавляет правила
-  (`template/profiles/<NAME>/rules/*.md`) и настройки (`profile.conf`: `DOC_ROOT_DEFAULT`,
-  `RUN_GRAPHIFY_INSTALL`). Неизвестный профиль — fail-first, до записи в целевой репозиторий. Ядро
-  остаётся проект-агностичным.
-- **Playbooks.** Команды `test/lint/build/typecheck` по стекам (python, node, ios, android,
-  kotlin-jvm) с правилом «никаких тихих дефолтов»: зависящие от scheme/board/flavor значения
-  определяются явно и указываются в отчёте.
-- **Фазы внедрения.** Фаза 0 — kit; Фаза 1 — rules + MCP + Archcore + пре-код ревью +
-  канонический пакет спецификации и трассируемость; Фаза 2 — карта кода (Graphify), визуализация
-  (Archify), CI и branch protection; Фаза 3 — хуки, multi-module topology, semantic pass и
-  наполнение observation loop реальной телеметрией целевых проектов. Артефакты contracts, context,
-  metrics, evidence, security и observation loop уже реализованы в ядре (доступны на Фазе 1).
-- **Обновление процесса.** Правки вносятся в `template/`, затем идемпотентно раскатываются
-  `bootstrap.sh` по целевым репозиториям; решения ядра фиксируются в `DECISIONS.md`.
+- **Profiles.** The specificity of the family of projects is expressed by the `--profile NAME`
+  profile: the profile **supplements** the core (additive), and does not replace it - it adds
+  rules (`template/profiles/<NAME>/rules/*.md`) and settings (`profile.conf`: `DOC_ROOT_DEFAULT`,
+  `RUN_GRAPHIFY_INSTALL`). Unknown profile - fail-first, before writing to the target repository.
+  The core remains project-agnostic.
+- **Playbooks.** `test/lint/build/typecheck` commands on stacks (python, node, ios, android,
+  kotlin-jvm) with the “no silent defaults” rule: scheme/board/flavor-dependent values are
+  defined explicitly and indicated in the report.
+- **Implementation phases.** Phase 0 - kit; Phase 1 - rules + MCP + Archcore + pre-code review +
+  canonical specification package and traceability; Phase 2 - code map (Graphify), visualization
+  (Archify), CI and branch protection; Phase 3 - hooks, multi-module topology, semantic pass and
+  filling the observation loop with real telemetry of target projects. The contracts, context,
+  metrics, evidence, security and observation loop artifacts are already implemented in the core
+  (available in Phase 1).
+- **Process update.** Edits are made to `template/`, then rolled out idempotently by `bootstrap.sh`
+  to the target repositories; core decisions are fixed in `DECISIONS.md`.
 
-### 14.5. Опциональный слой UI-ревью
+### 14.5. Optional UI review layer
 
-Для пользовательских UI-поверхностей методология допускает **дополнительный, необязательный** слой
-ревью (`audit → harden → adapt → clarify`) перед merge. Он не является ядром, не заменяет основной
-цикл SDD и Archcore и сохраняет Archcore источником истины по требованиям; его ценность обусловлена наличием
-реального визуального/runtime-gate. Без UI-доказательств ценность близка к нулю.
+For custom UI surfaces, the methodology allows an **additional, optional** review layer (`audit →
+harden → adapt → clarify`) before merge. It is not a core, does not replace the core SDD and
+Archcore loop, and keeps Archcore as the source of truth for requirements; its value comes from
+having a real visual/runtime-gate. Without UI proof, the value is close to zero.
 
-### 14.6. Режим `lite` — сокращённый контур
+### 14.6. Mode `lite` - shortened harness
 
-Полный контур избыточен для небольшого проекта с одним владельцем. Режим `--mode lite` ставит
-**сокращённый состав того же процесса**, а не отдельную методологию: остаются спецификация в
-`.archcore/`, согласие владельца до кода, тесты и запрет публикации без разрешения. Установщик
-кладёт одно правило `<RULES_DIR>/ai-sdlc-lite.md`, короткий managed-блок, MCP-конфиг Archcore,
-манифест и строку в `.gitignore`; `sdlc-core.md`, `sdlc-gates.md` и весь остальной состав `full`
-не ставится.
+A full harness is overkill for a small one-owner project. The `--mode lite` mode puts a **reduced
+composition of the same process**, and not a separate methodology: the specification in
+`.archcore/`, owner consent before code, tests and the prohibition of publication without
+permission remain. The installer puts one rule `<RULES_DIR>/ai-sdlc-lite.md`, a short managed
+block, an Archcore MCP config, a manifest and a line in `.gitignore`; `sdlc-core.md`,
+`sdlc-gates.md` and the rest of the `full` composition are not installed.
 
-Выбор состава (`D-k47`):
+Composition selection (`D-k47`):
 
-| | `full` (по умолчанию) | `lite` |
-|---|---|---|
-| Когда выбирать | команда, несколько модулей, риск для данных, денег или прав | один владелец, небольшой проект |
-| Спецификация и согласие до кода | да | да |
-| Пре-код ревью спецификации (design gate, §14.3) | да | нет |
-| Evidence bundle, convergence, профили, CI-шаблон | да | нет |
-| План после приёмки | хранится | удаляется (результат хранит спецификация) |
-| Размер задачи | `small`/`debug`/`standard`/`large` | `small`/`debug`/`standard` |
+|  | `full` (default) | `lite` |
+| --- | --- | --- |
+| When to choose | team, multiple modules, risk to data, money or rights | one owner, small project |
+| Specification and agreement before code | yes | yes |
+| Pre-code review of the specification (design gate, §14.3) | yes | no |
+| Evidence bundle, convergence, profiles, CI template | yes | no |
+| Plan after acceptance | stored | is deleted (the result is stored by the specification) |
+| Problem size | `small`/`debug`/`standard`/`large` | `small`/`debug`/`standard` |
 
-Режим хранится в `manifest.json` (поле `mode`) и меняется в обе стороны: удаляются только
-неизменённые файлы из манифеста, манифест пишется последним, поэтому прерванный переход можно
-повторить. Режим один на репозиторий — корневой файл инструкций у хостов бывает общим; статус
-«экспериментальный» сохраняется до пилота на проекте, для которого правило писалось. Реализация —
-`SPEC-LITE-001` (`.archcore/lite/lite-mode.spec.md`), покрытие — `tests/test_round19_lite.py`.
+The mode is stored in `manifest.json` (field `mode`) and changes in both directions: only unchanged
+files from the manifest are deleted, the manifest is written last, so the interrupted transition
+can be repeated. Mode one per repository - the root file of instructions is shared between hosts;
+the “experimental” status is retained until the pilot on the project for which the rule was
+written. Implementation - `SPEC-LITE-001` (`.archcore/lite/lite-mode.spec.md`), coverage -
+`tests/test_round19_lite.py`.
 
 ---
 
-## 15. Синтетический пример (сквозной)
+## 15. Synthetic example (end-to-end)
 
-Функция экспорта транзакций в CSV, проведённая через методологию.
+Function of exporting transactions to CSV, carried out through the methodology.
 
-**Intake.** Тип — feature; масштаб — `standard`; риск — средний (данные пользователя, но
-обратимо). Требуется спецификация и пре-код ревью.
+**Intake.** Type - feature; scale - `standard`; risk - medium (user data, but reversible).
+Specification and pre-code review required.
 
-**Discovery + Specification.** Уточняется: субъект доступа, диапазон данных, формат времени, локаль,
-объём, masking, порядок строк, поведение при timeout, аудит.
+**Discovery + Specification.** Specified: access subject, data range, time format, locale, volume,
+masking, line order, timeout behavior, audit.
 
-- `R-CSV-01`: авторизованный пользователь запрашивает экспорт текущей выборки.
-- `R-CSV-02`: экспорт применяет те же tenant- и role-фильтры, что экран.
-- `R-CSV-03`: колонки и формат заданы versioned-схемой.
-- `R-CSV-04`: значения, начинающиеся с формул, экранируются (защита от CSV-injection).
-- `Q-CSV-01`: до 100 000 строк обрабатываются асинхронно; UI получает job ID.
-- `Q-CSV-02`: ссылка ограничена по времени и не содержит credentials.
-- `OBS-CSV-01`: длительность, размер и outcome измеряются без чувствительного содержимого.
+- `R-CSV-01`: An authorized user is requesting to export the current selection.
+- `R-CSV-02`: export applies the same tenant and role filters as the screen.
+- `R-CSV-03`: columns and format are specified by the versioned scheme.
+- `R-CSV-04`: values starting with formulas are escaped (protection against CSV injection).
+- `Q-CSV-01`: up to 100,000 rows are processed asynchronously; The UI receives a job ID.
+- `Q-CSV-02`: The link is time-limited and does not contain credentials.
+- `OBS-CSV-01`: Duration, size and outcome are measured without sensitive content.
 
-**Design gate.** Рой персон даёт findings; `critic` вскрывает negative space (повтор job,
-частичный отказ worker, гонка при отзыве доступа), `readiness` проверяет failure behavior и выдаёт
-вердикт. Реализация не начинается до закрытия `BLOCK`.
+**Design gate.** group of personas gives findings; `critic` reveals negative space (job repetition,
+partial worker failure, race when access is revoked), `readiness` checks failure behavior and
+issues a verdict. Implementation does not begin until `BLOCK` is closed.
 
-**Architecture + ADR.** Альтернативы: синхронный HTTP response (прост, но не масштабируется);
-асинхронный job + object storage (масштабируется, повторно получаем); streaming (меньше storage, но
-сложнее retry и аудит). Выбирается второй; ADR фиксирует очередь, idempotency key, формат object
-key, TTL, failure policy.
+**Architecture + ADR.** Alternatives: synchronous HTTP response (simple, but not scalable);
+asynchronous job + object storage (scaled, re-fetched); streaming (less storage, but more difficult
+retry and audit). The second one is selected; ADR captures the queue, idempotency key, object key
+format, TTL, failure policy.
 
-**Planning.** План декомпозируется на вертикальные срезы (API запроса, worker, storage adapter,
-пресigned-ссылка, телеметрия) с dependency graph и непересекающимися write scopes.
+**Planning.** The plan is decomposed into vertical sections (request API, worker, storage adapter,
+presigned link, telemetry) with a dependency graph and non-overlapping write scopes.
 
-**Implementation.** Minimal sufficient change по вертикальным срезам плана (API запроса, worker,
-storage adapter, пресigned-ссылка, телеметрия).
+**Implementation.** Minimal sufficient change across vertical sections of the plan (request API,
+worker, storage adapter, presigned link, telemetry).
 
-**Convergence.** Код и спецификация приводятся к взаимному соответствию до review: расхождения
-классифицируются (code-wrong / spec-wrong / test-wrong / acceptable); при необходимости spec
-обновляется через change control, а не подгонкой теста.
+**Convergence.** Code and specification are brought into mutual conformity before review:
+discrepancies are classified (code-wrong / spec-wrong / test-wrong / acceptable); if necessary, the
+spec is updated through the change control, and not by adjusting the test.
 
-**Verification.** Контур проверок: contract test на request/job status; authorization test между
-tenants; property test на CSV escaping; integration test queue–worker–storage; load test 100 000
-строк; telemetry assertion; ручной spreadsheet smoke test. Evidence bundle собирается с командами
-и версиями.
+**Verification.** check harness: contract test for request/job status; authorization test between
+tenants; property test on CSV escaping; integration test queue–worker–storage; load test 100,000
+lines; telemetry assertion; manual spreadsheet smoke test. Evidence bundle is built with commands
+and versions.
 
 **Trace.**
 
@@ -799,70 +812,74 @@ CT-14, SEC-09, PT-06, LT-03 verifies R-CSV-01..04
 csv_export_duration, csv_export_failures verifies OBS-CSV-01
 ```
 
-Пример показывает: ценность SDD не в объёме текста, а в явности обязательств, решений и
-доказательств.
+The example shows: the value of SDD is not in the volume of text, but in the clarity of
+obligations, decisions and evidence.
 
 ---
 
-## 16. Антипаттерны
+## 16. Antipatterns
 
-- **Spec theater** — документы есть, соответствие коду не проверяется; spec правится после merge
-  под уже принятое поведение.
-- **Generated certainty** — LLM превращает неполный запрос в уверенный подробный документ.
-  Противодействие: маркировка fact/hypothesis/decision/unknown и stakeholder review.
-- **Test laundering** — при падении теста меняют ожидаемый результат вместо анализа требования.
-  Противодействие: тест связан с requirement ID; смена assertion требует spec decision.
-- **Monolithic specification** — единый огромный файл плохо ревьюится и создаёт конфликты версий.
-  Решение: модульные spec packages, stable IDs, typed links.
-- **Universal ceremony** — одинаковый процесс для опечатки и миграции платёжного ledger.
-  Решение: риск-ориентированная настройка.
-- **Agent as authority** — агент сам формулирует требование, выбирает архитектуру, пишет код,
-  меняет тесты и одобряет релиз. Противодействие: разделение ролей и writer-of-record.
-- **Context dumping** — в модель передаётся весь репозиторий и вся документация. Решение: context
-  compilation по trace graph и dependency neighborhood.
-- **Conflation of plan and truth** — план считается спецификацией результата. План меняется без
-  change control; spec — только через него.
-
----
-
-## 17. Итоговые положения
-
-1. SDD — архитектура управляемого соответствия, а не формат документации.
-2. Спецификация — многослойная система знаний: intent, behavior, quality, contracts, architecture,
-   verification.
-3. В AI-native разработке SDD компенсирует вероятностную природу LLM через ограничения,
-   трассируемость, независимую проверку и authority boundaries.
-4. Естественный язык необходим, но для критических областей дополняется controlled language,
-   исполними контрактами и формальными моделями.
-5. Архитектура, код и тесты — проекции одного change contract.
-6. Зрелый процесс поддерживает typed trace graph и возвращает production evidence к спецификации.
-7. AI-агент — исполнитель ограниченной роли, а не единый автономный субъект жизненного цикла.
-8. Hard controls в Git, CI/CD, IAM и environments важнее обещаний в промпте.
-9. Методология **агент-агностична**: контракт переносим, хост — адаптер (§4); референс-реализация
-   `ai-sdlc` показывает один из способов доведения контракта до артефактов.
-10. Главная метрика SDD — не скорость генерации, а стоимость, время и надёжность получения
-    **проверенного изменения**.
-
-Когда реализацию можно производить почти мгновенно, устойчивое преимущество создаёт способность
-точно формулировать обязательства, сохранять причинность решений, автоматически проверять
-соответствие и безопасно изменять систему. В этом смысле спецификация — не предисловие к продукту,
-а его долговременная интеллектуальная архитектура.
+- **Spec theater** - documents are available, compliance with the code is not checked; spec is
+  corrected after merge to match the already accepted behavior.
+- **Generated certainty** - LLM turns an incomplete request into a confident, detailed document.
+  Counteraction: marking fact/hypothesis/decision/unknown and stakeholder review.
+- **Test laundering** - when a test fails, the expected result is changed instead of analyzing the
+  requirement. Reaction: the test is related to the requirement ID; changing assertion requires a
+  spec decision.
+- **Monolithic specification** - a single huge file is poorly reviewed and creates version
+  conflicts. Solution: modular spec packages, stable IDs, typed links.
+- **Universal ceremony** - same process for typos and payment ledger migration. Solution:
+  Risk-based setting.
+- **Agent as authority** - the agent himself formulates the requirement, chooses the architecture,
+  writes the code, changes the tests and approves the release. Counteraction: separation of roles
+  and writer-of-record.
+- **Context dumping** - the entire repository and all documentation are transferred to the model.
+  Solution: context compilation using trace graph and dependency neighborhood.
+- **Conflation of plan and truth** - the plan is considered a specification of the result. The plan
+  changes without change control; spec - only through it.
 
 ---
 
-## Приложение A. Шаблон спецификации
+## 17. Final provisions
+
+1. SDD is a managed compliance architecture, not a documentation format.
+2. The specification is a multi-layered knowledge system: intent, behavior, quality, contracts,
+   architecture, verification.
+3. In AI-native development, SDD compensates for the probabilistic nature of LLM through
+   constraints, traceability, independent verification and authority boundaries.
+4. Natural language is necessary, but for critical areas it is supplemented by controlled language,
+   executable contracts and formal models.
+5. Architecture, code and tests are projections of one change contract.
+6. A mature process supports a typed trace graph and returns production evidence to specification.
+7. The AI agent is a performer of a limited role, and not a single autonomous subject of the life
+   cycle.
+8. Hard controls in Git, CI/CD, IAM and environments are more important than promises in the
+   prompt.
+9. **agent-agnostic** methodology: contract is portable, host is adapter (§4); The reference
+   implementation `ai-sdlc` shows one way to bring the contract to artifacts.
+10. The main metric of SDD is not the generation speed, but the cost, time and reliability of
+    obtaining a **verified change**.
+
+When implementation can be done almost instantly, the ability to clearly articulate commitments,
+preserve causality of decisions, automatically check compliance, and safely change the system
+creates a sustainable advantage. In this sense, the specification is not a preface to the product,
+but its long-term intellectual architecture.
+
+---
+
+## Appendix A: Specification Template
 
 ```markdown
 ---
-title: <название спецификации>
-status: draft | accepted        # грубая шкала Archcore (сохраняется MCP)
+title: <specification title>
+status: draft | accepted        # coarse Archcore status (persisted through MCP)
 ---
 
 # Meta
 
 id: SPEC-<id>
 lifecycle: draft | review | approved | implemented | verified | superseded | rejected
-owner: <роль/человек>
+owner: <role/person>
 created: YYYY-MM-DD
 locus: <DOC_ROOT>
 
@@ -903,124 +920,181 @@ Measure:
 # Trace links
 ```
 
-## Приложение B. Чек-листы quality gate
+## Appendix B. Quality gate checklists
 
-### До design
+### Before design
 
-- [ ] Problem подтверждена.
-- [ ] Scope и non-goals определены.
-- [ ] Термины однозначны.
-- [ ] Requirements атомарны.
-- [ ] Ошибочные и пограничные сценарии описаны.
-- [ ] NFR измеримы.
-- [ ] Unknowns имеют disposition.
-- [ ] Verification methods назначены.
+- [ ] Problem confirmed.
+- [ ] Scope and non-goals are defined.
+- [ ] The terms are clear.
+- [ ] Requirements are atomic.
+- [ ] Faulty and borderline scenarios are described.
+- [ ] NFRs are measurable.
+- [ ] Unknowns have a disposition.
+- [ ] Verification methods are assigned.
 
-### До implementation
+### Before implementation
 
-- [ ] Impact analysis выполнен.
-- [ ] Альтернативы рассмотрены.
-- [ ] ADR приняты.
-- [ ] Контракты определены.
-- [ ] Threat model обновлён.
-- [ ] Migration и rollback определены.
-- [ ] Tasks связаны с requirements.
-- [ ] Write scopes не конфликтуют.
+- [ ] Impact analysis completed.
+- [ ] Alternatives have been considered.
+- [ ] ADR accepted.
+- [ ] Contracts are defined.
+- [ ] Threat model updated.
+- [ ] Migration and rollback are defined.
+- [ ] Tasks are related to requirements.
+- [ ] Write scopes do not conflict.
 
-### До merge
+### Before merge
 
-- [ ] Все обязательные checks зелёные.
-- [ ] Spec conformance review завершён.
-- [ ] Architecture review завершён.
-- [ ] BLOCK findings отсутствуют.
-- [ ] Evidence bundle воспроизводим.
-- [ ] Документация и trace links обновлены.
-- [ ] Residual risks приняты уполномоченным лицом.
+- [ ] All mandatory checks are green.
+- [ ] Spec conformance review is completed.
+- [ ] Architecture review completed.
+- [ ] BLOCK findings are missing.
+- [ ] Evidence bundle is reproducible.
+- [ ] Documentation and trace links have been updated.
+- [ ] Residual risks are accepted by an authorized person.
 
-### До production
+### Before production
 
-- [ ] Artifact подписан и идентифицируем.
-- [ ] Configuration и secrets проверены.
-- [ ] Backup/migration rehearsal выполнены при необходимости.
-- [ ] Rollback доступен.
-- [ ] Smoke tests определены.
-- [ ] Telemetry и alerts активны.
-- [ ] Human approval получен для требуемого risk tier.
+- [ ] The Artifact is signed and identifiable.
+- [ ] Configuration and secrets have been checked.
+- [ ] Backup/migration rehearsal performed if necessary.
+- [ ] Rollback is available.
+- [ ] Smoke tests are defined.
+- [ ] Telemetry and alerts are active.
+- [ ] Human approval has been received for the required risk tier.
 
-## Приложение C. Терминологический минимум
+## Appendix C. Minimum Terminology
 
-**Acceptance criterion** — проверяемое условие, при выполнении которого часть требования считается
-принятой.
+**Acceptance criterion** is a checked condition, under which a part of the requirement is
+considered accepted.
 
-**Agent host** — среда исполнения агента (инструкции, процедуры, инструменты, субагенты, хуки).
+**Agent host** — agent execution environment (instructions, procedures, tools, subagents, hooks).
 
-**Architecture Decision Record** — компактная запись контекста, решения, альтернатив и последствий
-архитектурного выбора.
+**Architecture Decision Record** is a compact record of the context, decision, alternatives and
+consequences of an architectural choice.
 
-**Conformance** — отношение соответствия реализации или артефакта нормативному утверждению
-спецификации.
+**Conformance** is the relationship of conformity of an implementation or artifact to a normative
+statement of a specification.
 
-**Convergence** — итеративное устранение расхождений между specification, implementation и
+**Convergence** - iterative elimination of discrepancies between specification, implementation and
 evidence.
 
-**Evidence** — воспроизводимый результат проверки, поддерживающий утверждение о соответствии.
+**Evidence** is a reproducible test result that supports a statement of conformance.
 
-**Fitness function** — автоматизированная проверка архитектурного свойства.
+**Fitness function** - automated verification of an architectural property.
 
-**Gate (quality gate)** — точка процесса, где запрещён переход дальше без выполнения условия.
+**Gate (quality gate)** is a point in the process where it is prohibited to proceed further without
+fulfilling the condition.
 
-**Invariant** — свойство, истинное для всех допустимых состояний или переходов.
+**Invariant** is a property that is true for all valid states or transitions.
 
-**Locus** — каноническая документация проекта (`DOC_ROOT`).
+**Locus** is the canonical documentation of the project (`DOC_ROOT`).
 
-**Non-goal** — явно исключённая цель, ограничивающая область изменения.
+**Non-goal** is an explicitly excluded goal that limits the scope of change.
 
-**Specification package** — версионируемый набор взаимосвязанных артефактов, определяющих
-изменение.
+**Specification package** is a versionable set of interrelated artifacts that define a change.
 
-**Traceability** — способность устанавливать и использовать связи происхождения, реализации и
-проверки между инженерными артефактами.
+**Traceability** is the ability to establish and use provenance, implementation, and verification
+relationships between engineering artifacts.
 
-**Verification** — установление соответствия созданного артефакта спецификации.
+**Verification**—establishing compliance of the created artifact with the specification.
 
-**Validation** — установление того, решает ли система действительную задачу заинтересованных
-сторон.
+**Validation** - establishing whether the system solves a valid stakeholder problem.
 
-**Writer-of-record** — единственный агент, имеющий право записи в канонический источник истины.
+**Writer-of-record** is the only agent that has the right to write to the canonical source of
+truth.
 
 ---
 
-## Примечание об источниках
+## Note about sources
 
-Теоретические разделы опираются на публикации, перечисленные ниже. Источники приводятся без
-изменения относительно исходной редакции документа.
+The theoretical sections draw on the publications listed below. Sources are given without changes
+from the original edition of the document.
 
 ## References
 
-1. [Leveraging LLMs to Automate Software Architecture Design from Informal Specifications](https://ieeexplore.ieee.org/document/11014997/) - Designing a software architecture starting from specifications and requirements is a time-consuming ...
-2. [Clarity Is Not Assumed: Understanding LLM-Based Code Generation under Ambiguous Requirements](https://dl.acm.org/doi/10.1145/3832783.3834403) - Software requirement ambiguity is ubiquitous in real-world development, stemming from the inherent i...
-3. [Hallucination in LLM-Based Code Generation: An Automotive Case Study](https://ieeexplore.ieee.org/document/11391125/) - Large Language Models (LLMs) have shown significant potential in automating code generation tasks of...
-4. [On Mitigating Code LLM Hallucinations with API Documentation](https://ieeexplore.ieee.org/document/11121691/) - In this study, we address the issue of API hallucinations in various software engineering contexts. ...
-5. [Well-Formed Quality of System Requirements for Verifying to ISO 29148-2018: A Natural Language Processing (NLP) Based Framework and Quantitative Metric](https://asmedigitalcollection.asme.org/IDETC-CIE/proceedings/IDETC-CIE2024/88353/V02BT02A013/1208775) - The system requirements directly affect the quality, cost, and performance of system architecture de...
-6. [The Metamorphosis of Systems Engineering through the evolution of today’s standards](https://ieeexplore.ieee.org/document/8544426/) - Within aggressive dynamic markets, products today are becoming more complex as they manage rapid tec...
-7. [On systematically building a controlled natural language for functional requirements](https://link.springer.com/10.1007/s10664-021-09956-6) - Natural language (NL) is pervasive in software requirements specifications (SRSs). However, despite ...
-8. [An Empirical Investigation of Requirements Engineering and Testing Utilizing EARS Notation in PLC Programs](https://link.springer.com/10.1007/s42979-025-03843-3) - Regulatory standards for engineering safety-critical systems often demand both traceable requirement...
-9. [Sedeve-Kit, a Specification-Driven Development Framework for Building Distributed Systems](https://arxiv.org/abs/2509.11566) - Developing distributed systems presents significant challenges, primarily due to the complexity intr...
-10. [A logical approach to systems engineering artifacts: semantic relationships and dependencies beyond traceability—from requirements to functional and architectural views](http://link.springer.com/10.1007/s10270-017-0619-4)
-11. [Using Behavior-Driven Development (BDD) for Non-Functional Requirements](https://www.mdpi.com/2674-113X/3/3/14) - In software engineering, there must be clarity in communication among interested parties to elicit v...
-12. [Analysis of Behavior-Driven Development: A Thematic Synthesis](https://link.springer.com/10.1134/S0361768824700713) - Behavior-driven development (BDD) has been gaining relevance since its inception due to its focus on...
-13. [Using Architecture Decision Records in Open Source Projects—An MSR Study on GitHub](https://ieeexplore.ieee.org/document/10155430/) - Architecture decision records (ADRs) have been proposed as a resource-efficient means for capturing ...
-14. [Semantic Modeling of Architecture Decision Records to Enable AI-based Analysis](https://ieeexplore.ieee.org/document/10589877/) - In recent years, architecture decision records (ADRs) have emerged as a lightweight way to capture i...
-15. [A New Era of Silicon Prototyping in Computer Architecture Research](https://www.semanticscholar.org/paper/0403c0e16a44aabd610ec269d25266cf6762aeac)
-16. [Research Posters Summer 2011](https://www.semanticscholar.org/paper/e8181d1c53cc68cb5a0b8ad1a76ff090153a399f)
-17. [Requirements Traceability Tools and Issues in Very Small Entities: A Systematic Literature Review and a Tool Proposal](https://ieeexplore.ieee.org/document/10568284/) - Traceability is a crucial activity of software engineering because it allows stakeholders to track t...
-18. [A Systematic Literature Review of Issue-Based Requirement Traceability](https://ieeexplore.ieee.org/document/10036417/) - Issue reports are software artifacts that often specify the changed requirements of software systems...
-19. [Ontology-based NLP tool for tracing software requirements and conceptual models: an empirical study](https://link.springer.com/10.1007/s00766-025-00447-4) - Software traceability refers to maintaining, using, and generating traces among software artefacts—i...
-20. [Software Quality Attributes in Requirements Engineering](https://www.mecs-press.org/ijitcs/ijitcs-v17-n4/v17n4-4.html) - As software systems continue to grow more complex, evaluating software quality becomes increasingly ...
-21. [AI in Requirements Engineering, Software Design, and Software Architecture: A Systematic Mapping Study (2020–2026)](https://ieeexplore.ieee.org/document/11541813/) - AI support for requirements engineering, software design, and software architecture has shifted from...
-22. [Evaluating the Source Code Review Performance of LLM-based AI Chatbots](https://ieeexplore.ieee.org/document/11253974/) - Source code review plays a critical role in ensuring software quality by identifying bugs early in t...
-23. [Obstacle Analysis in Requirements Engineering: Retrospective and Emerging Challenges](https://ieeexplore.ieee.org/document/10855876/) - With the growing adoption of AI-based systems, effective risk management is more important than ever...
-24. [Using NLP-Based Traceability Recovery to Reduce Architectural Complexity from Requirement Volatility in Software Systems](https://shanlaxjournals.in/journals/index.php/sijash/article/view/10469) - This study addresses the problem of requirements–architecture traceability deterioration in software...
-25. [Specification, detection, and treatment of STRIDE threats for software components: Modeling, formal methods, and tool support](https://linkinghub.elsevier.com/retrieve/pii/S1383762121000631) - Abstract The existence of security threats in software designs can significantly impact the safe and...
-26. [Systematic Mapping Study on Requirements Engineering for Regulatory Compliance of Software Systems](https://linkinghub.elsevier.com/retrieve/pii/S0950584924002271) - Context: As the diversity and complexity of regulations affecting Software-Intensive Products and Se...
-27. [Privacy by design: Aligning GDPR and software engineering specifications with a requirements engineering approach](https://linkinghub.elsevier.com/retrieve/pii/S095058492500285X) - Context: Consistent requirements and system specifications are essential for the compliance of softw...
+1. [Leveraging LLMs to Automate Software Architecture Design from Informal
+   Specifications](https://ieeexplore.ieee.org/document/11014997/) - Designing a software
+   architecture starting from specifications and requirements is a time-consuming ...
+2. [Clarity Is Not Assumed: Understanding LLM-Based Code Generation under Ambiguous
+   Requirements](https://dl.acm.org/doi/10.1145/3832783.3834403) - Software requirement ambiguity
+   is ubiquitous in real-world development, stemming from the inherent i...
+3. [Hallucination in LLM-Based Code Generation: An Automotive Case
+   Study](https://ieeexplore.ieee.org/document/11391125/) - Large Language Models (LLMs) have shown
+   significant potential in automating code generation tasks of...
+4. [On Mitigating Code LLM Hallucinations with API
+   Documentation](https://ieeexplore.ieee.org/document/11121691/) - In this study, we address the
+   issue of API hallucinations in various software engineering contexts. ...
+5. [Well-Formed Quality of System Requirements for Verifying to ISO 29148-2018: A Natural Language
+   Processing (NLP) Based Framework and Quantitative
+   Metric](https://asmedigitalcollection.asme.org/IDETC-CIE/proceedings/IDETC-CIE2024/88353/V02BT02A013/1208775)
+   - The system requirements directly affect the quality, cost, and performance of system
+   architecture de...
+6. [The Metamorphosis of Systems Engineering through the evolution of today’s
+   standards](https://ieeexplore.ieee.org/document/8544426/) - Within aggressive dynamic markets,
+   products today are becoming more complex as they manage rapid tec...
+7. [On systematically building a controlled natural language for functional
+   requirements](https://link.springer.com/10.1007/s10664-021-09956-6) - Natural language (NL) is
+   pervasive in software requirements specifications (SRSs). However, despite ...
+8. [An Empirical Investigation of Requirements Engineering and Testing Utilizing EARS Notation in
+   PLC Programs](https://link.springer.com/10.1007/s42979-025-03843-3) - Regulatory standards for
+   engineering safety-critical systems often demand both traceable requirement...
+9. [Sedeve-Kit, a Specification-Driven Development Framework for Building Distributed
+   Systems](https://arxiv.org/abs/2509.11566) - Developing distributed systems presents significant
+   challenges, primarily due to the complexity intr...
+10. [A logical approach to systems engineering artifacts: semantic relationships and dependencies
+    beyond traceability—from requirements to functional and architectural
+    views](http://link.springer.com/10.1007/s10270-017-0619-4)
+11. [Using Behavior-Driven Development (BDD) for Non-Functional
+    Requirements](https://www.mdpi.com/2674-113X/3/3/14) - In software engineering, there must be
+    clarity in communication among interested parties to elicit v...
+12. [Analysis of Behavior-Driven Development: A Thematic
+    Synthesis](https://link.springer.com/10.1134/S0361768824700713) - Behavior-driven development
+    (BDD) has been gaining relevance since its inception due to its focus on...
+13. [Using Architecture Decision Records in Open Source Projects—An MSR Study on
+    GitHub](https://ieeexplore.ieee.org/document/10155430/) - Architecture decision records (ADRs)
+    have been proposed as a resource-efficient means for capturing ...
+14. [Semantic Modeling of Architecture Decision Records to Enable AI-based
+    Analysis](https://ieeexplore.ieee.org/document/10589877/) - In recent years, architecture
+    decision records (ADRs) have emerged as a lightweight way to capture i...
+15. [A New Era of Silicon Prototyping in Computer Architecture
+    Research](https://www.semanticscholar.org/paper/0403c0e16a44aabd610ec269d25266cf6762aeac)
+16. [Research Posters Summer
+    2011](https://www.semanticscholar.org/paper/e8181d1c53cc68cb5a0b8ad1a76ff090153a399f)
+17. [Requirements Traceability Tools and Issues in Very Small Entities: A Systematic Literature
+    Review and a Tool Proposal](https://ieeexplore.ieee.org/document/10568284/) - Traceability is a
+    crucial activity of software engineering because it allows stakeholders to track t...
+18. [A Systematic Literature Review of Issue-Based Requirement
+    Traceability](https://ieeexplore.ieee.org/document/10036417/) - Issue reports are software
+    artifacts that often specify the changed requirements of software systems...
+19. [Ontology-based NLP tool for tracing software requirements and conceptual models: an empirical
+    study](https://link.springer.com/10.1007/s00766-025-00447-4) - Software traceability refers to
+    maintaining, using, and generating traces among software artefacts—i...
+20. [Software Quality Attributes in Requirements
+    Engineering](https://www.mecs-press.org/ijitcs/ijitcs-v17-n4/v17n4-4.html) - As software
+    systems continue to grow more complex, evaluating software quality becomes increasingly ...
+21. [AI in Requirements Engineering, Software Design, and Software Architecture: A Systematic
+    Mapping Study (2020–2026)](https://ieeexplore.ieee.org/document/11541813/) - AI support for
+    requirements engineering, software design, and software architecture has shifted from...
+22. [Evaluating the Source Code Review Performance of LLM-based AI
+    Chatbots](https://ieeexplore.ieee.org/document/11253974/) - Source code review plays a critical
+    role in ensuring software quality by identifying bugs early in t...
+23. [Obstacle Analysis in Requirements Engineering: Retrospective and Emerging
+    Challenges](https://ieeexplore.ieee.org/document/10855876/) - With the growing adoption of
+    AI-based systems, effective risk management is more important than ever...
+24. [Using NLP-Based Traceability Recovery to Reduce Architectural Complexity from Requirement
+    Volatility in Software
+    Systems](https://shanlaxjournals.in/journals/index.php/sijash/article/view/10469) - This study
+    addresses the problem of requirements–architecture traceability deterioration in software...
+25. [Specification, detection, and treatment of STRIDE threats for software components: Modeling,
+    formal methods, and tool
+    support](https://linkinghub.elsevier.com/retrieve/pii/S1383762121000631) - Abstract The
+    existence of security threats in software designs can significantly impact the safe and...
+26. [Systematic Mapping Study on Requirements Engineering for Regulatory Compliance of Software
+    Systems](https://linkinghub.elsevier.com/retrieve/pii/S0950584924002271) - Context: As the
+    diversity and complexity of regulations affecting Software-Intensive Products and Se...
+27. [Privacy by design: Aligning GDPR and software engineering specifications with a requirements
+    engineering approach](https://linkinghub.elsevier.com/retrieve/pii/S095058492500285X) -
+    Context: Consistent requirements and system specifications are essential for the compliance of
+    softw...

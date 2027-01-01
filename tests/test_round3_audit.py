@@ -156,8 +156,13 @@ class AuditTraversalTests(TemporaryRepoTest):
 
 class CourseBoundaryTests(TemporaryRepoTest):
     def test_lab01_states_managed_skill_exception_in_both_acceptance_sections(self):
-        lab = (KIT / "docs/course/01-install/lab.md").read_text()
-        result, readiness = lab.split("## Ожидаемый результат", 1)[1].split("## Критерии готовности", 1)
-        for section in (result, readiness):
-            self.assertIn("toolkit-managed", section)
-            self.assertIn("egm-review/SKILL.md", section)
+        for name, expected, criteria in (
+            ("lab.md", "Expected result", "Completion criteria"),
+            ("lab.ru.md", "Ожидаемый результат", "Критерии готовности"),
+        ):
+            with self.subTest(name=name):
+                lab = (KIT / "docs/course/01-install" / name).read_text()
+                result, readiness = lab.split(f"## {expected}", 1)[1].split(f"## {criteria}", 1)
+                for section in (result, readiness):
+                    self.assertIn("toolkit-managed", section)
+                    self.assertIn("egm-review/SKILL.md", section)

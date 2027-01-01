@@ -1,63 +1,69 @@
-# Модуль 04 — самопроверка
+**English** | [Русский](quiz.ru.md)
 
-Ответьте до просмотра раздела `## Ответы`.
+# Module 04 - Self Test
 
-1. Перечислите девять гейтов SDLC в порядке прохождения.
+Answer the questions before reading the Answers section.
 
-2. Что означает finding уровня `BLOCK` и что с ним делают до merge?
+1. List the nine gate SDLCs in order of completion.
 
-3. В чём разница между `egm-review` и review-skill хост-агента?
+2. What does finding level `BLOCK` mean and what do they do with it before merging?
 
-4. На каких стадиях обязателен evidence bundle? Что делает доказательство «принятым»?
+3. What is the difference between `egm-review` and host agent review-skill?
 
-5. Найденный в диффе секрет — какое действие он вызывает и как его устранить правильно?
+4. At what stages is the evidence bundle required? What makes a proof "accepted"?
 
-6. Назовите три вида дрейфа и коротко определите каждый.
+5. The secret found in the diff - what effect does it cause and how to eliminate it correctly?
 
-7. Как правильно оформить найденный дрейф? Что происходит со старым пакетом спецификации?
+6. Name three types of drift and briefly define each.
 
-8. Дайте определения метрик `trace completeness` и `orphan count` и их целевые ориентиры.
+7. How to correctly document the found drift? What happens to the old specification package?
 
-9. Что такое инвариант плоскостей при разнесении полномочий ролей?
+8. Define the metrics `trace completeness` and `orphan count` and their targets.
 
-10. Что означает строка `context: scope=standard, sources=[...], graph=off` и зачем её объявлять?
+9. What is the invariant of planes when separating the powers of roles?
 
-## Ответы
+10. What does the line `context: scope=standard, sources=[...], graph=off` mean and why declare it?
+
+## Answers
 
 1. design gate → spec approval gate → plan gate → convergence gate → review gate →
    security/privacy/licensing gate → approval gate → CI gate → observation gate.
 
-2. `BLOCK` — «нельзя мержить». Блокирующие findings закрываются до merge (на design gate —
-   до plan gate); не закрытый `BLOCK` останавливает продвижение. `FIX` — исправить до мержа или
-   явно отложить с причиной; `NIT` — необязательная мелочь.
+2. `BLOCK` - “you can’t die.” Blocking findings are closed before merge (at design gate - before
+   plan gate); not closed `BLOCK` stops progress. `FIX` - fix before merge or explicitly postpone
+   with a reason; `NIT` is an optional detail.
 
-3. `egm-review` — пре-код: дизайн-ревью спецификации роем read-only персон с нулевым контекстом
-   (design gate). review-skill хост-агента — пост-код: ревью реализации по диффу перед merge (review gate).
+3. `egm-review` - pre-code: design review of the specification group read-only personas with zero
+   context (design gate). review-skill of the host agent - post-code: review of the implementation
+   by diff before the merge (review gate).
 
-4. Обязателен на design/implement/review/security/release. Доказательство принимается, если оно
-   воспроизводимо и получено не тем же действием, что проверяется («проверка проверяющего»);
-   отсутствие обязательного доказательства = гейт не пройден.
+4. Required at design/implement/review/security/release. A proof is accepted if it is reproducible
+   and is not obtained by the same action that is being verified (“verifier’s verification”); lack
+   of required proof = gate failed.
 
-5. Секрет в диффе — `BLOCK`. Правильное устранение: убрать значение и оставить только ссылку на
-   переменную окружения; MCP-конфиг и код не содержат секретов, только env-ссылки.
+5. The secret is in the diff - `BLOCK`. Correct solution: remove the value and leave only a
+   reference to the environment variable; The MCP config and code do not contain secrets, only env
+   links.
 
-6. spec-drift — код/поведение ушло от спецификации; observation-drift — реальность не
-   подтверждает допущения/outcomes; temporal-drift — спецификация устарела по времени
-   (зависимости, окружение).
+6. spec-drift - code/behavior has moved away from the specification; observation-drift - reality
+   does not confirm assumptions/outcomes; temporal-drift - the specification is out of date in time
+   (dependencies, environment).
 
-7. Дрейф оформляется новым пакетом (или правкой текущего через MCP `update_document` с
-   обоснованием), а не «тихой» правкой кода. Старый пакет помечается `superseded` со связью
-   `supersedes`, и цикл проходится заново.
+7. The drift is formalized by a new package (or editing the current one via MCP `update_document`
+   with justification), and not by “silent” code editing. The old packet is marked `superseded`
+   with the link `supersedes`, and the cycle is repeated.
 
-8. trace completeness — доля требований, у которых есть ≥1 связь `implements` и ≥1 `verifies`,
-   ÷ всего требований; ориентир ≥ 0.9. orphan count — число orphan-требований + orphan-реализаций
-   + orphan-документов; ориентир 0 (или объяснены в evidence bundle).
+8. trace completeness—the proportion of requests that have ≥1 `implements` and ≥1 `verifies`
+   connections, ÷ total requests; benchmark ≥ 0.9. orphan count — number of orphan requirements +
+   orphan implementations
+   + orphan documents; landmark 0 (or explained in the evidence bundle).
 
-9. Писатель в Knowledge plane (он же Orchestrator) не является единственным автором проверки:
-   verification-роли read-only и получают нулевой контекст, поэтому решение, меняющее требования
-   и код, не проверяет само себя.
+9. The writer in the Knowledge plane (aka Orchestrator) is not the sole author of the verification:
+   verification roles are read-only and receive zero context, so a solution that changes
+   requirements and code does not verify itself.
 
-10. Строка фиксирует явно собранный контекст роли под scope задачи: какие источники загружены
-    (Knowledge/Execution/Verification) и включена ли карта кода (`graph=on|off`). Её объявляют,
-    чтобы не тащить лишнее в контекст и не терять нормативные источники; каждое утверждение в
-    отчёте ссылается на источник, иначе это помеченное допущение.
+10. The line captures the explicitly collected role context under the scope of the task: what
+    sources are loaded (Knowledge/Execution/Verification) and whether the code map is enabled
+    (`graph=on|off`). It is announced so as not to drag unnecessary things into context and not to
+    lose normative sources; Every statement in the report cites a source, otherwise it is a labeled
+    assumption.
