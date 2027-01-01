@@ -1,39 +1,41 @@
-# Трассируемость: типизированные связи
+**English** | [Русский](traceability.ru.md)
 
-Трассируемость в SDD — не список ссылок, а **типизированный граф**: каждое ребро имеет тип
-(семантику) и направление. Это позволяет задавать вопросы «что сломается, если поменять X»
-(blast radius) и «есть ли требования без реализации» (orphan-детект).
+# Traceability: typed connections
 
-## Словарь типов связей
+Traceability in SDD is not a list of links but a **typed graph**: each edge has a type
+(semantics) and a direction. This allows asking the questions "what breaks if I change X"
+(blast radius) and "are there requirements without an implementation" (orphan detection).
 
-| Тип | Направление | Смысл | Пример |
+## Dictionary of connection types
+
+| Type | Direction | Meaning | Example |
 |---|---|---|---|
-| `satisfies` | требование → источник намерения | требование удовлетворяет цель/ограничение | `R-001 satisfies OUTCOME-2` |
-| `refines` | артефакт → артефакт | уточняет/детализирует | `ADR-3 refines R-001` |
-| `implements` | код → требование | реализация удовлетворяет требованию | `module.x implements R-001` |
-| `verifies` | тест → требование | проверка подтверждает требование | `test_y verifies R-001` |
-| `derives-from` | артефакт → артефакт | выведен из | `PLAN derives-from SPEC-12` |
-| `depends-on` | артефакт → артефакт | зависимость порядка/данных | `R-004 depends-on R-001` |
-| `mitigates` | решение → риск | снимает риск | `ADR-5 mitigates RISK-2` |
-| `supersedes` | новый → старый | заменяет версию | `SPEC-12 supersedes SPEC-7` |
+| `satisfies` | requirement → intent source | requirement satisfies a goal/constraint | `R-001 satisfies OUTCOME-2` |
+| `refines` | artifact → artifact | clarifies/details | `ADR-3 refines R-001` |
+| `implements` | code → requirement | implementation satisfies the requirement | `module.x implements R-001` |
+| `verifies` | test → requirement | verification confirms the requirement | `test_y verifies R-001` |
+| `derives-from` | artifact → artifact | derived from | `PLAN derives-from SPEC-12` |
+| `depends-on` | artifact → artifact | order/data dependency | `R-004 depends-on R-001` |
+| `mitigates` | decision → risk | removes risk | `ADR-5 mitigates RISK-2` |
+| `supersedes` | new → old | replaces a version | `SPEC-12 supersedes SPEC-7` |
 
-Правила:
+Rules:
 
-- Ребро всегда **типизировано**; нетипизированная «ссылка» графом не считается.
-- Направление фиксировано: пишем `A <тип> B` — от источника к цели.
-- Одна пара «узел-тип-узел» встречается **один раз**.
-- В файловом `TRACE` допустимы оба имени: каноническое (`depends-on`) и архкоровское
-  (`depends_on`); файловый аудитор нормализует их к одному типу. Префикс `rel:`
-  (`R-004 rel:derives-from R-001`) допустим и эквивалентен записи без префикса.
+- An edge is always **typed**; an untyped "link" is not considered a graph.
+- Direction is fixed: we write `A <type> B` — from source to target.
+- One "node-type-node" pair occurs **once**.
+- In the file-based `TRACE`, both names are allowed: the canonical (`depends-on`) and the Archcore
+  (`depends_on`); the file auditor normalizes them to one type. The prefix `rel:`
+  (`R-004 rel:derives-from R-001`) is allowed and equivalent to a record without the prefix.
 
-## Соответствие `add_relation` (Archcore)
+## Mapping to `add_relation` (Archcore)
 
-Архкоровский инструмент `add_relation` (Archcore v0.15.9) принимает только
+The Archcore tool `add_relation` (Archcore v0.15.9) accepts only
 `related`, `implements`, `extends`, `depends_on`, `supports`, `contradicts`, `supersedes`.
-При дублировании ребра в граф берётся ближайший поддерживаемый тип; источник истины для
-файлового аудитора — сам `TRACE`:
+When an edge is duplicated, the graph takes the nearest supported type; the source of truth for
+the file auditor is the `TRACE` itself:
 
-| Тип в `TRACE` | `add_relation` |
+| Type in `TRACE` | `add_relation` |
 |---|---|
 | `satisfies` | `supports` |
 | `refines` | `extends` |
@@ -44,68 +46,68 @@
 | `mitigates` | `supports` |
 | `supersedes` | `supersedes` |
 
-## Формат для файлового аудитора
+## Format for the file auditor
 
-Связи записываются отдельными строками `A <тип> B` в секции `# Trace links` / `# TRACE`
-либо в документе `TRACE.md` (`type: trace` / `relations` также поддерживается).
-Markdown-маркеры списка и backticks вокруг ID допустимы. Примеры в code blocks,
-таблицы и произвольные упоминания связей не считаются TRACE.
+Connections are written as separate lines `A <type> B` in the `# Trace links` / `# TRACE`
+section or in the `TRACE.md` document (`type: trace` / `relations` is also supported).
+Markdown list markers and backticks around IDs are allowed. Examples in code blocks,
+tables, and arbitrary mentions of connections are not counted as TRACE.
 
-Требования объявляются заголовками `## R-001` либо строками `- R-001: ...`
-(также `Q`, `BR`, `AC`, `RISK`, `OUTCOME`). Упоминание ID не создаёт требование.
-Каждый ID принадлежит документу: `SPEC-12/R-001`, где `SPEC-12` — поле `id`
-(из шапки или секции `# Meta` тела — см. `SPEC.tmpl.md`; значение из шапки приоритетно);
-без `id` областью служит путь документа относительно репозитория.
-Внутри документа `R-001` ссылается на его локальное требование. В другом документе
-используй полный ID, если короткий ID встречается более чем в одной спецификации.
-Пути с пробелами заключай в backticks: `feature spec.md/R-001`.
+Requirements are declared by `## R-001` headings or `- R-001: ...` lines
+(also `Q`, `BR`, `AC`, `RISK`, `OUTCOME`). Mentioning an ID does not create a requirement.
+Each ID belongs to a document: `SPEC-12/R-001`, where `SPEC-12` is the `id` field
+(from the header or the `# Meta` section of the body — see `SPEC.tmpl.md`; the value from the header takes priority);
+without an `id`, the document path relative to the repository serves as the scope.
+Within a document, `R-001` refers to its local requirement. In another document,
+use the full ID if the short ID occurs in more than one specification.
+Enclose paths with spaces in backticks: `feature spec.md/R-001`.
 
-Области документов должны быть уникальны: коллизия `id:` (в том числе с областью,
-заданной путём другого документа) останавливает аудит. Явные `--docs-root` должны
-существовать и разрешаться внутри репозитория. Ошибки чтения, frontmatter или входных
-путей, включая перечисление подкаталогов, дают код `2` без частичного отчёта;
-набор документов не сокращается молча. Вложенные симлинк-каталоги запрещены:
-для чтения их содержимого выбери реальный каталог внутри репозитория отдельным
-`--docs-root`. Симлинк-алиас самого выбранного корня нормализуется и допустим.
-Markdown-входы должны быть обычными файлами: FIFO и специальные типы дают ошибку
-до открытия, без неполного отчёта. Строка fence с текстом после delimiter не закрывает
-пример; содержащиеся в нём TRACE-строки по-прежнему не считаются связями.
+Document scopes must be unique: a collision of `id:` (including with a scope
+specified by the path of another document) stops the audit. Explicit `--docs-root` values must
+exist and resolve inside the repository. Errors reading, frontmatter, or input
+paths, including enumeration of subdirectories, yield code `2` without a partial report;
+the set of documents is not silently reduced. Nested symlink directories are prohibited:
+to read their contents, choose a real directory inside the repository as a separate
+`--docs-root`. A symlink alias of the selected root itself is normalized and allowed.
+Markdown inputs must be regular files: FIFO and special types produce an error
+before opening, without an incomplete report. A fence line with text after the delimiter does not close
+the example; the TRACE lines it contains are still not counted as connections.
 
-Файловый аудитор читает Markdown, а не граф MCP, и не проверяет существование
-кода/тестов по символическим ID. Orphan-реализации и доказательства выполнения
-тестов требуют отдельного review. При отсутствии требований completeness = `null`,
-а не фиктивные 100%.
+The file auditor reads Markdown, not the MCP graph, and does not check the existence of
+code/tests by symbolic ID. Orphan implementations and evidence of test execution
+require a separate review. In the absence of requirements, completeness = `null`,
+not a fictitious 100%.
 
-## Матрица трассируемости
+## Traceability matrix
 
-Для каждой спецификации ведётся матрица «требование × артефакт»:
+For each specification, a "requirement × artifact" matrix is maintained:
 
-| Требование | Реализация (`implements`) | Проверка (`verifies`) | Решение (`refines`) | Статус |
+| Requirement | Implementation (`implements`) | Verification (`verifies`) | Decision (`refines`) | Status |
 |---|---|---|---|---|
-| R-001 | `src/a.py` | `tests/test_a.py::t1` | ADR-3 | покрыто |
+| R-001 | `src/a.py` | `tests/test_a.py::t1` | ADR-3 | covered |
 | R-002 | — | — | — | **orphan** |
 
-Матрица — проекция графа; граф — источник истины.
+The matrix is a projection of the graph; the graph is the source of truth.
 
-## Orphan-детект
+## Orphan detection
 
-**Orphan** — узел без обязательных связей:
+**Orphan** — a node without mandatory connections:
 
-- **Orphan-требование** — требование без `implements` и/или без `verifies`
-  (не реализовано или не проверено).
-- **Orphan-реализация** — существенная ветка кода без `implements` (код вне спеки).
-- **Orphan-документ** — документ без входящих/исходящих связей.
+- **Orphan requirement** — a requirement without `implements` and/or without `verifies`
+  (not implemented or not verified).
+- **Orphan implementation** — a significant code branch without `implements` (code outside the spec).
+- **Orphan document** — a document without incoming/outgoing connections.
 
-Orphan-детект — часть стадии convergence и review gate. Автопроверка (read-only):
+Orphan detection is part of the convergence stage and the review gate. Automatic check (read-only):
 
 ```bash
 python3 {{NEUTRAL_ROOT}}/tools/sdd_audit.py --repo . --trace
 ```
 
-Отчёт не блокирует merge сам по себе, но каждый найденный orphan должен быть либо закрыт,
-либо явно объяснён в evidence bundle.
+The report does not block merge by itself, but each orphan found must be either closed
+or explicitly explained in the evidence bundle.
 
 ## Blast radius (impact analysis)
 
-Перед изменением требования/контракта: обойди граф от узла по рёбрам `implements`, `verifies`,
-`refines`, `derives-from` и собери затронутые артефакты. Все они попадают в scope изменений.
+Before changing a requirement/contract: traverse the graph from the node along the edges `implements`, `verifies`,
+`refines`, `derives-from` and collect the affected artifacts. All of them fall within the scope of the changes.

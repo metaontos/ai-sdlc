@@ -1,35 +1,35 @@
-<!-- Спасибо за pull request. Заполните разделы ниже; применимое отметьте [x]. -->
+<!-- Thanks for the pull request. Fill in the sections below; tick what applies with [x]. -->
 
-## Что и зачем
+## What and why
 
-<!-- Кратко: какую проблему решает изменение и почему. Не пересказывайте дифф. -->
+<!-- Briefly: what problem the change solves and why. Do not restate the diff. -->
 
-Closes #<!-- номер issue, если есть -->
+Closes #<!-- issue number, if any -->
 
-## Тип изменения
+## Type of change
 
-- [ ] `feat` — новая возможность
-- [ ] `fix` — исправление
-- [ ] `docs` — документация
-- [ ] `chore` / `refactor` / `test` — прочее
+- [ ] `feat` — new capability
+- [ ] `fix` — bug fix
+- [ ] `docs` — documentation
+- [ ] `chore` / `refactor` / `test` — other
 
-## Что изменено
+## What changed
 
-<!-- Список затронутых файлов/каталогов kit: bootstrap.sh, template/…, docs/…, tests/… -->
+<!-- Files/directories touched in the kit: bootstrap.sh, template/…, docs/…, tests/… -->
 
-## Чек-лист
+## Checklist
 
-- [ ] `make test` зелёный (приложил вывод или CI зелёный)
-- [ ] `make lint` проходит (если менялся `bootstrap.sh`)
-- [ ] `make verify` прогнан, если менялся `bootstrap.sh` (при наличии `archcore` в PATH)
-- [ ] Правки шаблонов внесены в `template/`, а не в целевой репозиторий
-- [ ] Использованы host-нейтральные токены (`{{NEUTRAL_ROOT}}`, `{{RULES_DIR}}` и т.д.)
-- [ ] Идемпотентность `bootstrap.sh` не нарушена
-- [ ] Обновлён [DECISIONS.md](../DECISIONS.md), если менялось решение ядра
-- [ ] Обновлён [CHANGELOG.md](../CHANGELOG.md) (Unreleased)
-- [ ] Синхронизирован «Состав» в [README.md](../README.md), если менялся состав артефактов
-- [ ] В диффе нет секретов, персональных путей машин и лишних файлов
+- [ ] `make test` is green (paste the output or link a green CI run)
+- [ ] `make lint` passes (if `bootstrap.sh` changed)
+- [ ] `make verify` was run if `bootstrap.sh` changed (with `archcore` in PATH)
+- [ ] Template edits went into `template/`, not into a target repository
+- [ ] Host-neutral tokens are used (`{{NEUTRAL_ROOT}}`, `{{RULES_DIR}}`, etc.)
+- [ ] `bootstrap.sh` idempotency is preserved
+- [ ] [DECISIONS.md](../DECISIONS.md) updated if a core decision changed
+- [ ] [CHANGELOG.md](../CHANGELOG.md) updated (Unreleased)
+- [ ] The "Included" list in [README.md](../README.md) is synced if the artifact set changed
+- [ ] The diff has no secrets, personal machine paths, or stray files
 
-## Примечания для ревьюеров
+## Notes for reviewers
 
-<!-- Риски, спорные места, что проверить особенно внимательно. -->
+<!-- Risks, trade-offs, what to look at most carefully. -->

@@ -1,42 +1,44 @@
-# Метрики SDD
+**English** | [Русский](sdd-metrics.ru.md)
 
-Метрики делают процесс наблюдаемым: видно, где спецификация теряет связь с кодом и где
-процесс формален. Определения ниже — минимальный набор; вычисляемые — через
+# SDD metrics
+
+Metrics make the process observable: you can see where the specification loses connection with the code
+and where the process is merely formal. The definitions below are a minimal set; the computed ones are via
 `{{NEUTRAL_ROOT}}/tools/sdd_audit.py`.
 
-Содержимое копируется в целевой репозиторий (`{{NEUTRAL_ROOT}}/metrics/`).
+The contents are copied into the target repository (`{{NEUTRAL_ROOT}}/metrics/`).
 
-## Определения
+## Definitions
 
-| Метрика | Формула | Источник | Целевой ориентир |
+| Metric | Formula | Source | Target |
 |---|---|---|---|
-| **Trace completeness** | требования с ≥1 связью `implements` **и** ≥1 `verifies` ÷ всего требований | граф Archcore / `TRACE` | ≥ 0.9 |
-| **Orphan count** | число orphan-требований + orphan-реализаций + orphan-документов | файловый аудит + review кода | 0 (или объяснены) |
-| **Gate pass rate** | гейты, пройденные с первого раза ÷ всего гейтов | отчёты гейтов (evidence) | рост |
-| **Spec churn** | изменения документов пакета после `approved` ÷ всего изменений пакета | `git log` по doc-paths | умеренный |
-| **Rework rate** | пакеты, вернувшиеся `implemented → draft/review` ÷ всего пакетов | журнал статусов | низкий |
-| **Lead time** | от `approved` до `verified` | timestamps документов/гейтов | стабильный |
+| **Trace completeness** | requirements with ≥1 `implements` relation **and** ≥1 `verifies` ÷ total requirements | Archcore graph / `TRACE` | ≥ 0.9 |
+| **Orphan count** | number of orphan requirements + orphan implementations + orphan documents | file audit + code review | 0 (or explained) |
+| **Gate pass rate** | gates passed on the first attempt ÷ total gates | gate reports (evidence) | growth |
+| **Spec churn** | changes to package documents after `approved` ÷ total package changes | `git log` over doc paths | moderate |
+| **Rework rate** | packages that returned `implemented → draft/review` ÷ total packages | status log | low |
+| **Lead time** | from `approved` to `verified` | document/gate timestamps | stable |
 
-## Что вычисляет инструмент
+## What the tool computes
 
 ```bash
 python3 {{NEUTRAL_ROOT}}/tools/sdd_audit.py --repo . --trace --metrics
 ```
 
-- документы по статусам/`lifecycle`;
-- объявления требований и типизированные связи в явных TRACE-секциях Markdown;
-- trace completeness, orphan-требования и orphan-документы;
-- **`documentation_commits`** — число коммитов выбранных корней документации
-  по истории git (если доступна). Это не Spec churn: момент `approved` и доля
-  последующих изменений здесь не вычисляются.
+- documents by status/`lifecycle`;
+- requirement declarations and typed relations in explicit TRACE sections of Markdown;
+- trace completeness, orphan requirements, and orphan documents;
+- **`documentation_commits`** — the number of commits of the selected documentation roots
+  over the git history (if available). This is not Spec churn: the moment of `approved` and the share
+  of subsequent changes are not computed here.
 
-Orphan-реализации проверяются отдельным review кода. Spec churn требует истории
-пакета и момента `approved`; `gate pass rate`, `rework rate`, `lead time` требуют
-журнала гейтов. Эти метрики сводятся вручную/скриптом проекта, а не подменяются
-счётчиком коммитов. Если требований нет, trace completeness = `null` (не 100%).
+Orphan implementations are checked by a separate code review. Spec churn requires the package
+history and the moment of `approved`; `gate pass rate`, `rework rate`, and `lead time` require a gate
+log. These metrics are aggregated manually/by the project's script, not replaced by a commit
+counter. If there are no requirements, trace completeness = `null` (not 100%).
 
-## Как использовать
+## How to use
 
-- Метрики **не** являются KPI людей; это индикаторы состояния спецификации.
-- Падение trace completeness или рост orphan — сигнал к стадии convergence.
-- Метрики читаются вместе с evidence bundle, а не вместо него.
+- Metrics are **not** people's KPIs; they are indicators of the specification's state.
+- A drop in trace completeness or a rise in orphans is a signal to the convergence stage.
+- Metrics are read together with the evidence bundle, not instead of it.

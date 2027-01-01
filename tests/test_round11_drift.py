@@ -103,7 +103,7 @@ class DriftDetectionTests(DriftTestBase):
         self.assertEqual(self.bootstrap().returncode, 0)
         agents = self.repo / "AGENTS.md"
         agents.write_text(agents.read_text(encoding="utf-8").replace(
-            "AI-SDLC (управляемый блок)", "AI-SDLC (правка вручную)"))
+            "AI-SDLC (managed block)", "AI-SDLC (manual edit)"))
         statuses, _ = self.statuses()
         self.assertEqual(statuses["AGENTS.md"], "drift")
         self.assertEqual(self.drift("--strict").returncode, 1)
@@ -182,7 +182,7 @@ class MultiHostManifestTests(DriftTestBase):
         # Подмена артефакта ПЕРВОГО хоста видна drift'у после apply второго.
         agents = self.repo / "AGENTS.md"
         agents.write_text(agents.read_text(encoding="utf-8").replace(
-            "AI-SDLC (управляемый блок)", "AI-SDLC (HACKED)"))
+            "AI-SDLC (managed block)", "AI-SDLC (HACKED)"))
         result = self.drift("--strict")
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("AGENTS.md", result.stdout)

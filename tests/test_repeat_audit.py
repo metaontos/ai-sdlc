@@ -306,10 +306,13 @@ class DocumentationAuditTests(TemporaryRepoTest):
                 self.assertIn(service, checklist)
 
     def test_external_memory_layer_is_documented_as_out_of_scope(self):
-        hosts = (KIT / "template/hosts/README.md").read_text()
-        self.assertIn("Внешние опциональные слои", hosts)
-        self.assertIn("Hindsight", hosts)
-        self.assertIn("hindsight.ai/oss", hosts)
+        for suffix, section in (("", "External optional layers"),
+                                (".ru", "Внешние опциональные слои")):
+            with self.subTest(readme=suffix):
+                hosts = (KIT / f"template/hosts/README{suffix}.md").read_text()
+                self.assertIn(section, hosts)
+                self.assertIn("Hindsight", hosts)
+                self.assertIn("hindsight.ai/oss", hosts)
         for suffix, prohibition in (("", "do not embed"), (".ru", "не встраивай")):
             with self.subTest(suffix=suffix):
                 onboarding = (KIT / f"ONBOARDING{suffix}.md").read_text()

@@ -1,86 +1,88 @@
-# Канонический пакет спецификации (spec package)
+**English** | [Русский](README.ru.md)
 
-Спецификация в SDD — не один файл, а **версионируемый пакет взаимосвязанных нормативных
-артефактов**. Пакет — единица управления: у него один владелец, один жизненный цикл и один
-набор доказательств на гейт.
+# Canonical Specification Package (spec package)
 
-Содержимое этого каталога копируется в целевой репозиторий (`{{NEUTRAL_ROOT}}/spec-package/`).
+In SDD, a specification is not one file but a **versioned package of interrelated normative
+artifacts**. A package is a unit of control: it has one owner, one life cycle and one
+set of evidence per gate.
 
-## Состав пакета
+The contents of this directory are copied into the target repository (`{{NEUTRAL_ROOT}}/spec-package/`).
 
-| Артефакт | Назначение | Тип в Archcore | Каталог |
+## Package composition
+
+| Artifact | Purpose | Type in Archcore | Directory |
 |---|---|---|---|
-| `SPEC.md` | нормативные требования, сценарии, контракты, критерии приёмки | `spec` | `<locus>/specs/<id>/` или `.archcore/` |
-| `PLAN.md` | декомпозиция на задачи с приёмкой | `plan` | `.archcore/` (`process/plans`) |
-| `DESIGN.md` / ADR | архитектурные решения и их последствия | `adr` | `.archcore/` |
-| `RESEARCH.md` | пре-код ревью (Goldfish) и исследования | `research` | `.archcore/` (`process/reviews`) |
-| `EVIDENCE.md` | пакет доказательств на гейт | `evidence` | `.archcore/` (`process/evidence`) |
-| `TRACE` | типизированные связи с требованиями/кодом/тестами | relations | граф Archcore |
+| `SPEC.md` | normative requirements, scenarios, contracts, acceptance criteria | `spec` | `<locus>/specs/<id>/` or `.archcore/` |
+| `PLAN.md` | decomposition into tasks with acceptance | `plan` | `.archcore/` (`process/plans`) |
+| `DESIGN.md` / ADR | architectural decisions and their consequences | `adr` | `.archcore/` |
+| `RESEARCH.md` | pre-code review (Goldfish) and research | `research` | `.archcore/` (`process/reviews`) |
+| `EVIDENCE.md` | gate evidence package | `evidence` | `.archcore/` (`process/evidence`) |
+| `TRACE` | typed connections with requirements/code/tests | relations | Archcore graph |
 
-Шаблон спецификации — [SPEC.tmpl.md](SPEC.tmpl.md). Типы связей — [traceability.md](traceability.md).
-Доказательства — [evidence-bundle.md](evidence-bundle.md).
+Specification template — [SPEC.tmpl.md](SPEC.tmpl.md). Connection types — [traceability.md](traceability.md).
+Evidence — [evidence-bundle.md](evidence-bundle.md).
 
-**Создание через Archcore MCP.** `create_document` требует `filename` (обязательный
-аргумент) в формате lowercase-kebab (`^[a-z0-9]+(-[a-z0-9]+)*$`, напр. `spec-001`);
-имя вида `SPEC-1` сервер отклоняет. Из YAML-шапки `create_document`/`update_document`
-сохраняют только `title` и `status` — поэтому `id`/`lifecycle` ведутся в секции `# Meta`
-тела документа (см. `SPEC.tmpl.md`), а не в шапке.
+**Creation via Archcore MCP.** `create_document` requires `filename` (a mandatory
+argument) in lowercase-kebab format (`^[a-z0-9]+(-[a-z0-9]+)*$`, e.g. `spec-001`);
+the server rejects a name like `SPEC-1`. From the YAML header, `create_document`/`update_document`
+save only `title` and `status` — so `id`/`lifecycle` are kept in the `# Meta` section
+of the document body (see `SPEC.tmpl.md`), not in the header.
 
-## Жизненный цикл и статусы
+## Life cycle and statuses
 
-Статус пакета (и каждого документа в нём) идёт по единой шкале:
+The status of the package (and of each document in it) follows a single scale:
 
 ```text
 draft → review → approved → implemented → verified → superseded
                      │            │            │
-                     └────────────┴────────────┴──► rejected (из любого состояния)
+                     └────────────┴────────────┴──► rejected (from any state)
 ```
 
-Правила перехода:
+Transition rules:
 
-| Из | В | Условие входа | Обязательное доказательство |
+| From | To | Entry condition | Mandatory evidence |
 |---|---|---|---|
-| `draft` | `review` | пакет собран, есть `SPEC.md` и `TRACE` | — |
-| `review` | `approved` | пре-код ревью (design gate) пройдено, `BLOCK` закрыты | отчёт Goldfish в `.archcore/` |
-| `approved` | `implemented` | план утверждён, код написан, convergence пройдена | evidence bundle (тесты/линт/CI) |
-| `implemented` | `verified` | review gate и независимая проверка пройдены | evidence bundle + review-отчёт |
-| `verified` | `superseded` | вышла новая версия пакета или требование отменено | ссылка `supersedes` на новый пакет |
+| `draft` | `review` | the package is assembled, `SPEC.md` and `TRACE` exist | — |
+| `review` | `approved` | pre-code review (design gate) passed, `BLOCK`s closed | Goldfish report in `.archcore/` |
+| `approved` | `implemented` | plan approved, code written, convergence passed | evidence bundle (tests/lint/CI) |
+| `implemented` | `verified` | review gate and independent verification passed | evidence bundle + review report |
+| `verified` | `superseded` | a new version of the package has been released or the requirement was canceled | `supersedes` link to the new package |
 
-**Кодирование статуса в инструменте.** Archcore MCP (`create_document.status.enum`) оперирует
-грубой шкалой (`draft`/`accepted`/`rejected`). До `approved` документ хранится
-как `draft`; начиная с `approved` — как `accepted` (поле `status:` в шапке, оно
-сохраняется MCP). Точный шаг жизненного цикла
-(`review`/`implemented`/`verified`/`superseded`) фиксируется полем `lifecycle:` в секции
-`# Meta` тела документа и в `TRACE`. Так шкала не зависит от возможностей конкретного хоста.
+**Status encoding in the tool.** Archcore MCP (`create_document.status.enum`) operates on a
+rough scale (`draft`/`accepted`/`rejected`). Up to `approved` the document is stored
+as `draft`; starting from `approved` — as `accepted` (the `status:` field in the header, which
+is saved by MCP). The exact life cycle step
+(`review`/`implemented`/`verified`/`superseded`) is recorded by the `lifecycle:` field in the
+`# Meta` section of the document body and in `TRACE`. This way the scale does not depend on the capabilities of a particular host.
 
-## Девять стадий жизненного цикла
+## Nine life cycle stages
 
-1. **Intake** — приём запроса, первичная классификация scope (triage).
-2. **Discovery** — сбор фактов, границ, ограничений (recon, brownfield).
-3. **Specification** — сборка пакета, `SPEC.md` + `TRACE`, статус `draft → review`.
-4. **Architecture & design** — ADR/`DESIGN.md`, привязка решений к требованиям.
-5. **Planning** — `PLAN.md`, проверяемые задачи, статус перехода `review → approved`.
-6. **Implementation** — код по утверждённому плану.
-7. **Convergence** — сведение кода и спецификации перед review/merge, статус перехода
-   `approved → implemented` (см. ниже).
-8. **Verification** — review gate + независимые проверки, `implemented → verified`.
-9. **Delivery & observation** — выкат, наблюдение, обратная связь в спеку
+1. **Intake** — receiving a request, initial scope classification (triage).
+2. **Discovery** — collecting facts, boundaries, constraints (recon, brownfield).
+3. **Specification** — package assembly, `SPEC.md` + `TRACE`, status `draft → review`.
+4. **Architecture & design** — ADR/`DESIGN.md`, linking decisions to requirements.
+5. **Planning** — `PLAN.md`, verifiable tasks, status transition `review → approved`.
+6. **Implementation** — code according to the approved plan.
+7. **Convergence** — bringing code and specification together before review/merge, status transition
+   `approved → implemented` (see below).
+8. **Verification** — review gate + independent verifications, `implemented → verified`.
+9. **Delivery & observation** — rollout, observation, feedback into the spec
    ([observation-loop.md](observation-loop.md)).
 
-## Стадия 7. Convergence (сведение кода и спеки)
+## Stage 7. Convergence (bringing code and spec together)
 
-Convergence — **обязательный явный шаг между реализацией и review/merge**. На нём
-устраняется расхождение, накопленное при написании кода: код и спецификация приводятся
-к взаимному соответствию **до** того, как изменение уйдёт в основную ветку.
+Convergence is a **mandatory explicit step between implementation and review/merge**. In it,
+the divergence accumulated while writing the code is eliminated: code and specification are brought
+into mutual correspondence **before** the change goes into the main branch.
 
-Проверки convergence:
+Convergence checks:
 
-- каждая клауза `SPEC.md` либо реализована, либо явно отложена с причиной;
-- каждая существенная ветка кода соответствует клаузе (нет «кода вне спеки»);
-- связи `TRACE` восстановлены: нет orphan-требований и orphan-реализаций;
-- расхождения разрешены по правилу: `code-wrong` (правим код) или `spec-wrong`
-  (правим спеку через MCP, с обоснованием);
-- статусы документов пакета подняты до `implemented`.
+- each clause of `SPEC.md` is either implemented or explicitly postponed with a reason;
+- each significant code branch corresponds to a clause (no "code outside the spec");
+- `TRACE` connections are restored: no orphan requirements and no orphan implementations;
+- divergences are resolved by the rule: `code-wrong` (fix the code) or `spec-wrong`
+  (fix the spec via MCP, with justification);
+- the statuses of the package documents are raised to `implemented`.
 
-Результат convergence — запись в evidence bundle: список расхождений и как каждое закрыто.
-Молчаливое расхождение кода и спеки не допускается.
+The result of convergence is a record in the evidence bundle: a list of divergences and how each was closed.
+A silent divergence between code and spec is not allowed.

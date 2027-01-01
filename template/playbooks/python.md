@@ -1,13 +1,15 @@
+**English** | [Русский](python.ru.md)
+
 # Playbook: Python
 
-Стек: пакеты и сервисы на Python. Менеджер — `uv` (если есть `uv.lock` / `pyproject.toml`),
-иначе `pip` (`requirements.txt`).
+Stack: Python packages and services. Manager — `uv` (if `uv.lock` / `pyproject.toml` is present),
+otherwise `pip` (`requirements.txt`).
 
 ## Install
 
 ```bash
-uv sync                     # из pyproject/uv.lock
-uv sync --all-extras        # с extras (если есть)
+uv sync                     # from pyproject/uv.lock
+uv sync --all-extras        # with extras (if any)
 python -m pip install -r requirements.txt   # fallback: pip
 ```
 
@@ -15,7 +17,7 @@ python -m pip install -r requirements.txt   # fallback: pip
 
 ```bash
 uv run pytest -q
-uv run pytest -q path/to/test_file.py::test_name   # точечно
+uv run pytest -q path/to/test_file.py::test_name   # targeted
 ```
 
 ## Lint / format
@@ -28,7 +30,7 @@ uvx ruff format --check .
 ## Typecheck
 
 ```bash
-uvx mypy <package>          # или uv run mypy <package>
+uvx mypy <package>          # or uv run mypy <package>
 ```
 
 ## Build
@@ -37,7 +39,7 @@ uvx mypy <package>          # или uv run mypy <package>
 uv build                    # sdist + wheel
 ```
 
-## Заметки
+## Notes
 
-- `uv run` использует окружение проекта; `uvx` — одноразовый запуск инструмента.
-- Если `ruff`/`mypy` не сконфигурированы в проекте — сообщи об этом, не подменяй конфиг.
+- `uv run` uses the project environment; `uvx` runs a tool one-off.
+- If `ruff`/`mypy` aren't configured in the project — report that, don't substitute the config.

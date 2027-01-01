@@ -1,25 +1,25 @@
 name: Bug report
-description: Сообщить о воспроизводимой ошибке в kit
+description: Report a reproducible bug in the kit
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Спасибо за отчёт. **Проблемы безопасности здесь не публикуйте** — используйте
-        [SECURITY.md](../../SECURITY.md) и приватный канал GitHub Security Advisories.
+        Thanks for the report. **Do not post security issues here** — use
+        [SECURITY.md](../../SECURITY.md) and the private GitHub Security Advisories channel.
   - type: textarea
     id: what-happened
     attributes:
-      label: Что произошло
-      description: Опишите ошибку и её влияние.
+      label: What happened
+      description: Describe the bug and its impact.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Шаги воспроизведения
-      description: Точные команды и файлы. Приложите окружение (ОС, `python3 --version`, `bash`, хост).
+      label: Steps to reproduce
+      description: Exact commands and files. Include the environment (OS, `python3 --version`, `bash`, host).
       placeholder: |
         1. ...
         2. ...
@@ -29,41 +29,41 @@ body:
   - type: textarea
     id: expected
     attributes:
-      label: Ожидаемое поведение
+      label: Expected behavior
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: Фактическое поведение и вывод
-      description: Полный текст ошибки/трейсбек, если есть.
+      label: Actual behavior and output
+      description: Full error text/traceback, if any.
     validations:
       required: false
   - type: input
     id: version
     attributes:
-      label: Версия kit
-      description: Содержимое файла `VERSION` или хэш коммита.
+      label: Kit version
+      description: Contents of the `VERSION` file or a commit hash.
     validations:
       required: true
   - type: dropdown
     id: area
     attributes:
-      label: Область
+      label: Area
       options:
         - bootstrap.sh
-        - template/ (правила, spec-package, contracts, context, metrics)
-        - template/hosts (адаптер хоста)
-        - template/tools (read-only инструменты)
-        - docs/ (методика, курс, reference)
+        - template/ (rules, spec-package, contracts, context, metrics)
+        - template/hosts (host adapter)
+        - template/tools (read-only tools)
+        - docs/ (methodology, course, reference)
         - tests/
-        - другое
+        - other
     validations:
       required: true
   - type: checkboxes
     id: checks
     attributes:
-      label: Проверки
+      label: Checks
       options:
-        - label: Я прогнал `make test` и готов приложить вывод
-        - label: Это не проблема безопасности (иначе — SECURITY.md)
+        - label: I ran `make test` and can attach the output
+        - label: This is not a security issue (otherwise — SECURITY.md)

@@ -1,16 +1,18 @@
-# Хост pi agent — заметки адаптера (СВЕРИТЬ)
+**English** | [Русский](README.ru.md)
 
-Раскладка pi agent не подтверждена живым внедрением. Контур размещается
-хост-нейтрально и подключается через `AGENTS.md`:
+# pi agent host — adapter notes (VERIFY)
 
-- Постоянные инструкции: `AGENTS.md` (managed-блок `ai-sdlc-toolkit`) + `.ai-sdlc/rules/*.md`.
-- Процедуры/skill: `.pi/skills/` (совпадает с `graphify install --platform pi`).
-- Персоны Goldfish: `.ai-sdlc/agents/egm-*.md`.
-- Плейбуки: `.ai-sdlc/playbooks/`.
-- MCP: формат для pi agent **не подтверждён**, поэтому `HOST_MCP_MODE=none` — контур
-  раскладывается без объявления MCP-сервера. Эталон конфигурации после сверки:
+The pi agent layout has not been confirmed by a live adoption. The harness is placed
+host-neutrally and wired in via `AGENTS.md`:
+
+- Persistent instructions: `AGENTS.md` (managed block `ai-sdlc-toolkit`) + `.ai-sdlc/rules/*.md`.
+- Procedures/skill: `.pi/skills/` (matches `graphify install --platform pi`).
+- Goldfish personas: `.ai-sdlc/agents/egm-*.md`.
+- Playbooks: `.ai-sdlc/playbooks/`.
+- MCP: the format for pi agent is **not confirmed**, so `HOST_MCP_MODE=none` — the harness
+  is laid out without declaring an MCP server. Reference configuration after verification:
   `{ command: <ARCHCORE_BIN>, args: ["mcp", "--project", "<REPO_PATH>"] }`.
 
-Перед внедрением: подтвердить путь инструкций, механизм MCP и наличие инструмента
-изолированных субагентов (нужен для design gate). При отсутствии субагентов design gate
-останавливает работу (ревью не подменяется рассуждением в общем контексте).
+Before adoption: confirm the instructions path, the MCP mechanism, and the availability of the
+isolated-subagents tool (needed for the design gate). Without subagents, the design gate
+halts work (the review is not replaced by reasoning in a shared context).

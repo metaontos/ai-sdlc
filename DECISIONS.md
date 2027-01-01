@@ -820,7 +820,7 @@ for UI UX Pro Max) and **are not relicensed**.
 
 **Community Artifacts:** `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant
 2.1), `SECURITY.md`; templates `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`.
-Documents are maintained in Russian - consistent with the language of the rest of the repository.
+Documents are maintained bilingually: English by default with a Russian twin (D-k49).
 
 **Automation.** CI `.github/workflows/ci.yml` (job `gates` = `make test` + `make lint`) - mandatory
 check of the `main` branch; release-harness on tag `vX.Y.Z` checks the tag against `VERSION` and
@@ -880,6 +880,33 @@ frame-by-frame preview before motion counts as done.
 
 Reference — `docs/reference/open-intelligent-ui.md`. Class precedents — D-k32, D-k33, D-k34, D-k44,
 D-k45.
+
+## D-k49. Bilingual documentation: English default with Russian twins
+
+The project targets an international audience, so English is the default language of the
+documentation while the Russian original is preserved. There is **no i18n engine**: a page and its
+translation are two adjacent Markdown files — `NAME.md` (English) and `NAME.ru.md` (Russian) — and a
+one-line switcher at the top of each page links to the counterpart
+(`**English** | [Русский](NAME.ru.md)` and `[English](NAME.md) | **Русский**`).
+
+Public documentation (root files and `docs/`) was converted first. The installed content follows
+the same rule, with one constraint: `bootstrap.sh` copies `template/` either by a non-recursive
+glob (`*.md` at the top level of a directory) or by explicit name. Therefore:
+
+- in glob-copied directories the Russian twin is installed next to the English page, so the English
+  page carries the switcher and its link resolves in the target repository (21 installed twins);
+- in explicitly copied files (rules, `SKILL.md`, `agents-*-block.md`) the twin is not installed, so
+  no switcher is added — the Russian source still travels with the kit as `NAME.ru.md` (7 files);
+- two Russian twins must never be installed (`spec-package/SPEC.tmpl.md` and
+  `profiles/algoinsight/rules/sdlc-core.md`); they live under a `_ru/` subdirectory, which the
+  non-recursive glob skips.
+
+The installer output stays in Russian — this change concerns documentation files only. Commands,
+flags, template tokens (`{{…}}`), and requirement IDs (`R-001`, `AC-001`) are never translated.
+
+Coverage — `tests/test_repeat_audit.py::DocumentationAuditTests.test_documentation_language_switchers_are_reciprocal`;
+the installed twins are part of the golden layouts `tests/fixtures/host-layout.json` and
+`tests/fixtures/host-equivalence.json`.
 
 ## Core invariant
 

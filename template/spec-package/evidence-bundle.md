@@ -1,24 +1,26 @@
-# Evidence bundle — доказательства на гейт
+**English** | [Русский](evidence-bundle.ru.md)
 
-Завершение этапа в SDD подтверждается **доказательствами**, а не утверждением агента.
-Evidence bundle — один артефакт на гейт, собранный из проверяемых источников.
+# Evidence bundle — evidence for the gate
 
-Хранится в `.archcore/` (`process/evidence`), тип `evidence`, через Archcore MCP.
-Доказательства **must be reproducible**: по ним другой человек/агент повторяет результат.
+Stage completion in SDD is confirmed by **evidence**, not by the agent's assertion.
+An evidence bundle is a single artifact per gate, assembled from verifiable sources.
 
-## Что входит
+Stored in `.archcore/` (`process/evidence`), type `evidence`, via the Archcore MCP.
+Evidence **must be reproducible**: another person/agent repeats the result from it.
 
-| Категория | Минимум | Пример |
+## What goes in
+
+| Category | Minimum | Example |
 |---|---|---|
-| Тесты | команда + результат | `uv run pytest -q → 128 passed` |
-| Линт / типы | команда + результат | `ruff check . → clean` |
-| Сборка | команда + результат | `pnpm build → ok` |
-| CI | ссылка на run | `https://github.com/.../actions/runs/<id>` |
-| Ручные проверки | шаги + наблюдаемый эффект | скриншот, вывод, лог |
-| Трассируемость | результат `sdd_audit.py --trace` | orphans: 0 |
-| Безопасность | результат сканирования | `gitleaks → no leaks` |
+| Tests | command + result | `uv run pytest -q → 128 passed` |
+| Lint / types | command + result | `ruff check . → clean` |
+| Build | command + result | `pnpm build → ok` |
+| CI | link to run | `https://github.com/.../actions/runs/<id>` |
+| Manual checks | steps + observable effect | screenshot, output, log |
+| Traceability | result of `sdd_audit.py --trace` | orphans: 0 |
+| Security | scan result | `gitleaks → no leaks` |
 
-## Формат
+## Format
 
 ```text
 EVIDENCE: <gate: design|plan|implement|review|security|release>
@@ -38,17 +40,17 @@ OPEN ITEMS
 - <что не проверено и почему>
 ```
 
-## Признание доказательства
+## Accepting evidence
 
-- Доказательство принимается, если его **можно воспроизвести** и оно получено
-  **не тем же действием**, что проверяется (проверка проверяющего — см. ниже).
-- Отсутствие обязательного доказательства = гейт **не пройден**, даже если «всё работает».
-- `OPEN ITEMS` без причины = `BLOCK`.
+- Evidence is accepted if it **can be reproduced** and was obtained
+  **not by the same action** being checked (checking the checker — see below).
+- Missing mandatory evidence = gate **not passed**, even if "everything works".
+- `OPEN ITEMS` without a reason = `BLOCK`.
 
-## Проверка проверяющего
+## Checking the checker
 
-Автор изменения не может единолично признать своё доказательство достаточным:
+The author of a change cannot unilaterally accept their own evidence as sufficient:
 
-- design gate — изолированные субагенты-персоны (Goldfish), нулевой контекст;
-- review gate — независимый проход review-skill против ветки, а не против намерения;
-- для `complex` — отдельная persona/evaluator, не участвовавшая в реализации.
+- design gate — isolated persona subagents (Goldfish), zero context;
+- review gate — an independent review-skill pass against the branch, not against the intent;
+- for `complex` — a separate persona/evaluator that did not take part in the implementation.

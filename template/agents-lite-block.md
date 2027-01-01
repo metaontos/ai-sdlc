@@ -1,10 +1,10 @@
 <!-- ai-sdlc-toolkit:start -->
-## AI-SDLC Lite (управляемый блок)
+## AI-SDLC Lite (managed block)
 
-> Блок управляется kit `ai-sdlc` (режим `lite`, хост: **{{HOST}}**). Ручные правки
-> внутри блока будут перезаписаны. Особенности проекта пиши вне блока.
+> The block is managed by the `ai-sdlc` kit (mode `lite`, host: **{{HOST}}**). Manual edits
+> inside the block will be overwritten. Write project specifics outside the block.
 
-До начала любой задачи прочитай `{{MAIN_RULE}}` и следуй ему. Код обычной задачи
-не меняй до согласия владельца со спецификацией и планом. Commit, push, merge, выпуск
-и удаление данных: только с его явного разрешения.
+Before starting any task, read `{{MAIN_RULE}}` and follow it. Do not change the code of a
+standard task until the owner agrees with the specification and plan. Commit, push, merge,
+release, and data deletion: only with their explicit permission.
 <!-- ai-sdlc-toolkit:end -->

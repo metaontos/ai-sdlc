@@ -1,44 +1,46 @@
-# Playbook: Web (браузерная платформа)
+**English** | [Русский](web.ru.md)
 
-Стек: web-приложения и страницы, где важна поддержка платформенных возможностей
-(Baseline). Команды install / test / lint / build — из playbook стека сборки
-(обычно [node.md](node.md)); здесь — целевой Baseline и канал guidance.
+# Playbook: Web (browser platform)
 
-## Целевой Baseline
+Stack: web apps and pages where support for platform capabilities
+(Baseline) matters. The install / test / lint / build commands come from the build-stack
+playbook (usually [node.md](node.md)); here — the target Baseline and the guidance channel.
 
-`{{BASELINE_TARGET}}` — целевой Baseline проекта: уровень поддержки платформы,
-на который ориентируется проект.
+## Target Baseline
 
-- Значение задаёт потребитель при установке контура; без него применяется Baseline
-  по умолчанию текущего набора MWG.
-- Допустимые значения (статусы Baseline): `Limited availability`, `Newly available`,
-  `Widely available`; любое другое значение установщик отклоняет.
-- Инвариант: каждый guidance-ответ адресует ровно один разрешённый Baseline.
-- Не выдумывай Baseline: значение берётся из конфигурации проекта.
+`{{BASELINE_TARGET}}` — the project's target Baseline: the level of platform support
+the project targets.
+
+- The value is set by the consumer when installing the contour; without it, the default
+  Baseline of the current MWG set applies.
+- Allowed values (Baseline statuses): `Limited availability`, `Newly available`,
+  `Widely available`; any other value is rejected by the installer.
+- Invariant: each guidance response addresses exactly one allowed Baseline.
+- Don't invent a Baseline: the value comes from the project configuration.
 
 ## Guidance (Modern Web Guidance)
 
-Канонический источник рекомендаций — Modern Web Guidance (MWG):
+The canonical source of recommendations is Modern Web Guidance (MWG):
 `https://developer.chrome.com/docs/modern-web-guidance`.
 
-- Kit не дублирует каталог MWG: знание остаётся в каноническом источнике.
-- WHEN задача запрашивает guidance, обращайся к каноническому источнику и указывай
-  целевой Baseline.
-- IF источник недоступен — сообщи об ошибке с указанием источника.
+- The kit doesn't duplicate the MWG catalog: the knowledge stays in the canonical source.
+- WHEN a task requests guidance, consult the canonical source and state the
+  target Baseline.
+- IF the source is unavailable — report an error, naming the source.
 
-## Advisory: legacy-практики
+## Advisory: legacy practices
 
-`web-legacy-scan` — read-only advisory-инструмент kit: находит legacy-практики
-в web-коде по списку legacy-признаков.
+`web-legacy-scan` — a read-only advisory tool of the kit: it finds legacy practices
+in web code against the list of legacy markers.
 
 ```bash
 python3 {{NEUTRAL_ROOT}}/tools/web-legacy-scan.py --repo .
 python3 {{NEUTRAL_ROOT}}/tools/web-legacy-scan.py --repo . --path src --json
 ```
 
-- Advisory: сообщает о legacy-практиках и **не** блокирует сборку (код `0`).
-- WHEN артефакт не читается, результат помечается как `inconclusive` и работа продолжается.
+- Advisory: it reports legacy practices and does **not** block the build (code `0`).
+- WHEN an artifact can't be read, the result is marked as `inconclusive` and the work continues.
 
-## Заметки
+## Notes
 
-- Команды сборки не дублируй здесь — они в playbook стека сборки (node.md и т.п.).
+- Don't duplicate the build commands here — they're in the build-stack playbook (node.md, etc.).

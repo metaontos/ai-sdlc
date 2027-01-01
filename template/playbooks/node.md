@@ -1,13 +1,15 @@
+**English** | [Русский](node.ru.md)
+
 # Playbook: Node / TypeScript
 
-Стек: JS/TS приложения, библиотеки, mini-apps, фронтенд.
-Менеджер пакетов — по lock-файлу: `pnpm-lock.yaml` → pnpm, `package-lock.json` → npm,
+Stack: JS/TS apps, libraries, mini-apps, frontend.
+Package manager — by lockfile: `pnpm-lock.yaml` → pnpm, `package-lock.json` → npm,
 `yarn.lock` → yarn.
 
 ## Install
 
 ```bash
-pnpm install --frozen-lockfile   # pnpm (монорепо: pnpm-workspace.yaml)
+pnpm install --frozen-lockfile   # pnpm (monorepo: pnpm-workspace.yaml)
 npm ci                           # npm
 ```
 
@@ -15,13 +17,13 @@ npm ci                           # npm
 
 ```bash
 pnpm test
-pnpm -r test                     # во всех workspace-пакетах
+pnpm -r test                     # in all workspace packages
 ```
 
 ## Lint
 
 ```bash
-pnpm run lint                    # если объявлен скрипт
+pnpm run lint                    # if the script is declared
 pnpm exec eslint .
 ```
 
@@ -38,7 +40,7 @@ pnpm run build
 pnpm -r build
 ```
 
-## Заметки
+## Notes
 
-- Скрипты ищи в `package.json` → `scripts`; не додумывай отсутствующие.
-- В монорепо сначала определи workspace-пакеты (`pnpm-workspace.yaml`, `packages/`).
+- Look for scripts in `package.json` → `scripts`; don't make up missing ones.
+- In a monorepo, first determine the workspace packages (`pnpm-workspace.yaml`, `packages/`).

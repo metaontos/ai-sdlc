@@ -200,45 +200,45 @@ class LiteRuleTextTests(LiteTestBase):
                 self.assertIn(phrase, self.rule_text)
 
     def test_size_is_announced(self):  # R-008
-        self.assertPhrases("scope=<small|debug|standard>", "Перед изменением объяви")
+        self.assertPhrases("scope=<small|debug|standard>", "Before changing, declare")
 
     def test_standard_scope(self):  # R-009
-        self.assertPhrases("Меняется поведение, команда, формат данных, хранение или права")
+        self.assertPhrases("Behavior, a command, data format, storage, or permissions change")
 
     def test_spec_and_plan_are_drafts(self):  # R-010
-        self.assertPhrases("Через Archcore создай `spec` в статусе `draft`",
-                           "создай `plan` в статусе `draft`", "проверкой для каждой")
+        self.assertPhrases("Through Archcore, create a `spec` in status `draft`",
+                           "create a `plan` in status `draft`", "a check for each")
 
     def test_no_code_before_approval(self):  # R-011
-        self.assertPhrases("До согласия владельца код не меняй")
+        self.assertPhrases("Do not change code until the owner agrees")
 
     def test_accept_then_failing_test(self):  # R-012
-        self.assertPhrases("переведи оба документа в `accepted`", "сначала падающий тест")
+        self.assertPhrases("move both documents to `accepted`", "a failing test first")
 
     def test_result_report(self):  # R-013
-        self.assertPhrases("«критерий → тест → результат»", "diff", "что не проверено")
+        self.assertPhrases('"criterion → test → result"', "diff", "what was not checked")
 
     def test_plan_is_removed_and_spec_kept(self):  # R-014
-        self.assertPhrases("удали план через Archcore, спецификацию оставь")
+        self.assertPhrases("delete the plan through Archcore; keep the specification")
 
     def test_permissions(self):  # R-015
-        self.assertPhrases("Commit, push, merge, выпуск и удаление данных: "
-                           "только с явного разрешения владельца")
+        self.assertPhrases("Commit, push, merge, release, and data deletion: "
+                           "only with the owner's explicit permission")
 
     def test_works_without_praxis(self):  # R-016
-        self.assertPhrases("Praxis не обязателен", "Воспроизведи ошибку", "Перечитай diff")
+        self.assertPhrases("Praxis is not mandatory", "Reproduce the bug", "Re-read the diff")
 
     def test_project_specifics(self):  # R-017
-        self.assertPhrases("`{{AGENTS_FILE}}`", "вне управляемого блока",
-                           "не отменяют согласие до кода и разрешения владельца")
+        self.assertPhrases("`{{AGENTS_FILE}}`", "outside the managed block",
+                           "do not cancel agreement before code or the owner's permission")
 
     def test_secret_files_are_not_read(self):  # R-030
-        self.assertPhrases("`.env` и другие файлы с секретами не читай",
-                           "содержимое не выводи")
+        self.assertPhrases("Do not read `.env` and other files with secrets",
+                           "do not output their contents")
 
     def test_stops_without_archcore(self):  # R-029
-        self.assertPhrases("Инструментов Archcore нет", "остановись",
-                           "попроси владельца подключить сервер `archcore`")
+        self.assertPhrases("No Archcore tools", "and stop",
+                           "ask the owner to connect the `archcore` server")
 
     def test_size_limit(self):  # Q-002
         words = len((LITE_RULE.read_text(encoding="utf-8") + self.block).split())
