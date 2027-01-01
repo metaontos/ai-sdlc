@@ -850,6 +850,37 @@ maintenance of two kits, and profiles (D-k11) only complement the rules and cann
 
 Specification: `.archcore/lite/lite-mode.spec.md`. Test coverage: `tests/test_round19_lite.py`.
 
+## D-k48. External generative-UI runtime outside the core (Open Intelligent UI)
+
+We considered the integration of **Open Intelligent UI** (`wzc520pyfm/open-intelligent-ui`, MIT) —
+a generative-UI runtime: the IUI markup language, a parser and expression interpreter, five
+renderers (`@open-intelligent-ui/{react,vue,svelte,solid,web}`), the DESIGN.md token pipeline, a
+system-prompt builder with a checker and repair loop, and three agent skills (`integrate`,
+`intelligent-ui`, `motion`). The domain is **orthogonal** to the SDD harness (D-k45): kit controls
+specifications, traceability and gates, not interfaces. By class this is a **product runtime**, not
+a harness layer (D-k34).
+
+**Solution: do not integrate into the core.** Embedding breaks the invariants: an npm/pnpm runtime
+and a scaffold (`npm create open-intelligent-ui`) instead of zero-dependency (`python3` stdlib), and
+a new application tree outside `<NEUTRAL_ROOT>`. Vendoring the skills was rejected on the D-k32
+grounds — the core would depend on a foreign markup language and package set. There is also a **name
+collision**: here `DESIGN.md` is a design-token file read by the renderer and the model, while in
+the specification package `DESIGN.md` is an ADR (D-k14 forbids a competing `DESIGN.md`); merging them
+would break document classification in `.archcore/`. There is no duplication, so there is nothing to
+replace.
+
+Instead of integration, a reference `docs/reference/open-intelligent-ui.md` was created (map “their
+capability → our layer”). If a project really needs a generative interface, it is wired in pointwise
+at the project level (`npm create open-intelligent-ui@latest <dir>`, template `workbench` for
+read/write host tools; skills copied into the project skill directory; version pinned project-side),
+and the runtime's `DESIGN.md` is kept apart from the specification package's `DESIGN.md`.
+Techniques worth taking (not skills): skills generated from one canonical guide
+(`pnpm generate:skills`), a checker that reads a reply the way the renderer would, and
+frame-by-frame preview before motion counts as done.
+
+Reference — `docs/reference/open-intelligent-ui.md`. Class precedents — D-k32, D-k33, D-k34, D-k44,
+D-k45.
+
 ## Core invariant
 
 **Idempotency:** Running `bootstrap.sh` again without changing the source does not change the

@@ -22,6 +22,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning:
   `.github/workflows/release.yml`). A `vX.Y.Z` tag triggers a release after checking `VERSION`,
   with notes from this changelog. The README adds badges and a "How to contribute" section.
   See `D-k46`.
+- **Documented boundary: external generative UI.** A reference
+  `docs/reference/open-intelligent-ui.md` records why the generative-UI runtime
+  `wzc520pyfm/open-intelligent-ui` is not wired into the harness, what it would break, and how to
+  use it pointwise at the project level. See `D-k48`.
 
 ## [0.1.0] - 2026-11-30
 
