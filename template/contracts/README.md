@@ -1,12 +1,14 @@
-# Контракты агентов (agent contracts)
+**English** | [Русский](README.ru.md)
 
-Контракт описывает **что** роль получает на вход, **что** отдаёт, какие у неё **полномочия**
-и **запреты**. Контракты делают роли проверяемыми и не дают одному агенту замкнуть на себе
-и планирование, и реализацию, и проверку.
+# Agent contracts
 
-Содержимое этого каталога копируется в целевой репозиторий (`{{NEUTRAL_ROOT}}/contracts/`).
+A contract describes **what** a role receives as input, **what** it produces, what **authority**
+it has, and what **prohibitions** apply. Contracts make roles verifiable and prevent a single agent
+from closing planning, implementation, and verification onto itself.
 
-## Форма контракта
+The contents of this directory are copied into the target repository (`{{NEUTRAL_ROOT}}/contracts/`).
+
+## Contract form
 
 ```text
 role:        <имя роли>
@@ -19,21 +21,21 @@ must-not:    <запреты>
 failure:     <поведение при невыполнимых предусловиях>
 ```
 
-## Плоскости и границы полномочий
+## Planes and authority boundaries
 
-Решение, меняющее требования, код, тесты и production одновременно, не проверяет себя.
-Поэтому полномочия разнесены по плоскостям:
+A decision that changes requirements, code, tests, and production at the same time does not verify itself.
+Therefore authority is separated across planes:
 
-| Плоскость | Кто | Может писать |
+| Plane | Who | Can write |
 |---|---|---|
-| Knowledge | Archcore MCP (единственный писатель — оркестратор) | `.archcore/` через MCP |
-| Orchestration | Orchestrator | статусы, гейты, маршрутизация |
-| Execution | Implementer | код, тесты, worktrees |
-| Verification | Reviewer / субагенты-персоны | отчёты; персоны — только возвращают findings |
-| Delivery | человек + CI | merge, deploy, branch protection |
+| Knowledge | Archcore MCP (the only writer is the orchestrator) | `.archcore/` via MCP |
+| Orchestration | Orchestrator | statuses, gates, routing |
+| Execution | Implementer | code, tests, worktrees |
+| Verification | Reviewer / persona subagents | reports; personas only return findings |
+| Delivery | human + CI | merge, deploy, branch protection |
 
-**Инвариант:** писатель в Knowledge plane (он же Orchestrator) **не является** единственным
-автором проверки; verification-роли read-only и получают нулевой контекст.
+**Invariant:** the writer in the Knowledge plane (also the Orchestrator) **is not** the sole
+author of the check; verification roles are read-only and receive zero context.
 
 ## role: orchestrator (Elephant)
 
@@ -83,7 +85,7 @@ must-not: править код в рамках ревью; одобрять б�
 failure: не удаётся воспроизвести доказательство → BLOCK
 ```
 
-## role: egm-persona (read-only субагент)
+## role: egm-persona (read-only subagent)
 
 ```text
 input:   ровно два артефакта — абсолютный путь к спеке и файл персоны
@@ -95,4 +97,4 @@ must-not: читать код; смешивать фокусы персон; п�
 failure: нет инструмента субагентов / нет спеки / нет персон → стоп (ревью не подменяется)
 ```
 
-Полные персоны — `{{NEUTRAL_ROOT}}/agents/egm-*.md`; процедура — skill `egm-review`.
+Full personas — `{{NEUTRAL_ROOT}}/agents/egm-*.md`; procedure — skill `egm-review`.

@@ -1,70 +1,70 @@
 ---
 name: egm-review
-description: Goldfish-ревью спецификации до кода — рой read-only субагентов-персон с нулевым контекстом возвращает BLOCK/FIX/NIT и отчёт в .archcore/. Применять перед утверждением spec для standard/complex-изменений.
+description: Pre-code Goldfish review of a specification — a swarm of zero-context read-only persona subagents returns BLOCK/FIX/NIT and a report in .archcore/. Apply before approving a spec for standard/complex changes.
 ---
 
 # Goldfish Review (EGM)
 
-Пре-код дизайн-ревью спецификации роем изолированных read-only субагентов-персон.
-Каждый субагент видит **только** файл спеки и свою персону — без истории переписки,
-без кода, без других персон.
+Pre-code design review of a specification by a swarm of isolated read-only persona subagents.
+Each subagent sees **only** the spec file and its own persona — no conversation history,
+no code, no other personas.
 
-Это порт уникального слоя Elephant-Goldfish Model (Google). Полный EGM **не** портируется:
-фазы `brainstorm`/`draft` пересекаются со стадиями design/plan SDLC-процесса и Graphify.
+This is a port of the unique Elephant-Goldfish Model (Google) layer. Full EGM is **not** ported:
+the `brainstorm`/`draft` phases overlap with the design/plan stages of the SDLC process and Graphify.
 
-## Границы
+## Boundaries
 
-- `egm-review` — **пре-код**: ревью спеки до её утверждения (design gate).
-- review-skill хоста — **пост-код**: ревью реализации перед merge (review gate).
-- Код в Goldfish-ревью не читается и не обсуждается.
+- `egm-review` — **pre-code**: review of the spec before it is approved (design gate).
+- the host's review-skill — **post-code**: review of the implementation before merge (review gate).
+- Code is not read or discussed in a Goldfish review.
 
-## Предусловия (fail-first)
+## Preconditions (fail-first)
 
-1. В harness доступен инструмент запуска субагентов (изолированный контекст). Нет — **СТОП**,
-   не подменять ревью рассуждением в общем контексте.
-2. Есть путь к документу-спеке в `.archcore/` (`.archcore/**/*.spec.md`). Нет — **СТОП**.
-3. Существуют файлы персон `{{NEUTRAL_ROOT}}/agents/egm-*.md`. Нет — **СТОП**.
+1. The harness has an available tool for launching subagents (isolated context). None — **STOP**,
+   do not substitute the review with reasoning in the shared context.
+2. There is a path to a spec document in `.archcore/` (`.archcore/**/*.spec.md`). None — **STOP**.
+3. The persona files `{{NEUTRAL_ROOT}}/agents/egm-*.md` exist. None — **STOP**.
 
-## Персоны
+## Personas
 
-Файлы: `{{NEUTRAL_ROOT}}/agents/`
+Files: `{{NEUTRAL_ROOT}}/agents/`
 
-| Персона | Фокус |
+| Persona | Focus |
 |---|---|
-| `egm-zoom-out.md` | место в системе, инварианты, границы scope, зависимости |
-| `egm-comprehension.md` | однозначность и полнота контракта, скрытые допущения |
-| `egm-critic.md` | ложные допущения, контрпримеры, краевые случаи, противоречия |
-| `egm-readiness.md` | проверяемость, failure behavior, готовность к plan |
+| `egm-zoom-out.md` | place in the system, invariants, scope boundaries, dependencies |
+| `egm-comprehension.md` | clarity and completeness of the contract, hidden assumptions |
+| `egm-critic.md` | false assumptions, counterexamples, edge cases, contradictions |
+| `egm-readiness.md` | verifiability, failure behavior, readiness for plan |
 
-## Шаги
+## Steps
 
-1. Определи абсолютный путь к файлу спеки. Если спек несколько — уточни у пользователя,
-   какую ревьюить (одна спека = один прогон).
-2. Для **каждой** персоны запусти отдельного read-only субагента. Все — **параллельно**.
-   Передай субагенту ровно два артефакта:
-   - абсолютный путь к файлу спеки;
-   - содержимое файла персоны.
-   Ничего больше: ни истории диалога, ни кода, ни списка других персон, ни выводов других ревью.
-3. Субагент читает заданный raw-файл спеки **read-only** — отдельное разрешение для
-   Goldfish-персоны. Файловый аудитор имеет своё ограниченное read-only исключение;
-   оно не расширяет контекст персоны. Запись запрещена: субагент только возвращает findings.
-4. Собери ответы. Формат каждого finding:
-   `[BLOCK|FIX|NIT] <раздел спеки> — <суть> — <почему>`.
-5. Агрегируй: убери дубликаты, отсортируй `BLOCK` → `FIX` → `NIT`, сохрани персону-источник.
-6. **Единственный писатель — этот агент (Elephant).** Запиши отчёт в `.archcore/`
-   через Archcore MCP `create_document`:
+1. Determine the absolute path to the spec file. If there are several specs — ask the user
+   which one to review (one spec = one run).
+2. For **each** persona, launch a separate read-only subagent. All — **in parallel**.
+   Pass the subagent exactly two artifacts:
+   - the absolute path to the spec file;
+   - the contents of the persona file.
+   Nothing else: no dialogue history, no code, no list of the other personas, no output of other reviews.
+3. The subagent reads the given raw spec file **read-only** — a separate permission for the
+   Goldfish persona. The file auditor has its own limited read-only exception;
+   it does not extend the persona's context. Writing is forbidden: the subagent only returns findings.
+4. Collect the answers. Format of each finding:
+   `[BLOCK|FIX|NIT] <spec section> — <substance> — <why>`.
+5. Aggregate: remove duplicates, sort `BLOCK` → `FIX` → `NIT`, keep the source persona.
+6. **The single writer is this agent (Elephant).** Write the report to `.archcore/`
+   via the Archcore MCP `create_document`:
    - `type: research`, `directory: process/reviews`, `status: draft`;
-   - `filename`: обязателен для `create_document` — lowercase-kebab (`^[a-z0-9]+(-[a-z0-9]+)*$`),
-     напр. `goldfish-review-<spec-id>`; имя вида `SPEC-1` сервер отклоняет;
-   - `title`: `Goldfish review: <название спеки>`;
-   - в теле — сводка по персонам и итоговый список findings.
-   Прямой file-write в `.archcore/**` запрещён.
-7. Верни пользователю сводку и вердикт:
-   - есть `BLOCK` → спецификация **не утверждается**, вернуться в `design`;
-   - только `FIX`/`NIT` → спецификация может быть утверждена с явной фиксацией FIX.
+   - `filename`: required for `create_document` — lowercase-kebab (`^[a-z0-9]+(-[a-z0-9]+)*$`),
+     e.g. `goldfish-review-<spec-id>`; the server rejects a name like `SPEC-1`;
+   - `title`: `Goldfish review: <spec title>`;
+   - in the body — a per-persona summary and the final list of findings.
+   Direct file-write to `.archcore/**` is forbidden.
+7. Return a summary and verdict to the user:
+   - there is a `BLOCK` → the specification is **not approved**, return to `design`;
+   - only `FIX`/`NIT` → the specification may be approved with the FIX explicitly recorded.
 
-## Ограничения
+## Constraints
 
-- Один прогон — одна спека; повторный прогон после правок допустим.
-- Персоны не пересекаются по фокусу: не смешивать роли в одном субагенте.
-- Отчёт — артефакт процесса, а не часть спеки: спеку не переписывать, только findings.
+- One run — one spec; a repeat run after edits is allowed.
+- Personas do not overlap in focus: do not mix roles in one subagent.
+- The report is a process artifact, not part of the spec: do not rewrite the spec, only findings.

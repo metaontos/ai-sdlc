@@ -1,51 +1,51 @@
 ---
-description: Лёгкий процесс AI-SDLC для проекта {{PROJECT_NAME}}
+description: Lightweight AI-SDLC process for the {{PROJECT_NAME}} project
 globs:
 alwaysApply: true
 ---
 
 # AI-SDLC Lite
 
-Archcore хранит спецификации, тесты подтверждают результат, решения принимает владелец проекта. Особенности проекта, команды запуска и проверок бери из `{{AGENTS_FILE}}` вне управляемого блока. Они уточняют это правило, но не отменяют согласие до кода и разрешения владельца.
+Archcore stores specifications, tests confirm the result, and the project owner makes decisions. Take project specifics, launch and verification commands from `{{AGENTS_FILE}}` outside the managed block. They refine this rule, but do not cancel agreement before code or the owner's permission.
 
-## Размер задачи
+## Task size
 
-Перед изменением объяви: `scope=<small|debug|standard>`.
+Before changing, declare: `scope=<small|debug|standard>`.
 
-| Размер | Признак | Порядок |
+| Size | Sign | Order |
 |---|---|---|
-| `small` | Текст, опечатка или правка без нового поведения | Правка → проверки. Для кода сначала тест |
-| `debug` | Поведение расходится с документацией или спецификацией | Порядок «Ошибка» |
-| `standard` | Меняется поведение, команда, формат данных, хранение или права | Порядок «Обычная задача» |
+| `small` | Text, a typo, or an edit without new behavior | Edit → checks. For code, a test first |
+| `debug` | Behavior diverges from the documentation or specification | "Bug" order |
+| `standard` | Behavior, a command, data format, storage, or permissions change | "Standard task" order |
 
-Сомневаешься между `small` и `standard`: спроси владельца.
+If you are unsure between `small` and `standard`: ask the owner.
 
-## Ошибка
+## Bug
 
-1. Воспроизведи ошибку и найди причину. Не исправляй по догадке.
-2. Напиши падающий тест, затем исправление.
-3. Если для исправления нужно новое поведение, перейди к `standard`.
+1. Reproduce the bug and find the cause. Do not fix by guesswork.
+2. Write a failing test, then the fix.
+3. If the fix requires new behavior, move to `standard`.
 
-## Обычная задача
+## Standard task
 
-1. **Спецификация.** Через Archcore создай `spec` в статусе `draft`: цель, границы, поведение, ошибки, критерии `AC-1`, `AC-2`. Пиши только то, что влияет на решение.
-2. **План.** Там же создай `plan` в статусе `draft`: задачи с проверкой для каждой, тест для каждого критерия и связь `implements` со спецификацией.
-3. **Согласие.** Покажи спецификацию и план вместе. До согласия владельца код не меняй. После согласия переведи оба документа в `accepted`.
-4. **Код.** На каждый критерий сначала падающий тест, затем код. Если требования изменились, остановись и согласуй спецификацию заново.
-5. **Проверка.** Перечитай diff как чужой: лишние правки, ошибки, пропущенные критерии. Выполни все проверки проекта. Покажи таблицу «критерий → тест → результат», diff и то, что не проверено.
-6. **Завершение.** После приёмки удали план через Archcore, спецификацию оставь.
+1. **Specification.** Through Archcore, create a `spec` in status `draft`: goal, boundaries, behavior, errors, criteria `AC-1`, `AC-2`. Write only what affects the decision.
+2. **Plan.** There, too, create a `plan` in status `draft`: tasks with a check for each, a test for each criterion, and an `implements` relation to the specification.
+3. **Agreement.** Show the specification and plan together. Do not change code until the owner agrees. After agreement, move both documents to `accepted`.
+4. **Code.** For each criterion, a failing test first, then the code. If requirements changed, stop and re-agree the specification.
+5. **Check.** Re-read the diff as a stranger's: extra edits, errors, missed criteria. Run all project checks. Show the table "criterion → test → result", the diff, and what was not checked.
+6. **Completion.** After acceptance, delete the plan through Archcore; keep the specification.
 
 ## Archcore
 
-- Читай и меняй `.archcore/` только инструментами Archcore. Нет папки: создай её через `init_project` вместе с первой спецификацией.
-- Проверь инструменты до начала спецификации. Инструментов Archcore нет: не пиши спецификацию ни в чат, ни в файл, попроси владельца подключить сервер `archcore` и остановись.
+- Read and change `.archcore/` only with Archcore tools. No such folder: create it through `init_project` along with the first specification.
+- Check the tools before starting the specification. No Archcore tools: do not write the specification to the chat or to a file, ask the owner to connect the `archcore` server, and stop.
 
-## Разрешения
+## Permissions
 
-Commit, push, merge, выпуск и удаление данных: только с явного разрешения владельца. Согласие со спецификацией таким разрешением не считается.
+Commit, push, merge, release, and data deletion: only with the owner's explicit permission. Agreement on the specification does not count as such permission.
 
-`.env` и другие файлы с секретами не читай и их содержимое не выводи.
+Do not read `.env` and other files with secrets, and do not output their contents.
 
 ## Praxis
 
-Praxis не обязателен. Если он установлен, используй его навыки для отладки и проверки, но при расхождении следуй этому правилу: спецификации и планы только в `.archcore/`, без папки `docs/staging/`, без коммита после каждой задачи.
+Praxis is not mandatory. If it is installed, use its skills for debugging and checking, but on a discrepancy follow this rule: specifications and plans only in `.archcore/`, without a `docs/staging/` folder, without a commit after each task.

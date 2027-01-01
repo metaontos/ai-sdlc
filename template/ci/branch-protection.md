@@ -1,28 +1,30 @@
-# Branch protection — требования (шаблон)
+**English** | [Русский](branch-protection.ru.md)
 
-Настрой в GitHub → **Settings → Branches** для основной ветки (`main` / `master`):
+# Branch protection — requirements (template)
 
-- **Require a pull request before merging** — минимум 1 approval.
-- **Require status checks to pass before merging** — job(ы) из workflow
-  (`gates` в шаблоне `ai-sdlc-gates` или фактические checks существующего CI).
+Configure in GitHub → **Settings → Branches** for the main branch (`main` / `master`):
+
+- **Require a pull request before merging** — at least 1 approval.
+- **Require status checks to pass before merging** — the job(s) from the workflow
+  (`gates` in the `ai-sdlc-gates` template or the actual checks of the existing CI).
 - **Require branches to be up to date before merging.**
 - **Require linear history.**
 - **Do not allow bypassing the above settings.**
-- **Restrict who can push** — при поддержке тарифом/типом репозитория задай явный
-  список разрешённых пользователей, команд и приложений. Это отдельная настройка
-  доступа, не замена обязательному PR и запрету bypass.
+- **Restrict who can push** — where the plan/repository type supports it, set an explicit
+  list of allowed users, teams, and apps. This is a separate access setting, not a
+  replacement for the mandatory PR and the bypass prohibition.
 
-## Локальная дисциплина (если branch protection недоступна)
+## Local discipline (if branch protection is unavailable)
 
-- Merge — только через PR.
-- CI green обязателен перед merge.
-- `git push --force` в основную ветку запрещён.
+- Merge only via PR.
+- CI green is required before merge.
+- `git push --force` to the main branch is forbidden.
 
-## Настройка через `gh` CLI (опционально, требует подтверждения)
+## Configuration via the `gh` CLI (optional, requires confirmation)
 
-Выполняй из нужного клона либо задай `GH_REPO=owner/repo`. Пример для ветки `main`:
-сверь имя required check с фактическим успешным запуском CI. Для matrix jobs
-нужны реальные имена каждого обязательного check.
+Run from the desired clone or set `GH_REPO=owner/repo`. Example for the `main` branch:
+verify the required check name against an actual successful CI run. For matrix jobs,
+you need the real names of each required check.
 
 ```bash
 gh api --method PUT 'repos/{owner}/{repo}/branches/main/protection' --input - <<'JSON'
@@ -49,16 +51,16 @@ gh api --method PUT 'repos/{owner}/{repo}/branches/main/protection' --input - <<
 JSON
 ```
 
-`restrictions: null` намеренно **не** задаёт список разрешённых push-акторов.
-Если он нужен и поддерживается, замени `null` объектом с проверенными логинами
-`users`, slugs `teams` и `apps`. Обязательный PR и запрет bypass из примера
-продолжают действовать для акторов, имеющих право push.
+`restrictions: null` intentionally does **not** set a list of allowed push actors.
+If one is needed and supported, replace `null` with an object containing verified `users`
+logins, `teams` slugs, and `apps`. The mandatory PR and the bypass prohibition from the
+example continue to apply to actors with push rights.
 
-Нужен второй ревьюер для approval; linear history требует squash/rebase merge.
-Для приватных репозиториев GitHub Free enforcement может быть недоступен (см. D-k12
-в `DECISIONS.md` исходного kit); используй локальную дисциплину и не заявляй защиту активной.
+A second reviewer is needed for approval; linear history requires squash/rebase merge.
+For private repositories on GitHub Free, enforcement may be unavailable (see D-k12
+in the source kit's `DECISIONS.md`); use local discipline and do not claim protection is active.
 
-> Команда заменяет настройки защиты ветки на GitHub. Сначала прочитай существующие
-> настройки, согласуй полный payload и выполняй только с явного разрешения.
-> После применения проверь `gh api 'repos/{owner}/{repo}/branches/main/protection'`
-> и фактическое enforcement, включая отсутствие обхода администратором.
+> The command replaces the branch protection settings on GitHub. First read the existing
+> settings, agree on the full payload, and run only with explicit permission.
+> After applying, verify `gh api 'repos/{owner}/{repo}/branches/main/protection'`
+> and the actual enforcement, including the absence of an admin bypass.

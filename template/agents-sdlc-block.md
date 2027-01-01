@@ -1,136 +1,136 @@
 <!-- ai-sdlc-toolkit:start -->
-## AI-SDLC (управляемый блок)
+## AI-SDLC (managed block)
 
-> Блок управляется kit `ai-sdlc` (хост: **{{HOST}}**). Правь шаблон в
-> `ai-sdlc/template/agents-sdlc-block.md`, затем прогони `bootstrap.sh`.
-> Ручные правки внутри блока будут перезаписаны.
+> The block is managed by the `ai-sdlc` kit (host: **{{HOST}}**). Edit the template in
+> `ai-sdlc/template/agents-sdlc-block.md`, then run `bootstrap.sh`.
+> Manual edits inside the block will be overwritten.
 
-### Язык работы
+### Working language
 
-- Объяснения, планы и отчёты — на русском. Идентификаторы кода, пути, команды,
-  schema keys, API/event names и commit messages — на английском.
-- Не переводи искусственно устоявшиеся термины и contract literals.
+- Explanations, plans, and reports — in Russian. Code identifiers, paths, commands,
+  schema keys, API/event names, and commit messages — in English.
+- Do not artificially translate established terms and contract literals.
 
-### Источник истины
+### Source of truth
 
-Перед изменением кода изучи по порядку:
+Before changing code, study in order:
 
-1. `.archcore/` — канонические спецификации, ADR, правила и планы для **новых** изменений.
-   Чтение и запись — только через MCP-инструменты Archcore.
-   Исключения для raw read-only: заданная спека Goldfish-персоны и файловый
-   `sdd_audit.py` в выбранных корнях; любые записи всё равно только через MCP.
-2. `{{DOC_ROOT}}` — каноническая документация проекта (locus).
-   Читай и правь как есть; **не дублируй** требования между `.archcore/` и ней.
-3. Корневой файл инструкций (`AGENTS.md`/`CLAUDE.md`/`GEMINI.md`) и локальные
-   правила — инженерные правила репозитория.
-4. `README.md` — команды запуска и проверки.
-5. Существующие тесты и публичные контракты.
-6. `graphify-out/graph.json` — структурная карта кода (Graphify MCP или CLI), если собран.
+1. `.archcore/` — canonical specifications, ADRs, rules, and plans for **new** changes.
+   Read and write — only through Archcore MCP tools.
+   Exceptions for raw read-only: a given spec of the Goldfish persona and the file-based
+   `sdd_audit.py` in selected roots; any writes are still only through MCP.
+2. `{{DOC_ROOT}}` — canonical project documentation (locus).
+   Read and edit it as-is; **do not duplicate** requirements between `.archcore/` and it.
+3. The root instructions file (`AGENTS.md`/`CLAUDE.md`/`GEMINI.md`) and local
+   rules — the repository's engineering rules.
+4. `README.md` — launch and verification commands.
+5. Existing tests and public contracts.
+6. `graphify-out/graph.json` — the structural map of the code (Graphify MCP or CLI), if built.
 
-Если документы противоречат коду — не разрешай противоречие самостоятельно:
-опиши его и запроси решение пользователя.
+If documents contradict the code — do not resolve the contradiction yourself:
+describe it and request the user's decision.
 
 ### MCP tools
 
-- **Archcore** (канонические документы): `init_project`, `list_documents`, `get_document`,
+- **Archcore** (canonical documents): `init_project`, `list_documents`, `get_document`,
   `search_documents`, `create_document`, `update_document`, `remove_document`,
   `add_relation`, `remove_relation`, `list_relations`, `install_host_config`.
-  Все изменения `.archcore/` — только через MCP, не через прямой file-write.
-  Новая запись создаётся как `draft`; статус `accepted` — после подтверждения пользователя.
-- **Graphify** (структурная карта; Фаза 2): `query_graph`, `get_node`, `get_neighbors`,
+  All changes to `.archcore/` — only through MCP, not through direct file-write.
+  A new record is created as `draft`; status `accepted` — after user confirmation.
+- **Graphify** (structural map; Phase 2): `query_graph`, `get_node`, `get_neighbors`,
   `get_community`, `god_nodes`, `graph_stats`, `shortest_path`.
-  CLI-эквиваленты: `graphify query`, `graphify path`, `graphify explain`.
-- **Archify** (визуализация; Фаза 2): skill, запуск через Node.js CLI (`finalize`, `compare`).
+  CLI equivalents: `graphify query`, `graphify path`, `graphify explain`.
+- **Archify** (visualization; Phase 2): skill, launched via the Node.js CLI (`finalize`, `compare`).
 
-### Обязательное планирование
+### Mandatory planning
 
-До изменения более одного файла:
+Before changing more than one file:
 
-1. Сформулируй цель и Definition of Done.
-2. Загрузи triage-процедуру адаптера хоста (`{{TRIAGE_SKILL}}`) и следуй ей;
-   при `none` — используй шаги ниже.
-3. Объяви одной строкой: `scope=<x>, loading=<skills>`
-   (добавь `topology=multi-module`, если изменение затрагивает несколько модулей).
-4. Собери контекст под scope **одним вызовом** `python3 {{NEUTRAL_ROOT}}/tools/context-pack.py`
-   и объяви `context: scope=<x>, sources=[...], graph=on|off`
-   (правила — `{{NEUTRAL_ROOT}}/context/compilation.md`).
-5. Для `standard`/`complex`: design → Goldfish-ревью спеки (skill `egm-review`) →
-   утверждение спецификации → plan → утверждение плана → tdd/debug → **convergence** →
-   review → ship. Для `trivial`/`small`: сразу к tdd.
+1. Formulate the goal and the Definition of Done.
+2. Load the host adapter's triage procedure (`{{TRIAGE_SKILL}}`) and follow it;
+   with `none` — use the steps below.
+3. Declare in a single line: `scope=<x>, loading=<skills>`
+   (add `topology=multi-module` if the change affects several modules).
+4. Gather context for the scope **in a single call** to `python3 {{NEUTRAL_ROOT}}/tools/context-pack.py`
+   and declare `context: scope=<x>, sources=[...], graph=on|off`
+   (rules — `{{NEUTRAL_ROOT}}/context/compilation.md`).
+5. For `standard`/`complex`: design → Goldfish spec review (skill `egm-review`) →
+   spec approval → plan → plan approval → tdd/debug → **convergence** →
+   review → ship. For `trivial`/`small`: straight to tdd.
 
-### Пакет спецификации, трассируемость, доказательства
+### Specification package, traceability, evidence
 
-- Работа оформляется как пакет: `{{NEUTRAL_ROOT}}/spec-package/` (состав, жизненный цикл,
-  шаблон `SPEC.tmpl.md`). Статус: `draft → review → approved → implemented → verified → superseded`.
-- Связи типизированы (`satisfies`/`implements`/`verifies`/…): `{{NEUTRAL_ROOT}}/spec-package/traceability.md`.
-- Завершение подтверждается evidence bundle, не утверждением: `{{NEUTRAL_ROOT}}/spec-package/evidence-bundle.md`.
-- Orphan-детект: `python3 {{NEUTRAL_ROOT}}/tools/sdd_audit.py --repo . --trace`
-  (авто-корни включают `doc_root` из `{{NEUTRAL_ROOT}}/manifest.json`; для каталога вне
-  авто-детекта — `--docs-root <путь>`).
+- Work is formalized as a package: `{{NEUTRAL_ROOT}}/spec-package/` (composition, lifecycle,
+  template `SPEC.tmpl.md`). Status: `draft → review → approved → implemented → verified → superseded`.
+- Relations are typed (`satisfies`/`implements`/`verifies`/…): `{{NEUTRAL_ROOT}}/spec-package/traceability.md`.
+- Completion is confirmed by the evidence bundle, not by an assertion: `{{NEUTRAL_ROOT}}/spec-package/evidence-bundle.md`.
+- Orphan detection: `python3 {{NEUTRAL_ROOT}}/tools/sdd_audit.py --repo . --trace`
+  (auto-roots include `doc_root` from `{{NEUTRAL_ROOT}}/manifest.json`; for a directory outside
+  auto-detection — `--docs-root <path>`).
 
-### Goldfish-ревью (design gate)
+### Goldfish review (design gate)
 
-- Перед утверждением спецификации для `standard`/`complex` запусти skill `egm-review`:
-  рой read-only субагентов-персон (`{{NEUTRAL_ROOT}}/agents/egm-*.md`) с нулевым контекстом.
-- Субагенты читают только заданный файл спеки (ограниченное raw-чтение read-only);
-  **пишет** отчёт в `.archcore/` только этот агент через Archcore MCP.
-- `BLOCK` закрываются до перехода к плану; при отсутствии инструмента субагентов — стоп.
-- Разграничение: `egm-review` — пре-код (спека); процедура `{{REVIEW_SKILL}}` адаптера хоста
-  (при `none` — встроенная) — пост-код (перед merge), см. `{{RULES_DIR}}/sdlc-gates.md`.
+- Before spec approval for `standard`/`complex`, run the skill `egm-review`:
+  a swarm of read-only subagent personas (`{{NEUTRAL_ROOT}}/agents/egm-*.md`) with zero context.
+- The subagents read only the given spec file (limited raw read-only);
+  **only this agent writes** the report to `.archcore/` through Archcore MCP.
+- `BLOCK` items are closed before moving to the plan; if the subagent tool is absent — stop.
+- Distinction: `egm-review` — pre-code (spec); the host adapter's procedure `{{REVIEW_SKILL}}`
+  (with `none` — the built-in one) — post-code (before merge), see `{{RULES_DIR}}/sdlc-gates.md`.
 
-### Read-only инструменты контура
+### Read-only contour tools
 
-Поставляются в `{{NEUTRAL_ROOT}}/tools/` (python3 stdlib; read-only, кроме явного
+Provided in `{{NEUTRAL_ROOT}}/tools/` (python3 stdlib; read-only, except for the explicit
 `debt-ratchet.py --write-budget`):
 
-- `context-pack.py` — сборка контекста под scope (шаг 4 планирования).
-- `review-risk.py` — маршрут/скоринг изменений перед review (`--base <ref>`; без базы — рабочее дерево).
-- `sdd_audit.py` — трассируемость/метрики и orphan-детект.
-- `toolkit-drift.py` / `docs-lint.py` / `debt-ratchet.py` — drift, ссылки/токены, долг (CI gate).
-- `skill-index.py` — индекс/рекомендации скиллов (advisory).
-- `web-legacy-scan.py` — advisory-скан legacy-практик web-стека.
+- `context-pack.py` — gathering context for the scope (planning step 4).
+- `review-risk.py` — routing/scoring of changes before review (`--base <ref>`; without a base — the working tree).
+- `sdd_audit.py` — traceability/metrics and orphan detection.
+- `toolkit-drift.py` / `docs-lint.py` / `debt-ratchet.py` — drift, links/tokens, debt (CI gate).
+- `skill-index.py` — skill index/recommendations (advisory).
+- `web-legacy-scan.py` — advisory scan of legacy practices of the web stack.
 
-### Routing документов (границы SDLC)
+### Document routing (SDLC boundaries)
 
-- `design`/`plan` создают спецификацию и план через Archcore MCP (`create_document`)
-  в `.archcore/`. **Не** использовать `docs/staging/specs/` и `docs/staging/plans/`.
-- `archive`/`ship` **не удаляют** документы `.archcore/`; они актуализируют их через
-  MCP (`update_document`, статус `accepted`).
+- `design`/`plan` create the specification and plan through Archcore MCP (`create_document`)
+  in `.archcore/`. **Do not** use `docs/staging/specs/` and `docs/staging/plans/`.
+- `archive`/`ship` **do not delete** `.archcore/` documents; they bring them up to date through
+  MCP (`update_document`, status `accepted`).
 
-### Web-профиль (Baseline)
+### Web profile (Baseline)
 
-- Web-задачи идут через playbook `{{NEUTRAL_ROOT}}/playbooks/web.md`.
-- Целевой Baseline проекта — `{{BASELINE_TARGET}}`; каждый guidance-ответ адресует ровно его.
-- Канонический источник рекомендаций — Modern Web Guidance
-  (`https://developer.chrome.com/docs/modern-web-guidance`); kit не дублирует каталог.
-- Advisory-скан legacy-практик (read-only, **не** блокирует сборку):
+- Web tasks go through the playbook `{{NEUTRAL_ROOT}}/playbooks/web.md`.
+- The project's target Baseline — `{{BASELINE_TARGET}}`; every guidance answer addresses exactly it.
+- The canonical source of recommendations — Modern Web Guidance
+  (`https://developer.chrome.com/docs/modern-web-guidance`); the kit does not duplicate the catalog.
+- Advisory scan of legacy practices (read-only, **does not** block the build):
   `python3 {{NEUTRAL_ROOT}}/tools/web-legacy-scan.py --repo .`.
 
-### Разрешения, безопасность и секреты
+### Permissions, security, and secrets
 
-- Никогда не выполняй `commit`, `push`, `merge`, PR или deploy без явного разрешения пользователя.
-- Никогда не читай `.env` и другие файлы с секретами; не передавай секреты в промпты LLM.
-- MCP-конфигурация и код не содержат секретов — только environment variables.
-- Перед merge — security/privacy/licensing gate: `{{NEUTRAL_ROOT}}/spec-package/security-checklist.md`.
-- Роль не выходит за полномочия своего контракта: `{{NEUTRAL_ROOT}}/contracts/README.md`.
+- Never perform `commit`, `push`, `merge`, PR, or deploy without the user's explicit permission.
+- Never read `.env` and other files with secrets; do not pass secrets into LLM prompts.
+- MCP configuration and code contain no secrets — only environment variables.
+- Before merge — security/privacy/licensing gate: `{{NEUTRAL_ROOT}}/spec-package/security-checklist.md`.
+- A role does not exceed the powers of its contract: `{{NEUTRAL_ROOT}}/contracts/README.md`.
 
-### Синхронизация контура (`bootstrap.sh`)
+### Contour synchronization (`bootstrap.sh`)
 
-- Повторный прогон запускай с **явным** `--doc-root` (locus этого проекта: {{DOC_ROOT}}).
-  Если здесь `<не задан>` — DOC_ROOT не задан; укажи `--doc-root <путь>` при повторном
-  прогоне. Авто-детект выбирает первый существующий каталог из списка адаптера хоста и может
-  переписать locus в `{{RULES_DIR}}/sdlc-core.md`, `{{NEUTRAL_ROOT}}/spec-package/SPEC.tmpl.md`
-  и этом managed-блоке — это ложный дрейф, а не обновление контура.
-- Перед `apply` сверь вывод `--dry-run`: `updated` для `sdlc-core.md`, `SPEC.tmpl.md` или
-  управляемого блока файла инструкций почти всегда означает несовпадение `DOC_ROOT`,
-  а не реальный апдейт.
-- Существующий CI-workflow в `.github/workflows/` bootstrap сохраняет (`preserved`) и не
-  перезаписывает шаблоном-заглушкой; расхождение с `template/ci/*.tmpl` — не дрейф.
+- Run a repeat pass with an **explicit** `--doc-root` (this project's locus: {{DOC_ROOT}}).
+  If here it is `<не задан>` — DOC_ROOT is not set; specify `--doc-root <path>` on a repeat
+  pass. Auto-detection selects the first existing directory from the host adapter's list and may
+  rewrite the locus in `{{RULES_DIR}}/sdlc-core.md`, `{{NEUTRAL_ROOT}}/spec-package/SPEC.tmpl.md`
+  and this managed block — this is false drift, not a contour update.
+- Before `apply`, verify the `--dry-run` output: `updated` for `sdlc-core.md`, `SPEC.tmpl.md`, or
+  the managed block of the instructions file almost always means a `DOC_ROOT` mismatch,
+  not a real update.
+- bootstrap preserves an existing CI workflow in `.github/workflows/` (`preserved`) and does not
+  overwrite it with the stub template; a discrepancy with `template/ci/*.tmpl` is not drift.
 
-### Команды
+### Commands
 
-- Read-only проверки по playbooks (`{{NEUTRAL_ROOT}}/playbooks/`), `git status`, `git diff`,
-  `git log` — без подтверждения.
-- Требует явного подтверждения: `git commit`, `git push`, `git merge`, `gh pr create`,
+- Read-only checks via playbooks (`{{NEUTRAL_ROOT}}/playbooks/`), `git status`, `git diff`,
+  `git log` — without confirmation.
+- Requires explicit confirmation: `git commit`, `git push`, `git merge`, `gh pr create`,
   `docker build/push/prune`, `git push --force`, `git reset --hard`, `git clean -fd`, `rm -rf`.
 <!-- ai-sdlc-toolkit:end -->

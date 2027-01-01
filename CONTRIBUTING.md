@@ -72,8 +72,13 @@ For bilingual documentation, `NAME.md` is the English default and `NAME.ru.md` i
 its Russian counterpart. Update both in the same PR. Keep the language switcher
 at the top of each page and link to the same language when a counterpart exists.
 Do not translate executable commands, flags, template tokens, or requirement IDs.
-The documentation convention does not change the language of installer output or
-of the files shipped from `template/`.
+
+The files shipped from `template/` follow the same convention: `bootstrap.sh`
+installs the English `NAME.md`, and the Russian source travels with the kit as
+`NAME.ru.md`. When the Russian twin is installed next to the English page, the
+English page carries the switcher; a Russian twin that must not be installed (for
+example `SPEC.tmpl.md` or a profile rule) lives under a non-copied `_ru/`
+subdirectory. Installer output stays in Russian.
 
 ## What we do not accept
 

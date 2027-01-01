@@ -1,53 +1,53 @@
 name: Feature request
-description: Предложить улучшение kit
+description: Suggest an improvement to the kit
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Опишите проблему и предлагаемое решение. Помните об инвариантах ядра:
-        zero-dependency, read-only инструменты, host-agnostic, идемпотентность.
+        Describe the problem and the proposed solution. Keep the core invariants in mind:
+        zero-dependency, read-only tools, host-agnostic, idempotency.
   - type: textarea
     id: problem
     attributes:
-      label: Проблема
-      description: Какую задачу или боль решает идея? Что не работает сейчас?
+      label: Problem
+      description: What task or pain does the idea solve? What does not work today?
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
-      label: Предлагаемое решение
-      description: Что именно и где менять (файлы/каталоги kit).
+      label: Proposed solution
+      description: What exactly to change and where (kit files/directories).
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Альтернативы
-      description: Какие ещё варианты рассматривались и почему отклонены.
+      label: Alternatives
+      description: What other options were considered and why they were rejected.
     validations:
       required: false
   - type: dropdown
     id: area
     attributes:
-      label: Область
+      label: Area
       options:
-        - template/ (правила, spec-package, contracts, context, metrics)
-        - template/hosts (новый/правка адаптера хоста)
-        - template/profiles (новый профиль)
-        - template/tools (инструмент)
+        - template/ (rules, spec-package, contracts, context, metrics)
+        - template/hosts (new/edit a host adapter)
+        - template/profiles (new profile)
+        - template/tools (tool)
         - bootstrap.sh
-        - docs/ (методика, курс)
-        - другое
+        - docs/ (methodology, course)
+        - other
     validations:
       required: true
   - type: checkboxes
     id: invariants
     attributes:
-      label: Инварианты
+      label: Invariants
       options:
-        - label: Предложение не добавляет сетевых/серверных зависимостей
-        - label: Предложение сохраняет host-agnostic и идемпотентность
-        - label: Готов(а) предложить pull request
+        - label: The proposal adds no network/server dependencies
+        - label: The proposal preserves host-agnostic behavior and idempotency
+        - label: I am ready to open a pull request

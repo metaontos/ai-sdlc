@@ -1,33 +1,35 @@
+**English** | [Русский](security-checklist.ru.md)
+
 # Security / privacy / licensing gate
 
-Гейт перед merge: изменение не проходит, пока секреты, приватность и лицензии не проверены.
-Относится к плоскости Verification. Для `trivial`/`small` — сокращённый режим (только секреты).
+Gate before merge: a change does not pass until secrets, privacy, and licenses are checked.
+Belongs to the Verification plane. For `trivial`/`small` — reduced mode (secrets only).
 
-## 1. Секреты
+## 1. Secrets
 
-- [ ] В репозитории и диффе нет секретов, токенов, ключей, приватных URL.
-- [ ] `.env` и файлы с секретами **не читались** агентом и не попадали в промпты/логи.
-- [ ] MCP-конфиг и код содержат только ссылки на переменные окружения, а не значения.
+- [ ] The repository and the diff contain no secrets, tokens, keys, or private URLs.
+- [ ] `.env` and files with secrets were **not read** by the agent and did not enter prompts/logs.
+- [ ] The MCP config and code contain only references to environment variables, not values.
 
-Команды (примеры, сверить со стеком):
+Commands (examples, verify against the stack):
 
 ```bash
 gitleaks detect --no-banner || true      # сканер секретов
 git diff --cached | rg -i 'api[_-]?key|secret|token|password' || true
 ```
 
-## 2. Приватность (PII)
+## 2. Privacy (PII)
 
-- [ ] Определены категории персональных данных, которые затрагивает изменение.
-- [ ] Есть основание обработки и срок хранения.
-- [ ] PII не пишется в логи, метрики и сообщения об ошибках.
-- [ ] Внешние вызовы (LLM/третьи стороны) не получают PII без явного решения.
+- [ ] The categories of personal data affected by the change are identified.
+- [ ] There is a lawful basis for processing and a retention period.
+- [ ] PII is not written to logs, metrics, or error messages.
+- [ ] External calls (LLM/third parties) do not receive PII without an explicit decision.
 
-## 3. Лицензии и supply chain
+## 3. Licenses and supply chain
 
-- [ ] Новые зависимости разрешены политикой проекта (лицензия совместима).
-- [ ] Зависимости зафиксированы (lock-файл), версии не «плавают».
-- [ ] SBOM/скан уязвимостей пройден (если применимо).
+- [ ] New dependencies are allowed by the project policy (license compatible).
+- [ ] Dependencies are pinned (lock file); versions do not "float".
+- [ ] SBOM/vulnerability scan completed (if applicable).
 
 ```bash
 # примеры (сверить со стеком)
@@ -35,15 +37,15 @@ npx license-checker --summary
 uv pip list --format=json | jq 'length'
 ```
 
-## 4. Границы полномочий (authority boundaries)
+## 4. Authority boundaries
 
-- [ ] Write-инструменты (production, БД, deploy, платежи, права) — только с явного разрешения.
-- [ ] Агент не расширяет сам свои полномочия (не правит правила/CI в обход гейта).
-- [ ] Необратимые операции имеют подтверждение и план отката.
+- [ ] Write tools (production, DB, deploy, payments, permissions) — only with explicit permission.
+- [ ] The agent does not expand its own authority (does not edit rules/CI bypassing the gate).
+- [ ] Irreversible operations have confirmation and a rollback plan.
 
-См. контракты ролей: `{{NEUTRAL_ROOT}}/contracts/README.md`.
+See role contracts: `{{NEUTRAL_ROOT}}/contracts/README.md`.
 
-## 5. Результат
+## 5. Result
 
-Результат гейта — запись в evidence bundle (`security:` секция). Найденный секрет или
-незакрытая PII-проблема = `BLOCK`.
+The gate result is a record in the evidence bundle (the `security:` section). A found secret or
+an unclosed PII issue = `BLOCK`.

@@ -1,137 +1,141 @@
-# Хосты агентов (agent host adapter)
+**English** | [Русский](README.ru.md)
 
-Контур AI-SDLC **агент-агностичен**: методология описывает *что* требуется от среды, а хост
-реализует это своими средствами. Этот каталог — слой адаптеров: он переводит один канонический
-контур в раскладку конкретного хоста.
+# Agent hosts (agent host adapter)
 
-`bootstrap.sh --host <NAME>` выбирает адаптер (`trae` по умолчанию). Каноническое содержимое
-(правила, плейбуки, персоны, skill, spec-package, контракты, контекст, метрики, tools) одно и то
-же; различается лишь **куда** оно кладётся и **как** объявляется MCP.
+The AI-SDLC harness is **agent-agnostic**: the methodology describes *what* is required of the
+environment, and the host implements it with its own means. This directory is the adapter layer:
+it maps one canonical harness onto the layout of a specific host.
 
-В исходном kit здесь лежат адаптеры и реестр. В целевой репозиторий bootstrap копирует
-этот README и снимок `hosts.conf`; исходные `host.conf` и MCP-шаблоны туда не копируются.
-Добавление/изменение адаптера выполняется только в исходном kit, затем повторяется apply.
+`bootstrap.sh --host <NAME>` selects the adapter (`trae` by default). The canonical content
+(rules, playbooks, personas, skill, spec-package, contracts, context, metrics, tools) is the
+same; only **where** it is placed and **how** MCP is declared differ.
 
-## Контракт хоста
+In the source kit, this is where the adapters and the registry live. Into the target repository,
+bootstrap copies this README and a snapshot of `hosts.conf`; the source `host.conf` and MCP
+templates are not copied there. Adding/changing an adapter is done only in the source kit, then
+apply is re-run.
 
-Хост поддерживает SDD, если умеет шесть вещей (степень обязательности — в скобках):
+## Host contract
 
-| # | Возможность | Назначение в SDD | Обязательность |
+A host supports SDD if it can do six things (the degree of obligation is in parentheses):
+
+| # | Capability | Role in SDD | Obligation |
 |---|---|---|---|
-| 1 | Постоянные инструкции | язык, иерархия источников истины, границы полномочий | обязательна |
-| 2 | Переиспользуемые процедуры | спецификация, дизайн, план, реализация, ревью, релиз | обязательна |
-| 3 | Инструменты (MCP/tool) | доступ к каноническим документам и структуре кода | обязательна |
-| 4 | Изолированные субагенты | независимое ревью с нулевым контекстом (рой) | нужна для design gate |
-| 5 | Хуки/автоматизация | принуждение инвариантов вне промпта | опциональна |
-| 6 | Внешний CI/CD | жёсткие проверки, branch protection, approvals | обязательна |
+| 1 | Persistent instructions | language, hierarchy of sources of truth, authority boundaries | required |
+| 2 | Reusable procedures | specification, design, plan, implementation, review, release | required |
+| 3 | Tools (MCP/tool) | access to canonical documents and code structure | required |
+| 4 | Isolated subagents | independent review with zero context (swarm) | needed for the design gate |
+| 5 | Hooks/automation | enforcement of invariants outside the prompt | optional |
+| 6 | External CI/CD | hard checks, branch protection, approvals | required |
 
-## Интерфейс адаптера
+## Adapter interface
 
-Адаптер — каталог `template/hosts/<NAME>/` с файлом `host.conf` (строки `KEY=VALUE`):
+An adapter is the directory `template/hosts/<NAME>/` with a `host.conf` file (`KEY=VALUE` lines):
 
 ```text
-HOST_NAME            имя хоста (= имя каталога)
-HOST_GRAPHIFY_PLATFORM платформа Graphify; обязательна для RUN_GRAPHIFY_INSTALL=1
-HOST_STATUS          reference | verify          — «эталон» или «сверить с докой хоста»
-HOST_NEUTRAL_ROOT    куда класть каноническое содержимое (.trae/ai-sdlc | .ai-sdlc)
-HOST_RULES_DIR       каталог файлов правил (.trae/rules | .ai-sdlc/rules)
-HOST_SKILLS_DIR      каталог процедур/skill (.trae/skills | .agents/skills | …)
-HOST_AGENTS_FILE     корневой файл инструкций (AGENTS.md | CLAUDE.md | GEMINI.md)
-HOST_RULE_FRONTMATTER trae | claude | none        — формат YAML-шапки файлов правил
-HOST_DOC_ROOT_CANDIDATES кандидаты авто-детекта DOC_ROOT (напр. «docs/spec docs»)
-HOST_MCP_PATH        путь MCP-конфига в целевом репозитории
-HOST_MCP_TEMPLATE    шаблон MCP-конфига (путь относительно template/, обычно hosts/<NAME>/…)
+HOST_NAME            host name (= directory name)
+HOST_GRAPHIFY_PLATFORM Graphify platform; required for RUN_GRAPHIFY_INSTALL=1
+HOST_STATUS          reference | verify          — "reference" or "check against the host docs"
+HOST_NEUTRAL_ROOT    where to place the canonical content (.trae/ai-sdlc | .ai-sdlc)
+HOST_RULES_DIR       directory of rule files (.trae/rules | .ai-sdlc/rules)
+HOST_SKILLS_DIR      directory of procedures/skills (.trae/skills | .agents/skills | …)
+HOST_AGENTS_FILE     root instructions file (AGENTS.md | CLAUDE.md | GEMINI.md)
+HOST_RULE_FRONTMATTER trae | claude | none        — YAML frontmatter format of rule files
+HOST_DOC_ROOT_CANDIDATES auto-detect candidates for DOC_ROOT (e.g. "docs/spec docs")
+HOST_MCP_PATH        path to the MCP config in the target repository
+HOST_MCP_TEMPLATE    MCP config template (path relative to template/, usually hosts/<NAME>/…)
 HOST_MCP_MODE        merge-json | write-file | merge-toml | none
-HOST_MCP_JSON_KEY    (merge-json) ключ-контейнер серверов: mcpServers | mcp
-HOST_MCP_JSON_UNION  (merge-json, опц.) ключи-списки для объединения: instructions
-HOST_TRIAGE_SKILL    имя процедуры triage (первый шаг Mandatory workflow); none = встроенная
-HOST_REVIEW_SKILL    имя post-code review процедуры (Gate 5); none = встроенная
+HOST_MCP_JSON_KEY    (merge-json) server container key: mcpServers | mcp
+HOST_MCP_JSON_UNION  (merge-json, optional) list keys to merge: instructions
+HOST_TRIAGE_SKILL    name of the triage procedure (first step of the Mandatory workflow); none = built-in
+HOST_REVIEW_SKILL    name of the post-code review procedure (Gate 5); none = built-in
 HOST_SUBAGENTS       yes | no | verify
-HOST_HOOKS           <фаза/механизм>
+HOST_HOOKS           <phase/mechanism>
 ```
 
-`HOST_TRIAGE_SKILL`/`HOST_REVIEW_SKILL` — это **процессные точки привязки**: имя процедуры,
-которую агент загружает на соответствующем шаге. Значение подставляется в правила токенами
-`{{TRIAGE_SKILL}}`/`{{REVIEW_SKILL}}`; при `none` действует встроенная процедура правил
-(Mandatory workflow в `sdlc-core.md` / review gate в `sdlc-gates.md`). Ядро не содержит
-host-специфичных имён процедур.
+`HOST_TRIAGE_SKILL`/`HOST_REVIEW_SKILL` are **process attachment points**: the name of the
+procedure the agent loads at the corresponding step. The value is substituted into the rules via
+the tokens `{{TRIAGE_SKILL}}`/`{{REVIEW_SKILL}}`; with `none`, the built-in rules procedure
+applies (the Mandatory workflow in `sdlc-core.md` / the review gate in `sdlc-gates.md`). The core
+contains no host-specific procedure names.
 
-`HOST_RULE_FRONTMATTER` задаёт, как слой адаптера нормализует YAML-шапку файлов правил:
-`trae` — оставить как есть (`alwaysApply`/`globs`); `claude` — `globs` → `paths`,
-`alwaysApply` убрать; `none` — шапку убрать (плоский Markdown). Ядро правил хранит
-TRAE-совместимую шапку, а хост-нейтральные хосты её отбрасывают.
+`HOST_RULE_FRONTMATTER` defines how the adapter layer normalizes the YAML frontmatter of rule
+files: `trae` — leave as is (`alwaysApply`/`globs`); `claude` — `globs` → `paths`, remove
+`alwaysApply`; `none` — remove the frontmatter (plain Markdown). The rule core stores a
+TRAE-compatible frontmatter, and host-neutral hosts drop it.
 
-`HOST_MCP_MODE=merge-toml` вкладывает фрагмент MCP между managed-маркерами-комментариями
-(`# ai-sdlc-toolkit:start` / `# ai-sdlc-toolkit:end`) в проектном TOML-конфиге хоста
-(напр. `.codex/config.toml`), сохраняя пользовательскую часть файла.
+`HOST_MCP_MODE=merge-toml` embeds the MCP fragment between managed comment markers
+(`# ai-sdlc-toolkit:start` / `# ai-sdlc-toolkit:end`) in the host's project TOML config
+(e.g. `.codex/config.toml`), preserving the user part of the file.
 
-Правила вынесены в **общий** источник: они одинаковы для всех хостов, а слой адаптера задаёт
-каталог. Поэтому `sdlc-core.md`/`sdlc-gates.md` не зависят от хоста.
+The rules are factored out into a **shared** source: they are identical for all hosts, and the
+adapter layer defines the directory. That is why `sdlc-core.md`/`sdlc-gates.md` do not depend on
+the host.
 
-## Реестр
+## Registry
 
-Полный список — в [hosts.conf](hosts.conf)
-(`HOSTS="trae codex opencode pi claude gemini generic"`). Неизвестный хост — **fail-first**
-(до записи в целевой репозиторий).
+The full list is in [hosts.conf](hosts.conf)
+(`HOSTS="trae codex opencode pi claude gemini generic"`). An unknown host is **fail-first**
+(before any write to the target repository).
 
-## Соответствие хостов
+## Host compatibility
 
-Ячейки — ориентир. Для хостов со статусом `verify` конкретные пути/форматы **сверяются с
-документацией хоста** перед внедрением.
+The cells are a guide. For hosts with status `verify`, the specific paths/formats are
+**checked against the host documentation** before adoption.
 
-| Возможность | TRAE (reference) | Codex | opencode | pi agent | Claude Code | Gemini CLI | generic |
+| Capability | TRAE (reference) | Codex | opencode | pi agent | Claude Code | Gemini CLI | generic |
 |---|---|---|---|---|---|---|---|
-| Постоянные инструкции | `.trae/rules/*.md` (`alwaysApply`/`globs`) | `AGENTS.md` + `.ai-sdlc/rules/*.md` | `AGENTS.md` + `instructions` | `AGENTS.md` | `CLAUDE.md` + `.claude/rules/*.md` (`paths`) | `GEMINI.md` + `.ai-sdlc/rules/*.md` | `AGENTS.md` + `.ai-sdlc/rules/*.md` |
-| Процедуры | `.trae/skills/<name>/SKILL.md` | `.agents/skills/` | `.opencode/skills/` | `.pi/skills/` | `.claude/skills/` | `.gemini/skills/` | `.agents/skills/` |
-| Инструменты / MCP | `.trae/mcp.json` (`mcpServers`) | `.codex/config.toml` — фрагмент | `opencode.json` (`mcp`) | нет (сверить) | `.mcp.json` (`mcpServers`) | `.gemini/settings.json` (`mcpServers`) | нет (сверить) |
-| Изолированные субагенты | инструмент запуска субагентов (Task) | сверить | сверить | сверить | есть | сверить | сверить |
-| Хуки | Фаза 3 | сверить | плагины (сверить) | сверить | сверить | сверить | сверить |
+| Persistent instructions | `.trae/rules/*.md` (`alwaysApply`/`globs`) | `AGENTS.md` + `.ai-sdlc/rules/*.md` | `AGENTS.md` + `instructions` | `AGENTS.md` | `CLAUDE.md` + `.claude/rules/*.md` (`paths`) | `GEMINI.md` + `.ai-sdlc/rules/*.md` | `AGENTS.md` + `.ai-sdlc/rules/*.md` |
+| Procedures | `.trae/skills/<name>/SKILL.md` | `.agents/skills/` | `.opencode/skills/` | `.pi/skills/` | `.claude/skills/` | `.gemini/skills/` | `.agents/skills/` |
+| Tools / MCP | `.trae/mcp.json` (`mcpServers`) | `.codex/config.toml` — fragment | `opencode.json` (`mcp`) | none (verify) | `.mcp.json` (`mcpServers`) | `.gemini/settings.json` (`mcpServers`) | none (verify) |
+| Isolated subagents | subagent launch tool (Task) | verify | verify | verify | yes | verify | verify |
+| Hooks | Phase 3 | verify | plugins (verify) | verify | verify | verify | verify |
 | CI/CD | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions | GitHub Actions |
 
-## Внешние опциональные слои
+## External optional layers
 
-Часть возможностей закрывается внешними инструментами, которые ставятся **отдельно** и лежат
-**вне инвариантов ядра** (zero-dependency, read-only, host-agnostic, идемпотентность). Они не
-являются источником истины контура и в `bootstrap.sh` не входят; из ядра только Graphify
-подключается профилем (`RUN_GRAPHIFY_INSTALL=1` + `HOST_GRAPHIFY_PLATFORM`), и то с
-footprint-guard против неидемпотентности.
+Some capabilities are covered by external tools that are installed **separately** and lie
+**outside the core invariants** (zero-dependency, read-only, host-agnostic, idempotency). They are
+not a source of truth for the harness and are not included in `bootstrap.sh`; of the core, only
+Graphify is wired in by a profile (`RUN_GRAPHIFY_INSTALL=1` + `HOST_GRAPHIFY_PLATFORM`), and even
+then with a footprint-guard against non-idempotency.
 
-- **Graphify** — структурная карта кода (`graphify-out/graph.json`); ставится профилем и
-  упоминается в правилах.
-- **Hindsight** (`hindsight.ai/oss`) — долговременная память агента (`retain`/`recall`/
-  `reflect`) поверх Postgres+pgvector. Ставится своей командой
-  `npx @vectorize-io/hindsight-coding-agents install <harness>` и пишет **пользовательские**
-  конфиги агента (хуки + MCP-сервер `hindsight` + skill), а не `<NEUTRAL_ROOT>` репозитория.
-  Поэтому в kit он **не встраивается**: требует сервера/сети, пишет в `~/` и имеет собственный
-  autoUpdate — это противоречит инвариантам ядра. Трактуй его как опциональный индекс поверх
-  git-истории, который **не заменяет** канонический источник истины (`<NEUTRAL_ROOT>`,
-  `DECISIONS.md`, спеки `.archcore`).
-- **UI UX Pro Max** (`uupm.cc`, MIT) — AI-скилл «дизайн-интеллект» (UI-стили, палитры,
-  шрифты, UX-правила, генератор дизайн-систем). Ставится отдельно
-  (`npm i -g ui-ux-pro-max-cli` → `uipro init --ai <agent>`) и раскладывает свой скилл в
-  `<SKILLS_DIR>`; поисковая часть — python stdlib **без сети**, но сам инсталлятор — npm, а
-  `--global` пишет в `~/`. В kit **не встраивается** (npm-зависимость, записи вне
-  нейтрального корня, крупный payload). Роль — компаньон к web-плейбуку: визуальная система,
-  тогда как плейбук отвечает за веб-стандарты. Помех `toolkit-drift`/`debt-ratchet`/
-  `docs-lint` не создаёт: чужой подкаталог скилла вне манифеста, а dot-каталоги и
-  не-исходники инструменты пропускают.
+- **Graphify** — a structural map of the code (`graphify-out/graph.json`); installed by a profile
+  and referenced in the rules.
+- **Hindsight** (`hindsight.ai/oss`) — long-term agent memory (`retain`/`recall`/
+  `reflect`) on top of Postgres+pgvector. Installed by its own command
+  `npx @vectorize-io/hindsight-coding-agents install <harness>` and writes the agent's
+  **user** configs (hooks + the `hindsight` MCP server + skill) rather than the repository's
+  `<NEUTRAL_ROOT>`. That is why it is **not embedded** in the kit: it requires a server/network,
+  writes to `~/`, and has its own autoUpdate — this contradicts the core invariants. Treat it as
+  an optional index on top of git history that does **not replace** the canonical source of truth
+  (`<NEUTRAL_ROOT>`, `DECISIONS.md`, `.archcore` specs).
+- **UI UX Pro Max** (`uupm.cc`, MIT) — an AI "design intelligence" skill (UI styles, palettes,
+  fonts, UX rules, a design-system generator). Installed separately
+  (`npm i -g ui-ux-pro-max-cli` → `uipro init --ai <agent>`) and lays out its skill in
+  `<SKILLS_DIR>`; the search part is python stdlib **with no network**, but the installer itself
+  is npm, and `--global` writes to `~/`. It is **not embedded** in the kit (npm dependency, writes
+  outside the neutral root, large payload). Its role is a companion to the web playbook: the
+  visual system, while the playbook owns the web standards. It creates no obstacles for
+  `toolkit-drift`/`debt-ratchet`/`docs-lint`: a foreign skill subdirectory outside the manifest,
+  and the tools skip dot-directories and non-source files.
 
-## Как добавить хост в исходном kit
+## How to add a host in the source kit
 
-Пути в шагах ниже относятся к клону `ai-sdlc`, а не к установленному контуру:
+The paths in the steps below refer to a clone of `ai-sdlc`, not to an installed harness:
 
-1. Скопируй `template/hosts/generic/` (хост-нейтральная заготовка) или `template/hosts/pi/`.
-2. Заполни `host.conf` (эталон — `template/hosts/trae/host.conf`).
-3. Если MCP объявляется файлом — положи шаблон **внутрь каталога хоста** и укажи его в
-   `HOST_MCP_TEMPLATE` (путь относительно `template/`, напр. `hosts/trae/mcp.json.tmpl`),
-   задай `HOST_MCP_MODE` (`merge-json` | `write-file` | `merge-toml` | `none`). Отсутствие
-   шаблона при `HOST_MCP_MODE != none` — fail-first.
-4. Добавь имя в `hosts.conf`.
-5. Пометь `HOST_STATUS=verify`, пока раскладка не проверена на живом хосте.
-6. Если профиль запрашивает Graphify, укажи поддерживаемую `HOST_GRAPHIFY_PLATFORM`
-   и проверь, что `--project` устанавливает конфигурацию именно выбранного хоста.
-7. Регенерируй golden-фикстуры и проверь дифф:
+1. Copy `template/hosts/generic/` (the host-neutral skeleton) or `template/hosts/pi/`.
+2. Fill in `host.conf` (the reference is `template/hosts/trae/host.conf`).
+3. If MCP is declared by a file — place the template **inside the host directory** and point to it
+   in `HOST_MCP_TEMPLATE` (a path relative to `template/`, e.g. `hosts/trae/mcp.json.tmpl`), set
+   `HOST_MCP_MODE` (`merge-json` | `write-file` | `merge-toml` | `none`). A missing
+   template when `HOST_MCP_MODE != none` is fail-first.
+4. Add the name to `hosts.conf`.
+5. Mark `HOST_STATUS=verify` until the layout is verified on a live host.
+6. If the profile requests Graphify, specify a supported `HOST_GRAPHIFY_PLATFORM`
+   and check that `--project` installs the configuration of the selected host specifically.
+7. Regenerate the golden fixtures and check the diff:
    `AI_SDLC_UPDATE_FIXTURES=1 python3 -m unittest discover -s tests -p 'test_round15_*.py'`,
-   затем `git diff tests/fixtures/` — должны измениться только ожидаемые раскладки.
-   Без регенерации `make test` падает: `test_fixture_contains_every_registry_host` требует
-   совпадения состава хостов в фикстуре и реестре.
+   then `git diff tests/fixtures/` — only the expected layouts should change.
+   Without regeneration, `make test` fails: `test_fixture_contains_every_registry_host` requires
+   the set of hosts in the fixture and the registry to match.

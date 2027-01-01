@@ -1,6 +1,8 @@
+**English** | [Русский](android.ru.md)
+
 # Playbook: Android (Gradle / Kotlin)
 
-Стек: Android-приложения и библиотеки на Kotlin/Java, Gradle wrapper.
+Stack: Android apps and libraries in Kotlin/Java, Gradle wrapper.
 
 ## Build
 
@@ -12,26 +14,26 @@
 ## Test
 
 ```bash
-./gradlew test                       # unit-тесты (JVM)
-./gradlew connectedAndroidTest       # instrumented (нужен эмулятор/устройство)
+./gradlew test                       # unit tests (JVM)
+./gradlew connectedAndroidTest       # instrumented (needs emulator/device)
 ```
 
 ## Lint
 
 ```bash
 ./gradlew lint
-./gradlew detekt        # если подключён detekt
-./gradlew ktlintCheck   # если подключён ktlint
+./gradlew detekt        # if detekt is wired in
+./gradlew ktlintCheck   # if ktlint is wired in
 ```
 
-## Форматирование
+## Formatting
 
 ```bash
-./gradlew spotlessCheck  # если подключён spotless
+./gradlew spotlessCheck  # if spotless is wired in
 ```
 
-## Заметки
+## Notes
 
-- Всегда используй `./gradlew` (wrapper), а не системный `gradle`.
-- Для flavor-/buildType-зависимых задач указывай вариант явно (`assembleProdDebug`).
-- Proguard/R8 и подпись — только при явной необходимости release-сборки.
+- Always use `./gradlew` (wrapper), not the system `gradle`.
+- For flavor-/buildType-dependent tasks, specify the variant explicitly (`assembleProdDebug`).
+- Proguard/R8 and signing — only when a release build is explicitly needed.

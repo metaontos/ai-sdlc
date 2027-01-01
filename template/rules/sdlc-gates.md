@@ -1,5 +1,5 @@
 ---
-description: Правила AI-SDLC gates — применять при планировании изменения, convergence, review перед merge, release/deploy
+description: AI-SDLC gates rules — apply when planning a change, convergence, review before merge, release/deploy
 globs:
 alwaysApply: false
 ---
@@ -8,63 +8,63 @@ alwaysApply: false
 
 ## When to apply
 
-- Просьба «спланировать изменение / сделать фичу / реализовать X».
-- Просьба «свести код и спеку / провести review / проверить код» перед merge.
-- Просьба «подготовить к release / сделать deploy».
+- A request to "plan a change / build a feature / implement X".
+- A request to "reconcile code and spec / conduct a review / check the code" before merge.
+- A request to "prepare for release / do a deploy".
 
 ## Gates
 
-1. **Design gate:** для `standard`/`complex` до утверждения спецификации запусти Goldfish-ревью
-   (skill `egm-review`) — рой read-only субагентов-персон. Отчёт об исследовании должен
-   существовать в `.archcore/` (через Archcore MCP). Findings уровня `BLOCK` закрываются
-   до перехода к plan gate; если инструмент субагентов недоступен — ревью не подменяется
-   рассуждением в общем контексте, работа останавливается.
-2. **Spec approval gate:** спецификация утверждается пользователем; статус пакета
-   `review → approved` (см. `{{NEUTRAL_ROOT}}/spec-package/README.md`).
-3. **Plan gate:** до изменения более одного файла должен существовать план в `.archcore/`
-   (через Archcore MCP), утверждённый пользователем.
-4. **Convergence gate:** перед review — явное сведение кода и спецификации: каждая клауза
-   реализована или отложена с причиной; orphan-связей нет; расхождения разрешены
-   `code-wrong`/`spec-wrong`. Результат — запись в evidence bundle.
-5. **Review gate:** перед merge/PR — пост-код review процедурой адаптера хоста
-   (`{{REVIEW_SKILL}}`; при `none` — описанная ниже встроенная процедура):
-   (1) код и качество (spec match, lint/format/typecheck, tests, edges, security, scope);
-   (2) соответствие каноническим документам — сравнение branch против `.archcore/`
-   в обе стороны: `code-wrong` (код нарушает документ) / `spec-wrong` (документ устарел);
-   (3) структурная проверка (Graphify MCP/CLI, либо явный fallback grep с оговоркой в отчёте).
-   Маршрут и предварительный скоринг изменений — read-only
+1. **Design gate:** for `standard`/`complex`, before spec approval, run the Goldfish review
+   (skill `egm-review`) — a swarm of read-only subagent personas. The research report must
+   exist in `.archcore/` (through Archcore MCP). Findings of level `BLOCK` are closed
+   before moving to the plan gate; if the subagent tool is unavailable — the review is not replaced by
+   reasoning in the shared context, and work stops.
+2. **Spec approval gate:** the specification is approved by the user; the package status
+   `review → approved` (see `{{NEUTRAL_ROOT}}/spec-package/README.md`).
+3. **Plan gate:** before changing more than one file, a plan must exist in `.archcore/`
+   (through Archcore MCP), approved by the user.
+4. **Convergence gate:** before review — an explicit reconciliation of code and specification: each clause
+   is implemented or deferred with a reason; there are no orphan relations; discrepancies are resolved as
+   `code-wrong`/`spec-wrong`. The result — an entry in the evidence bundle.
+5. **Review gate:** before merge/PR — post-code review by the host adapter's procedure
+   (`{{REVIEW_SKILL}}`; with `none` — the built-in procedure described below):
+   (1) code and quality (spec match, lint/format/typecheck, tests, edges, security, scope);
+   (2) conformity to canonical documents — comparing the branch against `.archcore/`
+   in both directions: `code-wrong` (the code violates the document) / `spec-wrong` (the document is outdated);
+   (3) structural check (Graphify MCP/CLI, or an explicit grep fallback with a note in the report).
+   The route and preliminary scoring of changes — read-only
    `python3 {{NEUTRAL_ROOT}}/tools/review-risk.py --repo . [--base <ref>] --strict`
-   (без `--base` — охват рабочего дерева, включая неотслеживаемые файлы).
-   Необязательно: внешний ревью-движок (например, `ocr` из Open Code Review) может поставлять
-   машинно-читаемые findings с привязкой к строкам (`--format json`), в том числе в режиме
-   делегирования, когда ревью исполняет сам хост-агент, а движок даёт только выбор файлов и
-   правила. Процесс, формат и вердикт остаются за review-skill; findings вкладываются в
-   evidence bundle как `artefact`, непокрытое движком — в `OPEN ITEMS`. Ядро работает и без
-   движка: внешняя зависимость и настроенный LLM не требуются.
-6. **Security/privacy/licensing gate:** проверь секреты, PII и лицензии зависимостей
-   (`{{NEUTRAL_ROOT}}/spec-package/security-checklist.md`). Найденный секрет или
-   незакрытая PII-проблема — `BLOCK`.
-7. **Approval gate:** `commit`/`push`/`merge`/`deploy` — только с явного разрешения пользователя.
-8. **CI gate:** merge в основную ветку — только через CI green + branch protection,
-   без прямой записи в основную ветку. Обязательные read-only проверки контура
-   (поставляются в `{{NEUTRAL_ROOT}}/tools/`): `toolkit-drift.py --repo . --strict`
-   (дрейф управляемого контента против `manifest.json`), `docs-lint.py --repo . --strict`
-   (битые ссылки и неотрендеренные токены), `debt-ratchet.py --repo . --strict`
-   (ratchet структурного долга). Закомментированные шаги — в шаблоне CI
-   (`ci/sdlc-gates.yml.tmpl`, кладётся `bootstrap.sh --with-ci`).
-9. **Observation gate:** после выката — замкнуть наблюдение в спеку
-   (`{{NEUTRAL_ROOT}}/spec-package/observation-loop.md`): сигналы, объявленные в спеке,
-   проверены; дрейф оформлен как новый пакет, а не «тихая» правка кода.
+   (without `--base` — coverage of the working tree, including untracked files).
+   Optional: an external review engine (for example, `ocr` from Open Code Review) can supply
+   machine-readable findings tied to lines (`--format json`), including in delegation
+   mode, when the review is executed by the host agent itself and the engine only provides file selection and
+   rules. The process, format, and verdict remain with the review-skill; findings are embedded into the
+   evidence bundle as an `artefact`, and anything not covered by the engine — in `OPEN ITEMS`. The core works even without
+   the engine: no external dependency and no configured LLM are required.
+6. **Security/privacy/licensing gate:** check secrets, PII, and dependency licenses
+   (`{{NEUTRAL_ROOT}}/spec-package/security-checklist.md`). A found secret or
+   an unclosed PII issue — `BLOCK`.
+7. **Approval gate:** `commit`/`push`/`merge`/`deploy` — only with the user's explicit permission.
+8. **CI gate:** merge into the main branch — only through CI green + branch protection,
+   without direct writing to the main branch. Mandatory read-only contour checks
+   (provided in `{{NEUTRAL_ROOT}}/tools/`): `toolkit-drift.py --repo . --strict`
+   (drift of managed content against `manifest.json`), `docs-lint.py --repo . --strict`
+   (broken links and unrendered tokens), `debt-ratchet.py --repo . --strict`
+   (ratchet of structural debt). Commented-out steps — in the CI template
+   (`ci/sdlc-gates.yml.tmpl`, placed by `bootstrap.sh --with-ci`).
+9. **Observation gate:** after rollout — close the observation loop into the spec
+   (`{{NEUTRAL_ROOT}}/spec-package/observation-loop.md`): the signals declared in the spec
+   are verified; drift is formalized as a new package, not a "silent" code edit.
 
-**Evidence bundle** обязателен на design/implement/review/security/release;
-формат — `{{NEUTRAL_ROOT}}/spec-package/evidence-bundle.md`, хранение — `.archcore/`
-(`process/evidence`) через MCP.
+**Evidence bundle** is mandatory at design/implement/review/security/release;
+the format — `{{NEUTRAL_ROOT}}/spec-package/evidence-bundle.md`, storage — `.archcore/`
+(`process/evidence`) through MCP.
 
-Разграничение: `egm-review` (design gate) — **пре-код**, ревью спецификации; процедура
-`{{REVIEW_SKILL}}` (review gate, при `none` — встроенная) — **пост-код**, ревью реализации
-перед merge.
+Distinction: `egm-review` (design gate) — **pre-code**, spec review; the procedure
+`{{REVIEW_SKILL}}` (review gate, with `none` — the built-in one) — **post-code**, review of the implementation
+before merge.
 
 ## Report format (review)
 
 `BLOCK: <must fix>` / `FIX: <should fix>` / `NIT: <optional>`.
-BLOCK закрываются до merge; FIX — закрываются или явно откладываются с причиной.
+BLOCK items are closed before merge; FIX — are closed or explicitly deferred with a reason.

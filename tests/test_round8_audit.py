@@ -51,7 +51,7 @@ class WebSurfaceTests(TemporaryRepoTest):
     def test_agents_block_binds_baseline_to_playbook(self):
         self.assertEqual(self.bootstrap().returncode, 0)
         agents = (self.repo / "AGENTS.md").read_text(encoding="utf-8")
-        self.assertIn("Web-профиль (Baseline)", agents)
+        self.assertIn("Web profile (Baseline)", agents)
         self.assertIn("playbooks/web.md", agents)
 
 

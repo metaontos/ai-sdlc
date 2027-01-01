@@ -145,15 +145,15 @@ class WebGuidanceClauseTests(TemporaryRepoTest):
 
     def test_q001_mwg_catalog_is_not_vendored(self):
         playbook, _ = self.installed_web()
-        self.assertIn("не дублирует каталог MWG", playbook)
+        self.assertIn("duplicate the MWG catalog", playbook)
 
     def test_r008_source_error_is_documented(self):
         playbook, _ = self.installed_web()
-        self.assertIn("источник недоступен", playbook)
+        self.assertIn("the source is unavailable", playbook)
 
     def test_q004_single_baseline_invariant_is_documented(self):
         playbook, _ = self.installed_web()
-        self.assertIn("ровно один разрешённый Baseline", playbook)
+        self.assertIn("exactly one allowed Baseline", playbook)
 
     def test_r007_platform_rule_is_optional(self):
         # R-007: правило web-платформы опционально — базовый контур его не добавляет.

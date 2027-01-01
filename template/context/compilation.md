@@ -1,45 +1,47 @@
-# Context compilation — сборка контекста под роль и scope
+**English** | [Русский](compilation.ru.md)
 
-Агент работает не «на всём репозитории», а на **собранном контексте**: минимально достаточном
-наборе источников под конкретную роль и scope. Лишний контекст размывает требования, недостающий —
-порождает догадки.
+# Context compilation — assembling context for a role and scope
 
-Содержимое копируется в целевой репозиторий (`{{NEUTRAL_ROOT}}/context/`).
+The agent works not "on the whole repository" but on an **assembled context**: a minimally sufficient
+set of sources for a specific role and scope. Extra context blurs requirements; missing context
+breeds guesses.
 
-## Принципы
+The contents are copied into the target repository (`{{NEUTRAL_ROOT}}/context/`).
 
-- Контекст выбирается **под scope**, а не «на всякий случай».
-- Источники берутся из иерархии истины по приоритету, без дублирования.
-- Каждое утверждение в отчёте ссылается на источник; нет источника — это допущение, и оно
-  помечается явно.
-- Секреты и `.env` в контекст не попадают никогда.
+## Principles
 
-## Набор по scope
+- Context is chosen **for the scope**, not "just in case".
+- Sources are taken from the hierarchy of truth by priority, without duplication.
+- Every statement in the report references a source; no source means it is an assumption, and it is
+  marked explicitly.
+- Secrets and `.env` never enter the context.
+
+## Set by scope
 
 | scope | Knowledge | Execution | Verification |
 |---|---|---|---|
-| `trivial` | — | изменяемый файл | playbook lint/build |
-| `small` | ближайший контекст файла | файл + тесты | playbook test |
-| `standard` | SPEC + релевантные ADR + locus | затронутые модули + playbooks | playbook test/lint/typecheck |
-| `complex` | весь пакет спеки + граф трассируемости + карта кода | затронутые модули + worktrees | playbooks + независимый review |
-| `debug` | спека/контракт + логи/воспроизведение | воспроизведение + диагноз | тест-регрессия |
-| `vague` | locus/README и формулировка проблемы | — | — |
-| `onboard` | существующая документация (locus), README | точки входа | — |
+| `trivial` | — | file being modified | playbook lint/build |
+| `small` | nearest context of the file | file + tests | playbook test |
+| `standard` | SPEC + relevant ADR + locus | affected modules + playbooks | playbook test/lint/typecheck |
+| `complex` | the whole spec package + traceability graph + code map | affected modules + worktrees | playbooks + independent review |
+| `debug` | spec/contract + logs/reproduction | reproduction + diagnosis | regression test |
+| `vague` | locus/README and the problem statement | — | — |
+| `onboard` | existing documentation (locus), README | entry points | — |
 
-## Порядок сборки
+## Assembly order
 
-1. Определи scope (triage).
-2. Возьми из иерархии истины **только** нужные слои (см. таблицу).
-3. Для `standard`/`complex` — собери `TRACE` из пакета спеки (не перечитывай весь код).
-4. Для brownfield — добавь карту кода (Graphify, если собрана), а не исходники целиком.
-5. Зафиксируй контекст одной строкой в отчёте:
+1. Determine the scope (triage).
+2. Take from the hierarchy of truth **only** the needed layers (see the table).
+3. For `standard`/`complex` — assemble `TRACE` from the spec package (do not re-read all the code).
+4. For brownfield — add the code map (Graphify, if built), not the entire source.
+5. Record the context in one line in the report:
 
 ```text
 context: scope=<x>, sources=[.archcore/SPEC-12, ADR-3, docs/spec/...], graph=on|off
 ```
 
-## Антипаттерны
+## Anti-patterns
 
-- «Прочитаю весь репозиторий» — дорого и размывает требования.
-- Загрузка `.archcore/` без пакета (весь корень вместо конкретной спеки).
-- Смешивание locus-документации и `.archcore/` дублей в одном контексте.
+- "I'll read the whole repository" — expensive and blurs requirements.
+- Loading `.archcore/` without the package (the whole root instead of a specific spec).
+- Mixing locus documentation and `.archcore/` duplicates in one context.

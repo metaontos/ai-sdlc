@@ -1,14 +1,16 @@
+**English** | [Русский](ios.ru.md)
+
 # Playbook: iOS (Swift / Xcode)
 
-Стек: iOS-приложения (Swift, SwiftUI/UIKit), Swift Packages.
+Stack: iOS apps (Swift, SwiftUI/UIKit), Swift Packages.
 
-## Определение цели
+## Determining the target
 
 ```bash
-xcodebuild -list -project <App>.xcodeproj    # либо -workspace <App>.xcworkspace
+xcodebuild -list -project <App>.xcodeproj    # or -workspace <App>.xcworkspace
 ```
 
-Обязательно зафиксируй **scheme** и **destination** явно (fail-first: нельзя угадывать).
+Always pin down **scheme** and **destination** explicitly (fail-first: you must not guess).
 
 ## Build
 
@@ -37,13 +39,13 @@ swift test
 ## Lint
 
 ```bash
-swiftlint            # если настроен
-swiftformat --lint . # если настроен
+swiftlint            # if configured
+swiftformat --lint . # if configured
 ```
 
-## Заметки
+## Notes
 
-- Если проект использует CocoaPods/SwiftPM-зависимости — сначала зависимости
+- If the project uses CocoaPods/SwiftPM dependencies — resolve dependencies first
   (`pod install` / resolve packages).
-- Логи и результат тестов — в `*.xcresult`; для CI используй `xcpretty` (опц.).
-- Не хардкодь имя симулятора в код; выбирай доступный через `xcrun simctl list`.
+- Logs and test results go to `*.xcresult`; for CI use `xcpretty` (optional).
+- Don't hardcode the simulator name into code; pick an available one via `xcrun simctl list`.

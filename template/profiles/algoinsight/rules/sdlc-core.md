@@ -1,26 +1,26 @@
-# Профиль algoinsight
+# algoinsight profile
 
-Этот раздел добавляет контекст семейства bricks/prediction/engine к общему core.
-Он не заменяет базовые approval gates, пакет спецификации, evidence, компиляцию
-контекста или convergence.
+This section adds the context of the bricks/prediction/engine family to the shared core.
+It does not replace the base approval gates, the specification package, evidence, context
+compilation, or convergence.
 
-## Документация и термины
+## Documentation and terms
 
-- Locus существующей документации: `docs/README.md` → `docs/spec/<slug>/README.md`.
-  Правь её как есть, не дублируя требования новых пакетов `.archcore/`.
-- `docs/glossary.md` — термины и literals.
-- `graphify-out/graph.json` — структурная карта кода, если собрана.
+- Locus of existing documentation: `docs/README.md` → `docs/spec/<slug>/README.md`.
+  Edit it as-is, without duplicating the requirements of new `.archcore/` packages.
+- `docs/glossary.md` — terms and literals.
+- `graphify-out/graph.json` — the structural map of the code, if built.
 
-## Границы репозиториев
+## Repository boundaries
 
-- `bricks` — переиспользуемые компоненты.
-- `prediction` — исследования и бэктест.
-- `engine` — исполнение и интеграция.
+- `bricks` — reusable components.
+- `prediction` — research and backtesting.
+- `engine` — execution and integration.
 
-Для задачи, затрагивающей несколько репозиториев, добавь `topology=multi-module`
-к объявлению scope и явно перечисли изменения и проверки каждого репозитория.
+For a task that touches several repositories, add `topology=multi-module`
+to the scope declaration and explicitly list the changes and checks of each repository.
 
-## Дополнительные инструменты
+## Additional tools
 
-Профиль запрашивает project-установку Graphify; платформу задаёт выбранный адаптер,
-а не профиль. Отсутствие Graphify не отменяет общий процесс и обязательные проверки.
+The profile requests a project installation of Graphify; the platform is set by the chosen adapter,
+not by the profile. The absence of Graphify does not cancel the shared process and the mandatory checks.

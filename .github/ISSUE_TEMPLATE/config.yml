@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Документация и курс
+  - name: Documentation and course
     url: https://github.com/metaontos/ai-sdlc/blob/main/docs/course/README.md
-    about: Модули, лабы и самопроверки — как внедрять и менять kit.
-  - name: Вопросы и обсуждения
+    about: Modules, labs, and self-checks — how to adopt and change the kit.
+  - name: Questions and discussions
     url: https://github.com/metaontos/ai-sdlc/discussions
-    about: Задайте вопрос или предложите идею вне issue.
-  - name: Сообщить об уязвимости
+    about: Ask a question or propose an idea outside an issue.
+  - name: Report a vulnerability
     url: https://github.com/metaontos/ai-sdlc/security/advisories/new
-    about: Приватный канал для проблем безопасности — не открывайте публичный issue.
+    about: Private channel for security issues — do not open a public issue.

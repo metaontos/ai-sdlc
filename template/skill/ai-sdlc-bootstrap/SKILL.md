@@ -1,42 +1,42 @@
 ---
 name: ai-sdlc-bootstrap
-description: Внедрить AI-SDLC (правила хост-агента + Archcore) в текущий git-репозиторий через переносимый kit ai-sdlc. Используй, когда пользователь просит «внедри AI-SDLC», «настрой AI-SDLC», «онбординг AI-SDLC», либо даёт ссылку на kit ai-sdlc с промптом.
+description: Bootstrap AI-SDLC (host-agent rules + Archcore) into the current git repository via the portable ai-sdlc kit. Use when the user asks to "bootstrap AI-SDLC", "set up AI-SDLC", "AI-SDLC onboarding", or provides a link to the ai-sdlc kit with a prompt.
 ---
 
 # AI-SDLC bootstrap
 
-Внедряет переносимый контур AI-SDLC в целевой git-репозиторий по kit `ai-sdlc`.
-Контур агент-агностичен: раскладка задаётся адаптером хоста (`--host`, по умолчанию `trae`).
+Bootstraps the portable AI-SDLC contour into a target git repository from the `ai-sdlc` kit.
+The contour is agent-agnostic: the layout is set by the host adapter (`--host`, defaults to `trae`).
 
-## Расположение kit
+## Kit location
 
-Путь к kit задаёт пользователь (`<PATH_TO_AI_SDLC>`); в командах ниже он обозначен `<kit>`.
-Если путь неизвестен, уточни его у пользователя.
+The kit path is set by the user (`<PATH_TO_AI_SDLC>`); in the commands below it is denoted `<kit>`.
+If the path is unknown, ask the user for it.
 
-## Установка skill (один раз)
+## Skill installation (one time)
 
 ```bash
 cp -R <kit>/template/skill/ai-sdlc-bootstrap <SKILLS_DIR>
 ```
 
-`<SKILLS_DIR>` — каталог процедур/skill выбранного хоста (для TRAE — `~/.trae/skills/`,
-для Codex/generic — `<repo>/.agents/skills/`, см. `template/hosts/README.md`).
+`<SKILLS_DIR>` is the procedures/skills directory of the chosen host (for TRAE — `~/.trae/skills/`,
+for Codex/generic — `<repo>/.agents/skills/`, see `template/hosts/README.md`).
 
-## Порядок работы
+## Workflow
 
-1. Прочитай `<kit>/ONBOARDING.md` и следуй ему как runbook — он главный.
-2. Определи целевой репозиторий (по умолчанию — текущий рабочий каталог).
-3. Выполни preflight: `archcore --version` (нужен при `HOST_MCP_MODE != none`),
+1. Read `<kit>/ONBOARDING.md` and follow it as the runbook — it is authoritative.
+2. Determine the target repository (defaults to the current working directory).
+3. Run the preflight: `archcore --version` (needed when `HOST_MCP_MODE != none`),
    `python3 --version`, `git -C <repo> rev-parse --is-inside-work-tree`.
-4. Проведи recon: стеки, `DOC_ROOT`, существующий контур установленного хоста, наличие CI.
-5. Подтверди параметры с пользователем (включая `HOST` и режим `full`/`lite`; см. `template/hosts/README.md`).
-6. Запусти `<kit>/bootstrap.sh --repo <repo> [--host <NAME>] [--mode full|lite] --dry-run`, покажи план, затем примени.
-7. Инициализируй Archcore: `archcore init` в репозитории (создаёт `.archcore/`).
-8. Верифицируй по `<kit>/CHECKLIST.md` и отчитайся о результате.
+4. Perform recon: stacks, `DOC_ROOT`, the existing contour of the installed host, CI presence.
+5. Confirm the parameters with the user (including `HOST` and the `full`/`lite` mode; see `template/hosts/README.md`).
+6. Run `<kit>/bootstrap.sh --repo <repo> [--host <NAME>] [--mode full|lite] --dry-run`, show the plan, then apply.
+7. Initialize Archcore: `archcore init` in the repository (creates `.archcore/`).
+8. Verify against `<kit>/CHECKLIST.md` and report the result.
 
-## Запреты
+## Prohibitions
 
-- Не выполняй `commit` / `push` / `merge` / PR / deploy без явного разрешения.
-- Не читай `.env` и файлы с секретами.
-- Не трогай пользовательские skills/specs/documents установленного хоста.
-  Исключение — toolkit-managed `<SKILLS_DIR>/egm-review/SKILL.md`, обновляемый из kit.
+- Do not run `commit` / `push` / `merge` / PR / deploy without explicit permission.
+- Do not read `.env` or files with secrets.
+- Do not touch the user's skills/specs/documents of the installed host.
+  Exception — toolkit-managed `<SKILLS_DIR>/egm-review/SKILL.md`, updated from the kit.

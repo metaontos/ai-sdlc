@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning:
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
 ### Added
 
 - **`lite` mode (experimental).** `bootstrap.sh --mode full|lite`: `lite` installs one process
@@ -26,6 +28,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning:
   `docs/reference/open-intelligent-ui.md` records why the generative-UI runtime
   `wzc520pyfm/open-intelligent-ui` is not wired into the harness, what it would break, and how to
   use it pointwise at the project level. See `D-k48`.
+- **Bilingual installed content.** The files shipped from `template/` are English by default:
+  `bootstrap.sh` installs `NAME.md` and the Russian source travels with the kit as `NAME.ru.md`.
+  Pages that carry a language switcher (playbooks, personas, spec-package, contracts, context,
+  metrics, hosts, tools) install their Russian twin next to the English one; rules, `SKILL.md`,
+  `SPEC.tmpl.md`, and the instruction blocks are installed in English only, with the Russian
+  source kept next to the English file or, when it must not be installed, under `_ru/`. Installer
+  output stays in Russian.
 
 ## [0.1.0] - 2026-11-30
 
